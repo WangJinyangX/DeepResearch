@@ -69,18 +69,15 @@ OS_FINDINGS = {
     ('CVE-2026-18477', 'tar', '1.35+dfsg-3ubuntu0.4', 'MEDIUM', 'fixed', '1.35+dfsg-3ubuntu0.5'): 'AFFECTED_RUNTIME_EXECUTABLE_REMOVED',
     ('CVE-2026-18508', 'tar', '1.35+dfsg-3ubuntu0.4', 'MEDIUM', 'fixed', '1.35+dfsg-3ubuntu0.5'): 'AFFECTED_RUNTIME_EXECUTABLE_REMOVED',
     ('CVE-2026-91094', 'dpkg', '1.22.6ubuntu6.6', 'MEDIUM', 'fixed', '1.22.6ubuntu6.7'): 'DPKG_SOURCE_COMPONENT_ABSENT',
-    # USN-9884-1 fixes these in Noble 0.9. Trivy DB 2026-12-18 still reports all six.
-    # Require the exact signed package inventory, interpreter, module and absent paths below.
-    **{(advisory, 'perl-base', '5.38.2-3.2ubuntu0.9', 'MEDIUM', 'affected', ''):
-       'FIXED_IN_VERIFIED_UBUNTU_PERL_BUILD' for advisory in (
-           'CVE-2026-139841', 'CVE-2026-139842', 'CVE-2026-139843', 'CVE-2026-139845')},
-    **{(advisory, 'perl-base', '5.38.2-3.2ubuntu0.9', 'MEDIUM', 'affected', ''):
-       'AFFECTED_PERL_MODULE_ABSENT' for advisory in ('CVE-2026-151128', 'CVE-2026-151129')},
+    # GLIBC-SA-2026-0036 concerns compiled locales, not the presence of a gconv module.
+    **{('CVE-2026-146838', package, '2.39-0ubuntu8.12', 'MEDIUM', 'affected', ''):
+       'NOT_AFFECTED_MISSING_REQUIRED_LOCALE' for package in ('libc-bin', 'libc6')},
     **{(advisory, package, '2.39-0ubuntu8.12', severity, status, fixed):
        'FIXED_IN_VERIFIED_MILVUS_GLIBC_BUILD' for package in ('libc-bin', 'libc6')
        for advisory, severity, status, fixed in (
            ('CVE-2026-121757', 'MEDIUM', 'affected', ''),
            ('CVE-2026-145112', 'MEDIUM', 'affected', ''),
+           ('CVE-2026-146837', 'MEDIUM', 'affected', ''),  # glibc-catalog-locale.patch
            ('CVE-2026-136270', 'HIGH', 'fixed', '2.39-0ubuntu8.13'),
            *((cve, 'MEDIUM', 'fixed', '2.39-0ubuntu8.13') for cve in
              ('CVE-2026-100290', 'CVE-2026-115819', 'CVE-2026-121758', 'CVE-2026-124024', 'CVE-2026-126765')))},
@@ -121,6 +118,15 @@ def verify_absent_components(rows):
               '/Module/Load.pm')
     require(not any(('/' + name).endswith(absent) for name in rows),
             'An affected source package tool or Perl module is present')
+
+
+def verify_noble_locale(rows):
+    # The base supplies C.utf8 independently of the charmaps patched in the rebuild.
+    locales = {path: row.get('sha256') for path, row in rows.items()
+               if path.rsplit('/', 1)[-1] in ('LC_CTYPE', 'locale-archive')}
+    require(locales == {
+        'usr/lib/locale/C.utf8/LC_CTYPE': '59015993b1b671273461ef1167d7a9ad76dc090d521c91102e962217ed6b6dba',
+    }, 'The compiled Milvus locale inventory changed')
 
 
 def verify_noble_perl(rows):
@@ -229,6 +235,7 @@ def verify(facts, scan, rootfs):
             == Counter(OS_FINDINGS.keys()), 'The exact Milvus Noble advisory tuples changed')
     verify_absent_components(rows)
     verify_noble_perl(rows)
+    verify_noble_locale(rows)
     for name in ('dash', 'tar'):
         owned = payload['packages'][name]['owned_payload']
         live_elfs = {(path, item['resolved_path']) for path, item in owned.items()
