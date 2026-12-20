@@ -4,21 +4,21 @@
 
 ## 2026-12-14 v1.0.0
 
-[正式发布](https://github.com/W205614/DeepResearch/releases/tag/v1.0.0)对应提交 `754cf7e3a6a789961cf8d91d409fce2b94f9bd61`。[CI 7 项](https://github.com/W205614/DeepResearch/actions/runs/49104565937)、[Security 22 项](https://github.com/W205614/DeepResearch/actions/runs/49104565940)和[应用镜像发布](https://github.com/W205614/DeepResearch/actions/runs/49200293184)通过。核验 46 个附件的大小和摘要，并按摘要匿名拉取三个 Linux/amd64 应用镜像。隔离整栈验证与[评测结果](evaluation-closeout.md)分开记录。日常环境仅切换 9 个应用角色和重排配置，保留原依赖与数据卷，企业冒烟和 3 项浏览器测试通过。
+[正式发布](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0)对应提交 `754cf7e3a6a789961cf8d91d409fce2b94f9bd61`。[CI 7 项](https://github.com/WangJinyangX/DeepResearch/actions/runs/49104565937)、[Security 22 项](https://github.com/WangJinyangX/DeepResearch/actions/runs/49104565940)和[应用镜像发布](https://github.com/WangJinyangX/DeepResearch/actions/runs/49200293184)通过。核验 46 个附件的大小和摘要，并按摘要匿名拉取三个 Linux/amd64 应用镜像。隔离整栈验证与[评测结果](evaluation-closeout.md)分开记录。日常环境仅切换 9 个应用角色和重排配置，保留原依赖与数据卷，企业冒烟和 3 项浏览器测试通过。
 
 ## 2026-12-05 v0.1.11
 
 固定 MinIO 和 Milvus 的首次安装下载输入。Milvus 以 GCC 14.4.0 重建原生组件，RocksDB 和两个 Rust 构建使用同一份 Zstandard 1.6.0 共享库。OpenTelemetry Collector 使用 `golang.org/x/crypto v0.59.0`。
 
-观测模式使用 Grafana 13.2.7 修复 `CVE-2026-88960`，同时保留 OpenFGA 1.23.0 和 13 个已核验的内置后端。固定源码、镜像摘要与该版本的验收范围见版本页。[Grafana 公告](https://grafana.com/security/security-advisories/cve-2026-88960/) · [v0.1.11 版本页](https://github.com/W205614/DeepResearch/releases/tag/v0.1.11)
+观测模式使用 Grafana 13.2.7 修复 `CVE-2026-88960`，同时保留 OpenFGA 1.23.0 和 13 个已核验的内置后端。固定源码、镜像摘要与该版本的验收范围见版本页。[Grafana 公告](https://grafana.com/security/security-advisories/cve-2026-88960/) · [v0.1.11 版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.11)
 
 ## 2026-12-05 v0.1.10 发布制品复验
 
-正式源码 `ee3f8d53fbcf89e50d0c77752416261d75ad584e` 对应三个 Linux/amd64 应用摘要。该提交的 CI 4 项、Security 22 项和 Packages 发布均通过。三个发布摘要再次完成扫描，使用 2026-12-04 扫描库，结果与发布记录逐项一致。Agent 保留 89 条原始发现，沿用该制品既有的逐项适用性结论。Backend、Web 原始漏洞发现和三个应用的密钥发现均为 0。[发布页](https://github.com/W205614/DeepResearch/releases/tag/v0.1.10) · [CI](https://github.com/W205614/DeepResearch/actions/runs/47336020439) · [Security](https://github.com/W205614/DeepResearch/actions/runs/47336020592) · [Packages](https://github.com/W205614/DeepResearch/actions/runs/47347892188)
+正式源码 `ee3f8d53fbcf89e50d0c77752416261d75ad584e` 对应三个 Linux/amd64 应用摘要。该提交的 CI 4 项、Security 22 项和 Packages 发布均通过。三个发布摘要再次完成扫描，使用 2026-12-04 扫描库，结果与发布记录逐项一致。Agent 保留 89 条原始发现，沿用该制品既有的逐项适用性结论。Backend、Web 原始漏洞发现和三个应用的密钥发现均为 0。[发布页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.10) · [CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/47336020439) · [Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/47336020592) · [Packages](https://github.com/WangJinyangX/DeepResearch/actions/runs/47347892188)
 
 用三个发布摘要，配合已验证的核心依赖镜像，在独立测试环境完成首次 OIDC 登录、合成资料上传和索引、真实嵌入检索、研究及报告读回。`gpt-6.1-sol` 6 次调用、`text-embedding-3-large` 2 次调用均返回 HTTP 200。报告三条结论获得支持，引用可定位到上传资料，原始问题已回答。资料未指明具体年月，报告质量标记为 `partial`。匿名访问工作区返回 HTTP 401。
 
-公开标签的原样安装曾在 MinIO 固定 Alpine 包下载阶段因传输截断失败。该结果与使用已验证核心依赖镜像的实测分别记录。[发布页的原样安装复验](https://github.com/W205614/DeepResearch/releases/tag/v0.1.10)
+公开标签的原样安装曾在 MinIO 固定 Alpine 包下载阶段因传输截断失败。该结果与使用已验证核心依赖镜像的实测分别记录。[发布页的原样安装复验](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.10)
 
 ## 2026-11-12 真实模型复验与版本入口整理
 
@@ -30,7 +30,7 @@
 
 ## 2026-11-11 v0.1.3 正式交付
 
-正式 [v0.1.3](https://github.com/W205614/DeepResearch/releases/tag/v0.1.3) 固定 `78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8`，[CI](https://github.com/W205614/DeepResearch/actions/runs/42968387539)4 项、[Security](https://github.com/W205614/DeepResearch/actions/runs/42968387608)22 项全部成功；[Packages](https://github.com/W205614/DeepResearch/actions/runs/42977626649)实际发布成功。三个原有公开 Linux/amd64 GHCR 应用包完成匿名拉取，manifest、portable config、全部层、NOTICE 和全级别安全门槛通过。精确 digest 见[镜像表](container-packages.md#正式-v013)。Agent 原始 88 条逐项复核，适用未解决 0；Backend／Web 原始 0，secret 均为 0，原始扫描和失败保留。
+正式 [v0.1.3](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.3) 固定 `78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8`，[CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/42968387539)4 项、[Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/42968387608)22 项全部成功；[Packages](https://github.com/WangJinyangX/DeepResearch/actions/runs/42977626649)实际发布成功。三个原有公开 Linux/amd64 GHCR 应用包完成匿名拉取，manifest、portable config、全部层、NOTICE 和全级别安全门槛通过。精确 digest 见[镜像表](container-packages.md#正式-v013)。Agent 原始 88 条逐项复核，适用未解决 0；Backend／Web 原始 0，secret 均为 0，原始扫描和失败保留。
 
 Agent／Backend 保持 `v0.1.2` 完整 config、实际层和内置标签，Web 实际修复 libxslt r4 并扁平化、更新法律与对应源码；没有把保留组件写成重新编译。新 reference-v3 源码五分片已实际匿名完整获取，但仍依赖正常历史 `v0.1.2` 的 74 源码分片。该旧 Release 已正式公开，其 93 附件继续保留；当时 Packages 作业被新漏洞库阻断于 Registry 推送前，失败不改写为成功。
 
@@ -42,7 +42,7 @@ Agent／Backend 保持 `v0.1.2` 完整 config、实际层和内置标签，Web �
 
 ## 2026-11-10 工程候选阶段（当时发布及日常验收待完成）
 
-工程来源 `488550ecb61e7f369dd4967c7fa35e4c64369e75`，同提交 [CI](https://github.com/W205614/DeepResearch/actions/runs/42827369515)4 项和 [Security](https://github.com/W205614/DeepResearch/actions/runs/42827369414)22 项均成功。单一 `v0.1.2` Release 仍是上传中的未公开草稿；Registry 发布、匿名拉取及本机日常升级尚未完成，不以本地候选替代这些阶段。
+工程来源 `488550ecb61e7f369dd4967c7fa35e4c64369e75`，同提交 [CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/42827369515)4 项和 [Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/42827369414)22 项均成功。单一 `v0.1.2` Release 仍是上传中的未公开草稿；Registry 发布、匿名拉取及本机日常升级尚未完成，不以本地候选替代这些阶段。
 
 法律材料重封装后的三个实际候选完成全部级别安全复核：Agent 原始 83 条（3 HIGH、57 MEDIUM、23 LOW）按固定技术门槛处理，Backend／Web 原始为 0，适用未解决及 secret 均为 0；原始失败和全部 raw 保留。当时的候选 portable config 身份与 Registry manifest digest 分开记录，后续最终交付见[当前版本表](container-packages.md#正式-v013)。
 
@@ -60,10 +60,10 @@ Grafana 仅作为本地 `grafana-source-20261110` 源码依赖构建，实际完
 
 | 旧候选 | 固定源码 |
 | --- | --- |
-| `v0.1.0-rc.1` | [`a629899`](https://github.com/W205614/DeepResearch/commit/a62989980d039cdb0028b1d821d921f117a3003a) |
-| `v0.1.0-rc.2` | [`abe35c5`](https://github.com/W205614/DeepResearch/commit/abe35c5c8eed68d0f80300f9b0bf7f9a1b0fbf4e) |
-| `v0.1.0-rc.3` | [`e013031`](https://github.com/W205614/DeepResearch/commit/e013031afb5d93a5355d14de3d2bd574eb74ed00) |
-| `v0.1.0-rc.4` | [`05a5e73`](https://github.com/W205614/DeepResearch/commit/05a5e730a6e6d73f6c34c031f4c4aea8c6abfca8) |
+| `v0.1.0-rc.1` | [`a629899`](https://github.com/WangJinyangX/DeepResearch/commit/a62989980d039cdb0028b1d821d921f117a3003a) |
+| `v0.1.0-rc.2` | [`abe35c5`](https://github.com/WangJinyangX/DeepResearch/commit/abe35c5c8eed68d0f80300f9b0bf7f9a1b0fbf4e) |
+| `v0.1.0-rc.3` | [`e013031`](https://github.com/WangJinyangX/DeepResearch/commit/e013031afb5d93a5355d14de3d2bd574eb74ed00) |
+| `v0.1.0-rc.4` | [`05a5e73`](https://github.com/WangJinyangX/DeepResearch/commit/05a5e730a6e6d73f6c34c031f4c4aea8c6abfca8) |
 
 ## 后端镜像安全补丁与键盘体验修复（2026-10-19）
 
@@ -217,24 +217,24 @@ Docker 已执行 `docker compose up -d --build --wait --wait-timeout 300`，后�
 
 | 对象 | 固定来源 | 获取与对应材料 |
 | --- | --- | --- |
-| `v0.1.13` | 修复人民币金额、PDF 引用定位和独立来源检索，更新运行时依赖 | [版本页与应用镜像摘要](https://github.com/W205614/DeepResearch/releases/tag/v0.1.13) |
-| `v0.1.12` | 修复 PDF 导入、联网研究和定向补查 | [版本页与应用镜像摘要](https://github.com/W205614/DeepResearch/releases/tag/v0.1.12) |
-| `v0.1.11` | 修复依赖下载、Collector 加密库和 Milvus 原生依赖 | [版本页与应用镜像摘要](https://github.com/W205614/DeepResearch/releases/tag/v0.1.11) |
-| `v0.1.10` | 逐题取证、冲突和版本核验、定向补查与异人反馈 | [版本页与应用镜像摘要](https://github.com/W205614/DeepResearch/releases/tag/v0.1.10) |
-| `v0.1.9` | Temurin 21.0.13.1+2、FastAPI 0.163.2、PostgreSQL 17.12 | [版本页与应用镜像摘要](https://github.com/W205614/DeepResearch/releases/tag/v0.1.9) |
-| 历史 `v0.1.8` | 源码与镜像分发来源 `9ea416dbfdc03d02984351353d9349892c484510` | [Release 与精确 digest](https://github.com/W205614/DeepResearch/releases/tag/v0.1.8) · [CI 4 项成功](https://github.com/W205614/DeepResearch/actions/runs/45959319200) · [Security 22 项成功](https://github.com/W205614/DeepResearch/actions/runs/45959319211) · [Packages 发布成功](https://github.com/W205614/DeepResearch/actions/runs/45965471588) |
-| 历史 `v0.1.7` | 源码与镜像分发来源 `28ae8767b18a4c4d8329cb5c38f3e0fa5d310e55` | [Release 与精确 digest](https://github.com/W205614/DeepResearch/releases/tag/v0.1.7) · [CI 4 项成功](https://github.com/W205614/DeepResearch/actions/runs/45408583120) · [Security 22 项成功](https://github.com/W205614/DeepResearch/actions/runs/45408583311) · [Packages 发布成功](https://github.com/W205614/DeepResearch/actions/runs/45421560733) |
-| 历史 `v0.1.6` | 源码与镜像分发来源 `758b48f0a6e1111d6703a86f7dd206d6f07261ba` | [Release 与精确 digest](https://github.com/W205614/DeepResearch/releases/tag/v0.1.6) · [CI 4 项成功](https://github.com/W205614/DeepResearch/actions/runs/44994158344) · [Security 22 项成功](https://github.com/W205614/DeepResearch/actions/runs/44994158254) · [Packages 发布成功](https://github.com/W205614/DeepResearch/actions/runs/45000289391) |
-| 历史 `v0.1.5` | 源码与镜像分发来源 `e6799f73b00144b9ef16b71dedac2759a5cf54af` | [Release 与精确 digest](https://github.com/W205614/DeepResearch/releases/tag/v0.1.5) · [CI：4 项成功](https://github.com/W205614/DeepResearch/actions/runs/43718297000) · [Security：22 项成功](https://github.com/W205614/DeepResearch/actions/runs/43718297049) · [Packages 发布成功](https://github.com/W205614/DeepResearch/actions/runs/43731414135) |
+| `v0.1.13` | 修复人民币金额、PDF 引用定位和独立来源检索，更新运行时依赖 | [版本页与应用镜像摘要](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.13) |
+| `v0.1.12` | 修复 PDF 导入、联网研究和定向补查 | [版本页与应用镜像摘要](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.12) |
+| `v0.1.11` | 修复依赖下载、Collector 加密库和 Milvus 原生依赖 | [版本页与应用镜像摘要](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.11) |
+| `v0.1.10` | 逐题取证、冲突和版本核验、定向补查与异人反馈 | [版本页与应用镜像摘要](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.10) |
+| `v0.1.9` | Temurin 21.0.13.1+2、FastAPI 0.163.2、PostgreSQL 17.12 | [版本页与应用镜像摘要](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.9) |
+| 历史 `v0.1.8` | 源码与镜像分发来源 `9ea416dbfdc03d02984351353d9349892c484510` | [Release 与精确 digest](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.8) · [CI 4 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/45959319200) · [Security 22 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/45959319211) · [Packages 发布成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/45965471588) |
+| 历史 `v0.1.7` | 源码与镜像分发来源 `28ae8767b18a4c4d8329cb5c38f3e0fa5d310e55` | [Release 与精确 digest](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.7) · [CI 4 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/45408583120) · [Security 22 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/45408583311) · [Packages 发布成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/45421560733) |
+| 历史 `v0.1.6` | 源码与镜像分发来源 `758b48f0a6e1111d6703a86f7dd206d6f07261ba` | [Release 与精确 digest](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.6) · [CI 4 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/44994158344) · [Security 22 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/44994158254) · [Packages 发布成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/45000289391) |
+| 历史 `v0.1.5` | 源码与镜像分发来源 `e6799f73b00144b9ef16b71dedac2759a5cf54af` | [Release 与精确 digest](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.5) · [CI：4 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/43718297000) · [Security：22 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/43718297049) · [Packages 发布成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/43731414135) |
 | 三个 `v0.1.5` Packages | Agent 更新研究提示词及 SoupSieve 4.1；Backend／Web 保留已验收应用运行字节，更新分发材料与源码指纹 | 完整匿名拉取通过；Agent 原始扫描 92 条、Backend 完整 Grype 3 条 MEDIUM、Web 原始 0，精确门禁通过；不称所有依赖零漏洞，见本版附件 |
-| 历史 `v0.1.4` | 源码与镜像分发来源 `0b613f1386bcd7067cb54e236db6e29510c44b16` | [Release 与精确 digest](https://github.com/W205614/DeepResearch/releases/tag/v0.1.4) · [Security：22 项成功](https://github.com/W205614/DeepResearch/actions/runs/43437807857)；当时按用户要求豁免 CI，历史失败及取消保留 |
-| 三个 `v0.1.4` Packages | Agent 修复自然资料归因；Backend 包含原生安全修补；Web 复用已验收内容 | [Agent](https://github.com/users/W205614/packages/container/package/deepresearch-agent) · [Backend](https://github.com/users/W205614/packages/container/package/deepresearch-backend) · [Web](https://github.com/users/W205614/packages/container/package/deepresearch-web)；实际镜像与本地停止替换分别记录 |
-| 历史 `v0.1.3` | 源码与分发提交 `78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8` | [Release](https://github.com/W205614/DeepResearch/releases/tag/v0.1.3) · [CI：4 项成功](https://github.com/W205614/DeepResearch/actions/runs/42968387539) · [Security：22 项成功](https://github.com/W205614/DeepResearch/actions/runs/42968387608) · [Packages 发布成功](https://github.com/W205614/DeepResearch/actions/runs/42977626649) |
-| 三个 `v0.1.3` Packages | Agent／Backend 保留已验收的 `v0.1.2` 完整 config、层与标签；Web 包含新的 libxslt 修复与法律材料 | [Agent](https://github.com/users/W205614/packages/container/package/deepresearch-agent) · [Backend](https://github.com/users/W205614/packages/container/package/deepresearch-backend) · [Web](https://github.com/users/W205614/packages/container/package/deepresearch-web) · [精确身份与来源](container-packages.md) |
-| 历史 `v0.1.2` | `488550ecb61e7f369dd4967c7fa35e4c64369e75`；正常公开源码与对应源码载体 | [Release](https://github.com/W205614/DeepResearch/releases/tag/v0.1.2)；其 Packages 作业在推送前被新告警阻断。74 个对应源码分片仍由 `v0.1.3` 引用，继续保留 |
-| 历史源码 `v0.1.1` | `b2da9da7c390bd50944c2947afd1381613c37192` | [源码 Release](https://github.com/W205614/DeepResearch/releases/tag/v0.1.1) |
-| 历史应用镜像 `v0.1.1` | 打包提交 `0005df53b742cdc2b79ef9196208cf0d00f8a0b8`；保留 `b8d1500` 的应用运行字节 | [版本页内的应用制品、许可与对应源码](https://github.com/W205614/DeepResearch/releases/tag/v0.1.1) · [旧 digest 表](container-packages.md#历史-v011-公开制品) |
-| 70 条源码告警修复 | `679f499f24d99a677b1c15d96fa664f36ecb21fb` | [CI](https://github.com/W205614/DeepResearch/actions/runs/42768644693) · [Security](https://github.com/W205614/DeepResearch/actions/runs/42768644680) · [逐项依据](security-alert-review-20261110.md) |
+| 历史 `v0.1.4` | 源码与镜像分发来源 `0b613f1386bcd7067cb54e236db6e29510c44b16` | [Release 与精确 digest](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.4) · [Security：22 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/43437807857)；当时按用户要求豁免 CI，历史失败及取消保留 |
+| 三个 `v0.1.4` Packages | Agent 修复自然资料归因；Backend 包含原生安全修补；Web 复用已验收内容 | [Agent](https://github.com/users/WangJinyangX/packages/container/package/deepresearch-agent) · [Backend](https://github.com/users/WangJinyangX/packages/container/package/deepresearch-backend) · [Web](https://github.com/users/WangJinyangX/packages/container/package/deepresearch-web)；实际镜像与本地停止替换分别记录 |
+| 历史 `v0.1.3` | 源码与分发提交 `78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8` | [Release](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.3) · [CI：4 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/42968387539) · [Security：22 项成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/42968387608) · [Packages 发布成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/42977626649) |
+| 三个 `v0.1.3` Packages | Agent／Backend 保留已验收的 `v0.1.2` 完整 config、层与标签；Web 包含新的 libxslt 修复与法律材料 | [Agent](https://github.com/users/WangJinyangX/packages/container/package/deepresearch-agent) · [Backend](https://github.com/users/WangJinyangX/packages/container/package/deepresearch-backend) · [Web](https://github.com/users/WangJinyangX/packages/container/package/deepresearch-web) · [精确身份与来源](container-packages.md) |
+| 历史 `v0.1.2` | `488550ecb61e7f369dd4967c7fa35e4c64369e75`；正常公开源码与对应源码载体 | [Release](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.2)；其 Packages 作业在推送前被新告警阻断。74 个对应源码分片仍由 `v0.1.3` 引用，继续保留 |
+| 历史源码 `v0.1.1` | `b2da9da7c390bd50944c2947afd1381613c37192` | [源码 Release](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.1) |
+| 历史应用镜像 `v0.1.1` | 打包提交 `0005df53b742cdc2b79ef9196208cf0d00f8a0b8`；保留 `b8d1500` 的应用运行字节 | [版本页内的应用制品、许可与对应源码](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.1) · [旧 digest 表](container-packages.md#历史-v011-公开制品) |
+| 70 条源码告警修复 | `679f499f24d99a677b1c15d96fa664f36ecb21fb` | [CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/42768644693) · [Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/42768644680) · [逐项依据](security-alert-review-20261110.md) |
 
 三个应用镜像、对应源码、完整原始扫描与适用性核对见各版本的发布检查。历史 `v0.1.7` 为 MinIO 更新了 `gobwas/ws`，并为 Agent 应用了 OpenSSL 3.5 官方修复。
 
@@ -266,15 +266,15 @@ Docker 已执行 `docker compose up -d --build --wait --wait-timeout 300`，后�
 
 ## 界面与验证范围
 
-`v0.1.9` 的三个应用镜像通过了 Linux/amd64 匿名拉取和隔离核心栈验收。固定模型夹具场景完成 35 条研究，核对了 8 条 PostgreSQL 分块和对应的 8 条 Milvus 向量。[公开镜像运行验收](https://github.com/W205614/DeepResearch/releases/download/v0.1.9/public-runtime-v019.json)
+`v0.1.9` 的三个应用镜像通过了 Linux/amd64 匿名拉取和隔离核心栈验收。固定模型夹具场景完成 35 条研究，核对了 8 条 PostgreSQL 分块和对应的 8 条 Milvus 向量。[公开镜像运行验收](https://github.com/WangJinyangX/DeepResearch/releases/download/v0.1.9/public-runtime-v019.json)
 
 ### 历史案例与验收
 
-`v0.1.8` 的三个应用镜像通过了匿名拉取、隔离核心栈启动和 5 项浏览器测试。浏览器测试使用固定模型夹具。[v0.1.8 发布页](https://github.com/W205614/DeepResearch/releases/tag/v0.1.8)
+`v0.1.8` 的三个应用镜像通过了匿名拉取、隔离核心栈启动和 5 项浏览器测试。浏览器测试使用固定模型夹具。[v0.1.8 发布页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.8)
 
 [正式审核画面](images/report-review.png)、[手机工作台](images/workspace-mobile.png)及[原工作台截图](images/workspace.png)展示其他操作。这些历史截图使用固定资料和合成账号。来源见[素材说明](images/README.md)。
 
-[`v0.1.5` 的交付记录](https://github.com/W205614/DeepResearch/releases/tag/v0.1.5)绑定工程与镜像分发提交 `e6799f73b00144b9ef16b71dedac2759a5cf54af`。同提交 CI 的 4 项检查、Security 的 22 项检查及 Packages 发布均成功。三个应用镜像已实际匿名完整拉取，核对 manifest、config、各层及实际 Docker 拉取身份。29 份公开附件完整下载核验通过。
+[`v0.1.5` 的交付记录](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.5)绑定工程与镜像分发提交 `e6799f73b00144b9ef16b71dedac2759a5cf54af`。同提交 CI 的 4 项检查、Security 的 22 项检查及 Packages 发布均成功。三个应用镜像已实际匿名完整拉取，核对 manifest、config、各层及实际 Docker 拉取身份。29 份公开附件完整下载核验通过。
 
 2026-11-16 本机日常环境更新 21 个角色、保留另 4 个角色的身份与配置；整套启动、只读健康与权限检查、5 个运行角色的源码指纹核对通过。14 张业务表共 572 行的逐行摘要一致，16 个卷及 9 个网络引用保持，验收后 25 个容器全部停止。此范围不代替异机恢复、生产高可用或完整第三方基础栈二进制分发验收。
 
@@ -282,7 +282,7 @@ Docker 已执行 `docker compose up -d --build --wait --wait-timeout 300`，后�
 
 `v0.1.5` 验收新增 46 次供应商请求均为 HTTP 200，保守费用上界为 **1.374595 USD / 25 USD**；包含未完整答题的测试费用，不是实际账单。历史 169 次请求与 24.694389 USD 保留，账本累计 215 次，不重置旧预留。
 
-[`v0.1.3` 的拉取与日常验收](https://github.com/W205614/DeepResearch/releases/tag/v0.1.3)、[首次真实流程检查](evidence/release-20261112/README.md)和[此前候选失败](evidence/followup-20261113/README.md)保留各自时间与范围。恢复与组件负载证据见[2026-11-08 验收](evidence/daily-20261108/README.md)及[证据索引](evidence/production-20261107/README.md)；不同阶段结果不合并为一次全套通过。
+[`v0.1.3` 的拉取与日常验收](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.3)、[首次真实流程检查](evidence/release-20261112/README.md)和[此前候选失败](evidence/followup-20261113/README.md)保留各自时间与范围。恢复与组件负载证据见[2026-11-08 验收](evidence/daily-20261108/README.md)及[证据索引](evidence/production-20261107/README.md)；不同阶段结果不合并为一次全套通过。
 
 2026-11-23 在 Windows Docker Desktop 上用 `v0.1.6` 固定镜像做了隔离回归。升级前后合成旧报告及引用一致，固定证据浏览器用例通过，覆盖引用查看、定向补查、回看原研究和正式报告修订。当时的范围是隔离功能回归。见[回归范围与镜像摘要](container-packages.md#2026-11-23-隔离回归)。
 
@@ -302,7 +302,7 @@ Docker 已执行 `docker compose up -d --build --wait --wait-timeout 300`，后�
 
 这个案例需要对照需求、旧评审、新试验和待验清单：区分文件与文本块、查询样本变化、平均延迟与 P95，再将技术路线建议和上线批准分开。所有输入数字都是合成记录，用来检查证据处理，不能当作项目性能评测。
 
-2026-11-13 在 `v0.1.4` 候选上以 auto 模式完成真实模型复验：26 条结论全部获得支持，0 条删除，原问题回答标记为 true，浏览器用例通过。报告仍保留 `partial`：本次向量检索不可用，使用了关键词检索；资料中的待验项也没有被改写成已通过。[版本验收记录](https://github.com/W205614/DeepResearch/releases/tag/v0.1.4)区分本次通过与此前失败。
+2026-11-13 在 `v0.1.4` 候选上以 auto 模式完成真实模型复验：26 条结论全部获得支持，0 条删除，原问题回答标记为 true，浏览器用例通过。报告仍保留 `partial`：本次向量检索不可用，使用了关键词检索；资料中的待验项也没有被改写成已通过。[版本验收记录](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.4)区分本次通过与此前失败。
 
 ### 联网：带运行约束的数据库选型
 
@@ -320,8 +320,8 @@ Docker 已执行 `docker compose up -d --build --wait --wait-timeout 300`，后�
 
 正常历史 `v0.1.2` 源码为 `488550ecb61e7f369dd4967c7fa35e4c64369e75`，其 93 个公开附件（含 74 个对应源码分片）继续为新引用式源码包提供完整旧材料；该版 Packages 作业在推送前被新漏洞库阻断。历史 [对应源码获取方式](container-packages.md#制品来源与许可材料)要求同时获取新补充包和固定旧材料，不是只下载小包即可自包含重建。
 
-历史源码 `v0.1.1` 保持 `b2da9da7`；2026-11-12 已把原 `artifact-applications-v0.1.1-r1` 的完整 88 个附件并入 [v0.1.1 版本页](https://github.com/W205614/DeepResearch/releases/tag/v0.1.1)，保留原 Release ID、asset ID、摘要和字节。旧应用分发来源仍为 `0005df53`，不冒充源码 Tag。独立第三方 `artifact-*` 的固定输入和来源绑定见[保留依据](release-asset-retention-20261112.md)。不移动产品标签，不因文档或验证轮次重复发布。
+历史源码 `v0.1.1` 保持 `b2da9da7`；2026-11-12 已把原 `artifact-applications-v0.1.1-r1` 的完整 88 个附件并入 [v0.1.1 版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.1)，保留原 Release ID、asset ID、摘要和字节。旧应用分发来源仍为 `0005df53`，不冒充源码 Tag。独立第三方 `artifact-*` 的固定输入和来源绑定见[保留依据](release-asset-retention-20261112.md)。不移动产品标签，不因文档或验证轮次重复发布。
 
 以下两段记录 `v0.1.4` 发布前的历史验证。2026-11-12 当时的 main 候选仍在验证，没有创建 `v0.1.4` Tag／Release、推送候选公开镜像或更新日常环境。第一轮 `607626a2…` 同题真实研究完成，累计 32 次请求的上界预留为 3.547734 USD；最终封装 Agent 与修复后 MinIO 的组合 `8e83be7f…` 返回 `insufficient`，累计 40 次、4.534515 USD。剩余额度不足完整复验，之后仅离线补齐较长资料归因和显式引用位置的解析，未再调用真实模型。详见[候选材料](evidence/release-v014-20261112/README.md)；目录名不代表正式 Release，安全修复通过也不代表最终流程通过。
 
-2026-11-13 在累计 10 USD 新上限内继续真实复验：原常规问法通过，复杂本地案例仅部分回答，联网案例因搜索外层等待超时失败。累计完整预留 9.518317 USD，未知请求保留，后续付费调用已停止；[本轮原始结果和截图](evidence/followup-20261113/README.md)不冒充最终安全修补组合已验收。当时正式版本仍为 `v0.1.3`；该候选的正式结果见 [`v0.1.4` 版本页](https://github.com/W205614/DeepResearch/releases/tag/v0.1.4)。
+2026-11-13 在累计 10 USD 新上限内继续真实复验：原常规问法通过，复杂本地案例仅部分回答，联网案例因搜索外层等待超时失败。累计完整预留 9.518317 USD，未知请求保留，后续付费调用已停止；[本轮原始结果和截图](evidence/followup-20261113/README.md)不冒充最终安全修补组合已验收。当时正式版本仍为 `v0.1.3`；该候选的正式结果见 [`v0.1.4` 版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.4)。

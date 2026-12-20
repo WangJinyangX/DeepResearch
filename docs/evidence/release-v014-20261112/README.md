@@ -38,7 +38,7 @@ MinIO 两个程序、Grafana 主程序及十三个插件实际使用固定 Go 1.
 
 Grafana 的远端 39 份文档差异已完整取回：14 份图只有 `Stale`／`StaleReason` 差异，14 份 receipt 仅派生摘要变化，11 份来源记录新增实际官方 `Origin.URL`；程序、其余模块字段与导入关系保持。新步骤先用标准 Go 工具获取并校验完整官方模块元数据、准备只读 export 缓存，再调用原冻结 capture。固定运输包只供 `.mod`／`.zip`，不复制 `.info` 或 `.ziphash`；Go 自身生成的完整官方 `.info` 经固定版本、双摘要、来源提交和仓库 URL 校验后才使用。完整 raw 图与 receipt 不过滤、不清洗，仍由完整运行时摘要约束。[受控实验记录](../../../deployment/security/grafana-source-20261112-evidence/stable-graph-producer-control-20261112.json)包含 14 份冷／热原始图逐字节一致、13 份完整官方元数据及正式步骤双空缓存验证；它不代替最终镜像复扫或同提交 CI。
 
-首轮冻结输入的实际构建、完整镜像复扫与两份独立导出／原生解析复核绑定[当时 Grafana profile](https://github.com/W205614/DeepResearch/blob/0b532b1c277e572896ba2c51a3ec6814120e4899/deployment/security/grafana-source-20261112-profile.json)的 subject `1a800ee2…a55a770`。14 个程序与此前 Go 1.27.4 修复制品逐字节相同，其他运行时字节、模式、所有权和配置保持，完整差异仅这 39 份文档。实际 Trivy 保留原 40 条、Grype 保留原 10 条及严重级别，Secret 为 0；过期数据库运输被原检查拒绝后，改用同轮已完整核验的当前官方归档，未降低快照、年龄、schema、xxh64 或派生字节校验。19 项 producer 回归、41 项精确 CodeQL 回归和旧构建入口／上下文 31 项回归通过。原失败和暂态输入保留；这些结果仍不替代完整真实模型验收或日常升级。
+首轮冻结输入的实际构建、完整镜像复扫与两份独立导出／原生解析复核绑定[当时 Grafana profile](https://github.com/WangJinyangX/DeepResearch/blob/0b532b1c277e572896ba2c51a3ec6814120e4899/deployment/security/grafana-source-20261112-profile.json)的 subject `1a800ee2…a55a770`。14 个程序与此前 Go 1.27.4 修复制品逐字节相同，其他运行时字节、模式、所有权和配置保持，完整差异仅这 39 份文档。实际 Trivy 保留原 40 条、Grype 保留原 10 条及严重级别，Secret 为 0；过期数据库运输被原检查拒绝后，改用同轮已完整核验的当前官方归档，未降低快照、年龄、schema、xxh64 或派生字节校验。19 项 producer 回归、41 项精确 CodeQL 回归和旧构建入口／上下文 31 项回归通过。原失败和暂态输入保留；这些结果仍不替代完整真实模型验收或日常升级。
 
 该工程提交的 Security 22 项全部成功，但 Enterprise 的完整摘要检查仍真实失败：15,696 项中，仅 Go 许可证目录在本机为 `0644`、该作业为 `0755`，其余 15,695 项、全部程序和配置相同，原 39 份文档没有差异。实际探针证实本机 `0644` 阻止 UID472 读取许可证。后续源码只在复制许可证后、切换 USER472 前，非递归地明确将这个目录设置为 `0755`；许可证文件保持 `0644`，没有忽略目录权限或放宽完整清单校验。
 
@@ -48,7 +48,7 @@ Tomcat 升级后的源码扫描仍有原 79 个目标及原 71 条 finding tuple
 
 ## 企业栈磁盘保护失败与 CI 生命周期修正
 
-`fae2060` 的 [Security 22 项全部成功](https://github.com/W205614/DeepResearch/actions/runs/43214045285)，但 [Enterprise 烟测失败](https://github.com/W205614/DeepResearch/actions/runs/43214045286/job/131168637970)，浏览器未运行。Grafana 源码构建和完整清单门槛已成功，应用容器也已健康；失败在等待日志与链路实际写入存储，不能把健康检查当成存储通过。
+`fae2060` 的 [Security 22 项全部成功](https://github.com/WangJinyangX/DeepResearch/actions/runs/43214045285)，但 [Enterprise 烟测失败](https://github.com/WangJinyangX/DeepResearch/actions/runs/43214045286/job/131168637970)，浏览器未运行。Grafana 源码构建和完整清单门槛已成功，应用容器也已健康；失败在等待日志与链路实际写入存储，不能把健康检查当成存储通过。
 
 原始 Loki 日志在烟测失败、清退之前的 `2026-11-12T13:12:45Z` 明确记录 WAL 所在文件系统使用率 `96.09%`，超过原阈值 `90.00%` 并限制写入。固定版本 v3.7.9 的 [WAL 实现](https://github.com/grafana/loki/blob/d3b4a2f76bfc5625abee7ceb00b8896fa3c31549/pkg/ingester/wal.go#L210)设置磁盘限流状态，[Push 实现](https://github.com/grafana/loki/blob/d3b4a2f76bfc5625abee7ceb00b8896fa3c31549/pkg/ingester/ingester.go#L1010)将该状态返回为 `Ingester is shutting down`。Collector 在失败前持续收到同文案的 503，Loki 查询为空；该文案不证明进程真的收到退出信号。
 

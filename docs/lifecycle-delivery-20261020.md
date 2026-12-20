@@ -18,7 +18,7 @@
 | 原文目标协议定向补验 | 修复后122项聚焦测试通过；5次真实HTTP请求，无搜索：ConfigMap错误枚举唯一拒绝，其余18条保留；制度16-2原7条均保留且原题2项事实覆盖 | 修复定向检查通过；核验协议为target-ID，累计请求79/80，不等于扩展60题全部通过 |
 | 有限追加补验 | 用户授权新增最多40次，实际40次后停止；实际输入535,055、输出20,074 token，无搜索；逐行区分历史评分与新增评分 | 本轮有界保存报告重核验账本共119次请求；不包含此前完整研究、检索和独立早期检查，不等于账户总用量或货币账单 |
 | 日常部署 | Web8080、OIDC8480永久配置，迁移0013；存活/就绪与身份发现200，匿名资料访问401；三个Python服务源码指纹均为格式补验修复候选b2465374 | 通过；原13资料、22会话、45任务、1正式报告、10成员关系、8空间及3账号的选定逻辑数据哈希、数据库挂载均一致 |
-| GitHub 与最终 CI | 提交后核对对应提交的[CI](https://github.com/W205614/DeepResearch/actions/workflows/ci.yml)、[安全扫描](https://github.com/W205614/DeepResearch/actions/workflows/security.yml)及[回答质量](https://github.com/W205614/DeepResearch/actions/workflows/answer-quality.yml) | 以该提交的实际Actions结论为准；不以成功推送代替通过 |
+| GitHub 与最终 CI | 提交后核对对应提交的[CI](https://github.com/WangJinyangX/DeepResearch/actions/workflows/ci.yml)、[安全扫描](https://github.com/WangJinyangX/DeepResearch/actions/workflows/security.yml)及[回答质量](https://github.com/WangJinyangX/DeepResearch/actions/workflows/answer-quality.yml) | 以该提交的实际Actions结论为准；不以成功推送代替通过 |
 
 ## 发现与修复
 

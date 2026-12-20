@@ -2,7 +2,7 @@
 
 核对日期：2026-11-11。当前默认分支的 70 条 Code scanning 告警已逐项处置，见[原登记与证据](security-alert-review-20261110.md)。它们与下面的镜像扫描属于不同范围。Secret scanning 当前活动项为 0；Dependabot 页面显示未启用，不能写作扫描后为 0。
 
-正式交付现为 [`v0.1.3`](https://github.com/W205614/DeepResearch/releases/tag/v0.1.3)，源码与分发提交 `78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8`。[CI](https://github.com/W205614/DeepResearch/actions/runs/42968387539) 四项及 [Security](https://github.com/W205614/DeepResearch/actions/runs/42968387608) 二十二项全部成功，[Packages](https://github.com/W205614/DeepResearch/actions/runs/42977626649) 已实际发布。三个公开镜像完成匿名拉取、完整 config／层、NOTICE 与全级别扫描核验：Agent 原始 88 条、精确适用未解决 0，Backend／Web 原始 0，三个制品 secret 均为 0。最终 Web 已扁平化并更新法律与源码索引，没有发布下文的中间修复镜像。
+正式交付现为 [`v0.1.3`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.3)，源码与分发提交 `78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8`。[CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/42968387539) 四项及 [Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/42968387608) 二十二项全部成功，[Packages](https://github.com/WangJinyangX/DeepResearch/actions/runs/42977626649) 已实际发布。三个公开镜像完成匿名拉取、完整 config／层、NOTICE 与全级别扫描核验：Agent 原始 88 条、精确适用未解决 0，Backend／Web 原始 0，三个制品 secret 均为 0。最终 Web 已扁平化并更新法律与源码索引，没有发布下文的中间修复镜像。
 
 新源码分析实际报告四条高危／严重结果，四条精确技术复核通过；两条探针固定 IV 告警因真实代码修复自动标记为 fixed，没有 dismiss。默认分支 Code scanning 活动项为 0；历史告警、原始 SARIF 和失败尝试保留。隔离核心四个浏览器用例全部通过，使用受控模型夹具。日常验收实际更新九个应用角色、Grafana 和两个 PostgreSQL 角色，其余十三个容器身份保持，十四张业务表逐行摘要、十六个卷、九个网络及配置保护项保持，最后恢复二十五个容器全部停止。未追加付费 API 调用：两次官方探针沿用同一未变化 Agent 制品的 2026-11-10 实际结果。
 
@@ -10,9 +10,9 @@
 
 ## 2026-11-11 增量复核与真实修复过程
 
-[`v0.1.2`](https://github.com/W205614/DeepResearch/releases/tag/v0.1.2) 已公开，源码 Tag 为 `488550ecb61e7f369dd4967c7fa35e4c64369e75`；该提交的 [CI](https://github.com/W205614/DeepResearch/actions/runs/42827369515) 全部 4 项及 [Security](https://github.com/W205614/DeepResearch/actions/runs/42827369414) 全部 22 项成功。其 1,227,806,395 字节对应源码已实际匿名完整取回，全部 74 分片、整包 SHA-256、索引成员与嵌套归档通过，原始断流及分段恢复记录保留。
+[`v0.1.2`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.2) 已公开，源码 Tag 为 `488550ecb61e7f369dd4967c7fa35e4c64369e75`；该提交的 [CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/42827369515) 全部 4 项及 [Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/42827369414) 全部 22 项成功。其 1,227,806,395 字节对应源码已实际匿名完整取回，全部 74 分片、整包 SHA-256、索引成员与嵌套归档通过，原始断流及分段恢复记录保留。
 
-随后新官方漏洞库增加了告警。[Packages 作业](https://github.com/W205614/DeepResearch/actions/runs/42953274265) 在精确元组检查处失败，尚未执行 Registry 推送。本机使用同一候选与最新官方库独立复现，不能把旧库通过写成新库通过。这个云端失败的原始扫描当时只留在临时 runner，已上传的是失败裁决和日志；发布器现补正为在确认扫描完整且 secret 为 0 后保存未改写的公开 raw，即使后续技术复核失败也保留诊断。含 secret 的 raw 仍不公开。定向反例还复现了 raw-zero 初步结果可能在技术复核中断前提前写入通过状态的问题；现仅在完整技术复核结束后记录通过，`KeyboardInterrupt` 与 `RuntimeError` 均保留失败收据并传播，不执行推送。
+随后新官方漏洞库增加了告警。[Packages 作业](https://github.com/WangJinyangX/DeepResearch/actions/runs/42953274265) 在精确元组检查处失败，尚未执行 Registry 推送。本机使用同一候选与最新官方库独立复现，不能把旧库通过写成新库通过。这个云端失败的原始扫描当时只留在临时 runner，已上传的是失败裁决和日志；发布器现补正为在确认扫描完整且 secret 为 0 后保存未改写的公开 raw，即使后续技术复核失败也保留诊断。含 secret 的 raw 仍不公开。定向反例还复现了 raw-zero 初步结果可能在技术复核中断前提前写入通过状态的问题；现仅在完整技术复核结束后记录通过，`KeyboardInterrupt` 与 `RuntimeError` 均保留失败收据并传播，不执行推送。
 
 Agent 原 83 条全部保留，新增 5 条 OpenSSL `UNKNOWN`，合计 88 条（3 HIGH、57 MEDIUM、23 LOW、5 UNKNOWN）。[新增逐项证据](../deployment/security/agent-openssl-20261111-evidence/new-findings-source-review.json)区分 Debian 系统库、cryptography 和 psycopg 的私有实现，核对 515 ELF、5972 Python 文件、实际 TLS method、真实 nonce／EC recipient 边界及当前调用方。新正式门槛实际通过，适用未解决 0、secret 0；默认 raw-zero 仍失败。原始级别和上游“包仍受影响、未发行固定版”的事实保留，结论仅为这五个触发路径不在精确当前应用中，不是 OpenSSL 已修复。
 
@@ -54,7 +54,7 @@ Agent 配方将 glibc 从 Debian 13 基础层的 2.41 更新为官方 `2.43-7`�
 
 隔离候选已核对 290 个实际文件／软链的内容、模式和目标；CPython、NumPy、psycopg、httpx、Uvicorn、FastAPI 等导入及数值、压缩、内存 SQLite、TLS 信任库和两种 iconv 转换通过。这是兼容性探测，不是完整业务或日常升级验收。
 
-本机完整源码构建两次因固定官方下载提前 EOF 失败，原摘要未改变。另用仓库实际 staging 脚本和相同官方包完成隔离构建、真实包元数据及上述原生探测。[工程提交 e86d3cb 的 CI](https://github.com/W205614/DeepResearch/actions/runs/42780070931)四项成功，[同提交 Security](https://github.com/W205614/DeepResearch/actions/runs/42780070403)的 Agent 实际源码镜像构建及原生检查成功，但 Grafana 因新发现失败，整体不能写成 Security 通过。它们不替代后续最终提交及实际发布制品的验收。
+本机完整源码构建两次因固定官方下载提前 EOF 失败，原摘要未改变。另用仓库实际 staging 脚本和相同官方包完成隔离构建、真实包元数据及上述原生探测。[工程提交 e86d3cb 的 CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/42780070931)四项成功，[同提交 Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/42780070403)的 Agent 实际源码镜像构建及原生检查成功，但 Grafana 因新发现失败，整体不能写成 Security 通过。它们不替代后续最终提交及实际发布制品的验收。
 
 隔离 stager 原始复扫仍有 83 条（3 HIGH、57 MEDIUM、23 LOW）：新增 gconv 分包增加重复的 glibc 匹配，Debian 13 的数据也未自动识别 sid 固定版本。逐项门槛在该 stager 的真实 Docker 归档扫描与再次实测中通过：40 条具有官方固定代码证据，其余 43 条分别依据具体组件／执行路径缺失和明确上游非安全／争议契约处理，没有风险接受项。83 条原始记录与默认门槛失败结果均保留；未伪改 `os-release`、包记录或原始报告。这只适用于该隔离运行库，最终法律材料重封装后的镜像仍须重新执行门槛。
 

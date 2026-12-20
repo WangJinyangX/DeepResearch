@@ -1,6 +1,6 @@
 # 本地生产化验收证据（2026-11-07）
 
-最新代码基线 `b8153f5` 的[CI四个作业](https://github.com/W205614/DeepResearch/actions/runs/42370035398)、[Security22个作业](https://github.com/W205614/DeepResearch/actions/runs/42370035403)与[告警规则检查](https://github.com/W205614/DeepResearch/actions/runs/42370035381)均成功。
+最新代码基线 `b8153f5` 的[CI四个作业](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035398)、[Security22个作业](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035403)与[告警规则检查](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035381)均成功。
 
 本目录保留各次验证的原始提交、执行阶段与结论，包括此前的失败和审批前记录。模型连通性使用真实OpenAI；负载、故障与恢复使用受控模型替身和真实组件。原始凭据、令牌、业务原文及恢复包保存在本机私密目录。
 

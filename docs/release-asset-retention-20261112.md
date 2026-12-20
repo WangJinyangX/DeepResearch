@@ -6,7 +6,7 @@
 
 ## 已迁入产品版本页的应用制品
 
-原 `artifact-applications-v0.1.1-r1` 的完整 88 个附件已关联到现有 [v0.1.1](https://github.com/W205614/DeepResearch/releases/tag/v0.1.1)：
+原 `artifact-applications-v0.1.1-r1` 的完整 88 个附件已关联到现有 [v0.1.1](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.1)：
 
 - 源码 Tag 保持 `b2da9da7c390bd50944c2947afd1381613c37192`；镜像分发来源仍为 `0005df53b742cdc2b79ef9196208cf0d00f8a0b8`，原运行字节仍绑定 `b8d1500`。
 - 原制品 Release ID `439279902`、全部 asset ID、文件名、长度、SHA-256 和字节保持，合并源码说明；移除原无独有附件的源码说明 Release ID `439055514`，产品 Tag 未删除或移动。
@@ -22,11 +22,11 @@ README 和下载文档已在提交 `e8b1e372a5b90d83ed282d6f5de4bc30ac2f8006` �
 
 | Tag / Release | Release ID | 具体引用及保留原因 |
 | --- | ---: | --- |
-| [artifact-minio-fixed-20261026](https://github.com/W205614/DeepResearch/releases/tag/artifact-minio-fixed-20261026) | 424228449 | 正式 `v0.1.3` 及历史源码的固定 MinIO/Silo 下载，仍是 main 源码重建的保留基底。`scripts/fetch_approved_image.py` 绑定 Release ID、Tag、asset ID `678114320` 和归档摘要；`scripts/check_artifact_source_reuse.py` 仍核对祖先提交。main 默认运行入口已改为 `build_go_stdlib_security_20261112.py --artifact minio`，不表示旧固定材料可以删除。 |
-| [artifact-grafana-reviewed-20261026](https://github.com/W205614/DeepResearch/releases/tag/artifact-grafana-reviewed-20261026) | 424356978 | 原 Grafana 的分片运输和来源祖先绑定。`scripts/fetch_approved_image.py` 与 `scripts/check_artifact_source_reuse.py` 使用固定 Release/Tag；原始层、源码及法律材料仍有来源职责。不能用较新但字节不同的 Grafana 替换。 |
-| [artifact-grafana-exact28-20261028](https://github.com/W205614/DeepResearch/releases/tag/artifact-grafana-exact28-20261028) | 426729499 | `scripts/fetch_grafana_candidate.py` 的默认 exact28 消费路径；`deployment/security/grafana-candidate-transport.json` 固定 13 个分片 ID，运输文件本身受 SHA-256 绑定。保留原独立制品和验证路径。 |
-| [artifact-grafana-maintenance-20261105](https://github.com/W205614/DeepResearch/releases/tag/artifact-grafana-maintenance-20261105) | 434994246 | `scripts/check_grafana_maintenance.py`、`scripts/check_grafana_active_source_retirement.py`、`scripts/grafana_source_candidate4.py` 仍核对维护制品、运输摘要和来源退役证据；12 个分片不是普通临时日志。 |
-| [artifact-grafana-fixed-20261107](https://github.com/W205614/DeepResearch/releases/tag/artifact-grafana-fixed-20261107) | 437518277 | 正式 `v0.1.3` 的 `scripts/build_grafana_source_20261110.py` 会调用固定 loader；main 的 `build_go_stdlib_security_20261112.py --artifact grafana` 继续复用旧精确输入。`scripts/check_grafana_release_20261107.py` 同时绑定实际来源、运输和发布材料；14 个分片仍承担构建输入职责，不能因当前 Go 重建而删除。 |
+| [artifact-minio-fixed-20261026](https://github.com/WangJinyangX/DeepResearch/releases/tag/artifact-minio-fixed-20261026) | 424228449 | 正式 `v0.1.3` 及历史源码的固定 MinIO/Silo 下载，仍是 main 源码重建的保留基底。`scripts/fetch_approved_image.py` 绑定 Release ID、Tag、asset ID `678114320` 和归档摘要；`scripts/check_artifact_source_reuse.py` 仍核对祖先提交。main 默认运行入口已改为 `build_go_stdlib_security_20261112.py --artifact minio`，不表示旧固定材料可以删除。 |
+| [artifact-grafana-reviewed-20261026](https://github.com/WangJinyangX/DeepResearch/releases/tag/artifact-grafana-reviewed-20261026) | 424356978 | 原 Grafana 的分片运输和来源祖先绑定。`scripts/fetch_approved_image.py` 与 `scripts/check_artifact_source_reuse.py` 使用固定 Release/Tag；原始层、源码及法律材料仍有来源职责。不能用较新但字节不同的 Grafana 替换。 |
+| [artifact-grafana-exact28-20261028](https://github.com/WangJinyangX/DeepResearch/releases/tag/artifact-grafana-exact28-20261028) | 426729499 | `scripts/fetch_grafana_candidate.py` 的默认 exact28 消费路径；`deployment/security/grafana-candidate-transport.json` 固定 13 个分片 ID，运输文件本身受 SHA-256 绑定。保留原独立制品和验证路径。 |
+| [artifact-grafana-maintenance-20261105](https://github.com/WangJinyangX/DeepResearch/releases/tag/artifact-grafana-maintenance-20261105) | 434994246 | `scripts/check_grafana_maintenance.py`、`scripts/check_grafana_active_source_retirement.py`、`scripts/grafana_source_candidate4.py` 仍核对维护制品、运输摘要和来源退役证据；12 个分片不是普通临时日志。 |
+| [artifact-grafana-fixed-20261107](https://github.com/WangJinyangX/DeepResearch/releases/tag/artifact-grafana-fixed-20261107) | 437518277 | 正式 `v0.1.3` 的 `scripts/build_grafana_source_20261110.py` 会调用固定 loader；main 的 `build_go_stdlib_security_20261112.py --artifact grafana` 继续复用旧精确输入。`scripts/check_grafana_release_20261107.py` 同时绑定实际来源、运输和发布材料；14 个分片仍承担构建输入职责，不能因当前 Go 重建而删除。 |
 
 这些是有具体依赖的保留例外，不称作“Tag/Release 已全部只有产品版本”。后续合并需要迁移准确字节及固定下载绑定，并验证当前和仍支持的来源路径；单纯更名或删除 Tag 会破坏现有契约。本次不更改第三方安全批准、摘要或冻结的历史配方，也不新增其公开二进制分发。
 
@@ -34,6 +34,6 @@ README 和下载文档已在提交 `e8b1e372a5b90d83ed282d6f5de4bc30ac2f8006` �
 
 ## 可复核入口
 
-GitHub REST `GET /repos/W205614/DeepResearch/releases?per_page=100` 与 `GET /repos/W205614/DeepResearch/git/matching-refs/tags/` 可分别检查实际 Release 和 Tag；带注释的 Tag 还须解析到 commit。`python scripts/check_artifact_source_reuse.py --output .cache/artifact-source-reuse.json` 核对冻结第三方来源的原 Tag、祖先关系和 128 个文件身份，不发出模型请求、不更新日常环境。
+GitHub REST `GET /repos/WangJinyangX/DeepResearch/releases?per_page=100` 与 `GET /repos/WangJinyangX/DeepResearch/git/matching-refs/tags/` 可分别检查实际 Release 和 Tag；带注释的 Tag 还须解析到 commit。`python scripts/check_artifact_source_reuse.py --output .cache/artifact-source-reuse.json` 核对冻结第三方来源的原 Tag、祖先关系和 128 个文件身份，不发出模型请求、不更新日常环境。
 
 2026-11-13 的后续只读核对、53 个原资产目录、旧 loader 迁移阻断及下一版本准备见[辅助发布兼容边界](release-asset-migration-20261113.md)。该次实际库存为 9 Tag／9 Release／259 附件；未迁移、删除或新建发布，五个原兼容入口继续保留。

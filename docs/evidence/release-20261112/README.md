@@ -8,9 +8,9 @@
 
 | 组件 | 实际正式镜像 |
 | --- | --- |
-| Agent、研究 Worker、资料 Worker | `ghcr.io/w205614/deepresearch-agent@sha256:dd0ff5e0be21cf1ce7aed5f064752994d00dd2b11cb458e700372854e84d7c54` |
-| Java 业务后端 | `ghcr.io/w205614/deepresearch-backend@sha256:c63727c9a3ecbce4b5d4964e6a483a4535798bfa190e0b0b72b932c451459149` |
-| Web | `ghcr.io/w205614/deepresearch-web@sha256:013ba5daedc8d2d082f0b99ac88937781c8222c9321f28fdb8cd04ad253009e3` |
+| Agent、研究 Worker、资料 Worker | `ghcr.io/wangjinyangx/deepresearch-agent@sha256:dd0ff5e0be21cf1ce7aed5f064752994d00dd2b11cb458e700372854e84d7c54` |
+| Java 业务后端 | `ghcr.io/wangjinyangx/deepresearch-backend@sha256:c63727c9a3ecbce4b5d4964e6a483a4535798bfa190e0b0b72b932c451459149` |
+| Web | `ghcr.io/wangjinyangx/deepresearch-web@sha256:013ba5daedc8d2d082f0b99ac88937781c8222c9321f28fdb8cd04ad253009e3` |
 
 使用独立 Compose 项目、空业务库和独立 Milvus/对象存储，复用现有 `frontend/e2e/enterprise.e2e.ts` 的资料生命周期及权限检查。浏览器真实登录 Keycloak，从界面上传合成 TXT、选择内部资料并提交研究；经过 Java、Outbox、Python Worker、真实嵌入、Milvus 检索、研究图与引用核验，回到界面查看报告。随后检查资料删除后的搜索结果以及查看者写操作被拒绝。
 
@@ -39,9 +39,9 @@
 
 ## 发布入口与安全检查
 
-原应用制品辅助 Release 已并入现有 [v0.1.1](https://github.com/W205614/DeepResearch/releases/tag/v0.1.1)，保留全部 88 个原 asset ID、摘要与字节；产品源码 Tag 不移动，分发来源仍单列为 `0005df53`。引用迁移推送并核对远端完整字节后，已删除旧辅助 Tag。实际远端由 10 组降为 **9 个 Tag、9 个 Release**，包括 4 个产品版本及 5 个有固定输入/来源职责的第三方例外，见[逐项保留依据](../../release-asset-retention-20261112.md)。
+原应用制品辅助 Release 已并入现有 [v0.1.1](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.1)，保留全部 88 个原 asset ID、摘要与字节；产品源码 Tag 不移动，分发来源仍单列为 `0005df53`。引用迁移推送并核对远端完整字节后，已删除旧辅助 Tag。实际远端由 10 组降为 **9 个 Tag、9 个 Release**，包括 4 个产品版本及 5 个有固定输入/来源职责的第三方例外，见[逐项保留依据](../../release-asset-retention-20261112.md)。
 
-迁移提交 `e8b1e372a5b90d83ed282d6f5de4bc30ac2f8006` 的 [Security](https://github.com/W205614/DeepResearch/actions/runs/43134799699) 已结束：21 个 job 成功，1 个 MinIO job 失败。原始扫描在 `usr/bin/mcli` 和 `usr/bin/silo` 各新增 `stdlib v1.27.3 / CVE-2026-97054 / UNKNOWN`，超出既有精确门槛，失败为 `Additional, missing, duplicate or changed classified findings remain blocked`。这两条尚未完成适用性判断，不能假定无风险；未过滤、降级、dismiss 或放松门槛，也没有修改旧制品。
+迁移提交 `e8b1e372a5b90d83ed282d6f5de4bc30ac2f8006` 的 [Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/43134799699) 已结束：21 个 job 成功，1 个 MinIO job 失败。原始扫描在 `usr/bin/mcli` 和 `usr/bin/silo` 各新增 `stdlib v1.27.3 / CVE-2026-97054 / UNKNOWN`，超出既有精确门槛，失败为 `Additional, missing, duplicate or changed classified findings remain blocked`。这两条尚未完成适用性判断，不能假定无风险；未过滤、降级、dismiss 或放松门槛，也没有修改旧制品。
 
 同日实际查询默认分支 Code scanning 和 Secret scanning 活动项均为 0；这不等于镜像门槛通过或零漏洞。最终推送提交的 CI 状态须查看对应提交检查，不借用旧的绿色结果。
 
