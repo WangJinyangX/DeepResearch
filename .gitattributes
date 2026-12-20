@@ -161,3 +161,4 @@ deployment/security/tempo-refresh-20261211-evidence/materials.json -text whitesp
 deployment/security/tempo-refresh-20261211-evidence/runtime-version.txt -text -whitespace
 deployment/vendors/sqlite-3.54.1/*.patch -text -whitespace
 deployment/security/agent-sqlite-20261218-*.json text eol=lf
+deployment/security/agent-fts5-20261220-*.json text eol=lf

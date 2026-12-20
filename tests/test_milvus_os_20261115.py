@@ -109,6 +109,17 @@ def test_noble_checks_all_paths_for_excluded_components(path):
         noble.verify_absent_components({path})
 
 
+def test_noble_requires_the_reviewed_compiled_locale_only():
+    from scripts import check_milvus_noble_20261122 as noble
+
+    path = "usr/lib/locale/C.utf8/LC_CTYPE"
+    rows = {path: {"type": "file", "sha256": "59015993b1b671273461ef1167d7a9ad76dc090d521c91102e962217ed6b6dba"}}
+    noble.verify_noble_locale(rows)
+    for extra in (path, "usr/lib/locale/locale-archive", "opt/custom/LC_CTYPE"):
+        with pytest.raises(ValueError, match="compiled Milvus locale"):
+            noble.verify_noble_locale({**rows, extra: {"type": "file", "sha256": "0" * 64}})
+
+
 @pytest.mark.parametrize("path", ["usr/bin/perl", "usr/lib/x86_64-linux-gnu/perl-base/File/Path.pm"])
 def test_noble_requires_updated_perl_and_file_path_bytes(path):
     from scripts import check_milvus_noble_20261122 as noble
