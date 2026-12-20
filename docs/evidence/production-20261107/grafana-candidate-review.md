@@ -44,7 +44,7 @@ Syft中28个本地源码模块的版本标记为大写`UNKNOWN`，已逐一绑�
 
 ## 已批准的发布与验证切换
 
-用户原文：“批准上述精确制品发布和验证配置切换”。[GitHub制品Release](https://github.com/W205614/DeepResearch/releases/tag/artifact-grafana-fixed-20261107)包含14个分片，共916224512字节；远端分片ID、大小、摘要及tag源码身份已独立核对。授权记录、真实运输及发布回执分别保存在`deployment/security/grafana-fixed-20261107-{authorization,transport,publication}.json`。Compose、两个CI工作流、运行清单生成器与README加载命令已按已审补丁切换。
+用户原文：“批准上述精确制品发布和验证配置切换”。[GitHub制品Release](https://github.com/WangJinyangX/DeepResearch/releases/tag/artifact-grafana-fixed-20261107)包含14个分片，共916224512字节；远端分片ID、大小、摘要及tag源码身份已独立核对。授权记录、真实运输及发布回执分别保存在`deployment/security/grafana-fixed-20261107-{authorization,transport,publication}.json`。Compose、两个CI工作流、运行清单生成器与README加载命令已按已审补丁切换。
 
 原始request及[审批前准备回执](candidate-preparation.json)保留其历史未批准状态；新授权由独立文件记录，不改写旧授权或历史失败。[发布后回执](grafana-publication.json)记录本次实际结果。本地显式归档加载通过，切换后177项相关测试通过；远端下载、全量CI及新鲜安全扫描按最终提交核验。原始128项冻结材料和旧发布tag保留。
 

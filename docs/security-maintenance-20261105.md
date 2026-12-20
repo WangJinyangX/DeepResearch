@@ -4,7 +4,7 @@
 
 ## 原始失败与本地修复
 
-[2026-11-02 Security 运行](https://github.com/W205614/DeepResearch/actions/runs/41434950164)在同一提交上有 4 个作业失败；10 月 31 日的成功不能代替这次结果。
+[2026-11-02 Security 运行](https://github.com/WangJinyangX/DeepResearch/actions/runs/41434950164)在同一提交上有 4 个作业失败；10 月 31 日的成功不能代替这次结果。
 
 | 项目 | 原因 | 本地改动 |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Trivy 的 Debian 检测器对没有发行版修复版本的公告直接报告受
 
 本次精确授权绑定请求摘要 `4e06f257a627bbbecaf3f2c3d867b8f0edbe5be7e32c317660b1296a1d8c7758`，完整归档、扫描结果和实际加载镜像通过本地门禁。正式加载命令和镜像标识见[部署与维护](deployment-security-operations.md)。
 
-完整归档已按 12 个分块发布，每个分块的编号、长度和 SHA256 均经 GitHub 核验。正式选择绑定发布记录、逐项授权与运行时摘要。参见[本次制品](https://github.com/W205614/DeepResearch/releases/tag/artifact-grafana-maintenance-20261105)。
+完整归档已按 12 个分块发布，每个分块的编号、长度和 SHA256 均经 GitHub 核验。正式选择绑定发布记录、逐项授权与运行时摘要。参见[本次制品](https://github.com/WangJinyangX/DeepResearch/releases/tag/artifact-grafana-maintenance-20261105)。
 
 ### 首次远端检查后的修复
 

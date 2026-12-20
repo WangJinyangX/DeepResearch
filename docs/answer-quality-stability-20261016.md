@@ -2,7 +2,7 @@
 
 ## 失败证据与判断边界
 
-上轮提交 `5f5a5f459395bf03bc6b9ed5b47652213137abfa` 的 [Answer Quality Gate](https://github.com/W205614/DeepResearch/actions/runs/38910142670) 首次失败、相同提交第二次通过。本轮不把第二次通过视为修复，不更改前端或固定题集，不降低原评分标准。
+上轮提交 `5f5a5f459395bf03bc6b9ed5b47652213137abfa` 的 [Answer Quality Gate](https://github.com/WangJinyangX/DeepResearch/actions/runs/38910142670) 首次失败、相同提交第二次通过。本轮不把第二次通过视为修复，不更改前端或固定题集，不降低原评分标准。
 
 | 案例 | 首轮观测 | 原因与边界 |
 | --- | --- | --- |
