@@ -97,4 +97,35 @@ describe('workspace document list refresh',()=>{
      method:'PUT',headers:{'X-Workspace-ID':'a'},
    }))
  })
+ it('ignores old polls and errors after a newer refresh of the same workspace',async()=>{
+   const {library}=setup()
+   let resolve!:(rows:unknown)=>void, reject!:(error:Error)=>void
+   mock.api.mockImplementationOnce(()=>new Promise(done=>{resolve=done}))
+   const stale=library.refreshDocuments()
+   mock.api.mockImplementationOnce(()=>new Promise((_,fail)=>{reject=fail}))
+   const failing=library.refreshDocuments()
+   mock.api.mockResolvedValueOnce([])
+   await library.refreshDocuments()
+   resolve([doc])
+   await stale
+   expect(library.documents.value).toEqual([])
+   reject(new Error('stale poll'))
+   await failing
+ })
+
+ it('lets a slow poll finish even when the next polling tick fires',async()=>{
+   const {library}=setup()
+   let resolve!:(rows:unknown)=>void
+   mock.api.mockImplementationOnce(()=>new Promise(done=>{resolve=done}))
+   const poll=library.pollDocuments()
+   library.pollDocuments()
+   expect(mock.api).toHaveBeenCalledTimes(1)
+   resolve([doc])
+   await poll
+   expect(library.documents.value).toEqual([doc])
+   mock.api.mockResolvedValueOnce([])
+   await library.pollDocuments()
+   expect(library.documents.value).toEqual([])
+ })
+
 })

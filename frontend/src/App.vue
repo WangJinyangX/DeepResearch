@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, nextTick, watch } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { ArrowUp, ArrowUpRight, BookOpen, Brain, Check, ChevronRight, Compass, Download, FileText, FolderOpen, Layers3, LoaderCircle, Menu, MessageSquare, Plus, RefreshCw, Search, Settings2, ShieldCheck, LogIn, LogOut, UserPlus, Sparkles, Square, Trash2, X } from '@lucide/vue'
-import { api, apiPage, authenticatedFetch, subscribe, terminal, type Run, type Source, type EventItem, type Publication, type ScopeDraft, type ClaimLink } from './api'
+import { api, apiPage, authenticatedFetch, subscribe, terminal, type Run, type Source, type EventItem, type ScopeDraft, type ClaimLink } from './api'
 import { completeLogin, configureAuth, currentUser, login, logout, register, type AuthConfig } from './auth'
 
 import ImageAttachments from './ImageAttachments.vue'
@@ -23,6 +23,7 @@ import PlatformAdmin from './PlatformAdmin.vue'
 import DocumentCapacity from './DocumentCapacity.vue'
 import {useDocumentLibrary} from './useDocumentLibrary'
 import {useWorkspaceMembers} from './useWorkspaceMembers'
+import {useReportPublications} from './useReportPublications'
 import { coverageMismatch, reviewBlocked, evidenceLabel, verificationContract } from './lifecycle'
 const attachmentIds=ref<string[]>([]), attachmentBusy=ref(false), imagePicker=ref<InstanceType<typeof ImageAttachments>|null>(null)
 const serviceCapabilities=ref<{reasons:string[];submit_research:boolean;read_only?:boolean;new_writes?:boolean}|null>(null)
@@ -41,10 +42,6 @@ const view = ref<View>('research'), navOpen = ref(false)
 const threads = ref<any[]>([]), threadId = ref(sessionStorage.getItem('dr-thread') || '')
 const threadCursor = ref(''), runsCursor = ref(''), historyBusy = ref(false)
 const runs = ref<Run[]>([]), selected = ref<Run|null>(null), events = ref<EventItem[]>([])
-const publishedReports = ref<Publication[]>([]), pendingReports = ref<Publication[]>([]), archivedReports = ref<Publication[]>([])
-const reportCursors = ref({published:'',pending:'',archived:''}), loadingReportPage = ref(false)
-const selectedPublication = ref<Publication|null>(null), reviewReason = ref('')
-const reviewRequirement = ref(''), reviewCategory = ref('review_rejected')
 const reviewCategories:Record<string,string> = {
   retrieval_miss:'漏召回', insufficient_evidence:'证据不足', incorrect_claim:'结论错误', review_rejected:'人工驳回',
 }
@@ -114,8 +111,16 @@ const {
   refreshMembers, upsertMember, removeMember,
 } = useWorkspaceMembers(workspace, safely)
 const logOpen = ref(false), rename = ref(false), newTitle = ref('')
-const {documents,refreshDocuments,selectedDocument,documentChunks,documentQuery,documentResults,documentReasons,documentSearchBusy,versionDocument,uploadBusy,uploadInput,replacementInput,replacingId,upload,deleteDocument,chooseReplacement,replaceDocument,inspectDocument,reindexDocument,searchDocuments}=useDocumentLibrary(workspace,safely)
+const {documents,refreshDocuments,pollDocuments,clearDocuments,selectedDocument,documentChunks,documentQuery,documentResults,documentReasons,documentSearchBusy,versionDocument,uploadBusy,uploadInput,replacementInput,replacingId,upload,deleteDocument,chooseReplacement,replaceDocument,inspectDocument,reindexDocument,searchDocuments}=useDocumentLibrary(workspace,safely)
 let controller: AbortController|null = null, poll: ReturnType<typeof setInterval>|undefined, generation = 0
+const {
+  publishedReports, pendingReports, archivedReports, reportCursors, loadingReportPage,
+  selectedPublication, reviewReason, reviewRequirement, reviewCategory,
+  refreshPublications, loadMoreReports, openPublication, closePublication,
+  submitPublication, reviewPublication, deletePublication,
+} = useReportPublications(workspace, {
+  view, safely, refreshRun, runId: () => selected.value?.id, runGeneration: () => generation,
+})
 const pendingRunPolls = new Set<string>()
 const active = computed(()=>runs.value.some(run=>!terminal(run.status)))
 const canWrite = computed(()=>['admin','researcher'].includes(workspace.value?.role)&&!serviceCapabilities.value?.read_only)
@@ -209,74 +214,11 @@ async function loadOlderRuns(){
   try{await safely(async()=>{const page=await apiPage<Run>(`/api/threads/${id}/runs`,runsCursor.value);if(id!==threadId.value||epoch!==generation)return;const ids=new Set(runs.value.map(item=>item.id));runs.value.push(...page.items.filter(item=>!ids.has(item.id)));runs.value.sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));runsCursor.value=page.next})}finally{historyBusy.value=false}
 }
 async function refreshStatus(){status.value=await api('/api/status');serviceCapabilities.value=await api('/api/capabilities')}
-async function refreshPublications(){
-  const workspaceId=workspace.value?.id, admin=workspace.value?.role==='admin'
-  try {
-  const [published,pending,archived]=await Promise.all([
-    apiPage<Publication>('/api/reports'),
-    admin?apiPage<Publication>('/api/reports/pending'):Promise.resolve({items:[],next:''}),
-    admin?apiPage<Publication>('/api/reports/archived'):Promise.resolve({items:[],next:''}),
-  ])
-  if(workspace.value?.id!==workspaceId)return
-  publishedReports.value=published.items;pendingReports.value=pending.items;archivedReports.value=archived.items
-  reportCursors.value={published:published.next,pending:pending.next,archived:archived.next}
-  } catch(e) {
-    if(workspaceId===workspace.value?.id){publishedReports.value=[];pendingReports.value=[];archivedReports.value=[];selectedPublication.value=null;reportCursors.value={published:'',pending:'',archived:''}}
-    throw e
-  }
-}
-async function loadMoreReports(category:'published'|'pending'|'archived'){
-  if(loadingReportPage.value||!reportCursors.value[category])return
-  const workspaceId=workspace.value?.id
-  loadingReportPage.value=true
-  try{await safely(async()=>{
-    const page=await apiPage<Publication>(category==='published'?'/api/reports':`/api/reports/${category}`,reportCursors.value[category])
-    if(workspaceId!==workspace.value?.id)return
-    const target=category==='published'?publishedReports:category==='pending'?pendingReports:archivedReports
-    const ids=new Set(target.value.map(item=>item.id));target.value.push(...page.items.filter(item=>!ids.has(item.id)))
-    reportCursors.value[category]=page.next
-  })}finally{loadingReportPage.value=false}
-}
-let publicationGeneration=0
-async function openPublication(id:string){
-  const epoch=++publicationGeneration,workspaceId=workspace.value?.id
-  const report=await api<Publication>(`/api/reports/${id}`)
-  if(epoch!==publicationGeneration||workspace.value?.id!==workspaceId)return
-  selectedPublication.value=report;reviewReason.value='';reviewRequirement.value='';reviewCategory.value='review_rejected'
-}
 async function openRevisionRun(id:string){await safely(async()=>{
   const run=await api<Run>(`/api/research/runs/${encodeURIComponent(id)}`)
   await refreshThreads();await openThread(run.thread_id)
   if(selected.value?.id!==run.id)await selectRun(run)
 })}
-async function submitPublication(){if(!selected.value)return;await safely(async()=>{
-  const report=await api<Publication>(`/api/research/runs/${selected.value!.id}/publication`,{method:'POST'})
-  await refreshRun(selected.value!.id,generation)
-  await refreshPublications();selectedPublication.value=report;view.value='reports'
-})}
-async function reviewPublication(action:'approve'|'reject'|'withdraw'){
-  if(!selectedPublication.value)return
-  if(action==='approve'&&reviewBlocked(selectedPublication.value))return
-  if((action!=='approve'||selectedPublication.value.validation.quality==='partial')&&!reviewReason.value.trim())return
-  await safely(async()=>{
-    const id=selectedPublication.value!.id
-    const feedback = action==='reject' && reviewRequirement.value
-      ? {requirement_id:reviewRequirement.value, category:reviewCategory.value} : undefined
-    selectedPublication.value=await api<Publication>(`/api/reports/${id}/${action}`,{
-      method:'POST',...(action==='approve'&&!reviewReason.value.trim()?{}:{body:JSON.stringify({reason:reviewReason.value.trim(),feedback})})})
-    reviewReason.value='';await refreshPublications()
-    if(selected.value?.id===selectedPublication.value?.source_run_id)await refreshRun(selected.value.id,generation)
-  })
-}
-async function deletePublication(){if(!selectedPublication.value||!window.confirm('清理这条已驳回或已撤回的审核记录？此操作不可恢复。'))return
-  await safely(async()=>{
-    const sourceRunId=selectedPublication.value!.source_run_id
-    const response=await authenticatedFetch(`/api/reports/${selectedPublication.value!.id}`,{method:'DELETE'})
-    if(!response.ok)throw new Error((await response.json().catch(()=>({detail:'清理失败'}))).detail)
-    selectedPublication.value=null;await refreshPublications()
-    if(selected.value?.id===sourceRunId)await refreshRun(sourceRunId,generation)
-  })
-}
 async function refreshWorkspace(){
   workspaces.value=await api<any[]>('/api/workspaces')
   const preferred=sessionStorage.getItem('dr-workspace')
@@ -297,8 +239,7 @@ async function switchWorkspace(event:Event){
   dataPolicy.value='internal'
   mode.value='auto'
   sessionStorage.setItem('dr-workspace',id);workspace.value=target
-  threads.value=[];threadCursor.value='';runsCursor.value='';memories.value=[];publishedReports.value=[];pendingReports.value=[]
-  archivedReports.value=[];selectedPublication.value=null;source.value=null;newResearch()
+  threads.value=[];threadCursor.value='';runsCursor.value='';memories.value=[];source.value=null;newResearch()
   await safely(async()=>{await refreshThreads();await refreshStatus()})
 }
 function runSnapshot(id: string) {
@@ -437,8 +378,10 @@ async function returnToReport() {
   if (!origin) return
   documentReturn.value = null
   if (origin.formal) {
-    await navigate('reports')
-    await safely(() => openPublication(origin.id))
+    view.value='reports'
+    navOpen.value=false
+    await safely(() => openPublication(origin.id, true))
+    if(view.value!=='reports'||selectedPublication.value?.id!==origin.id)return
   } else await openRevisionRun(origin.id)
   await nextTick()
   const item = Array.from(document.querySelectorAll<HTMLElement>('[data-requirement]'))
@@ -488,7 +431,22 @@ async function downloadRun(run: Run){await safely(async()=>{await saveMarkdown(`
 async function downloadConversation(){if(!threadId.value)return;await safely(async()=>{await saveMarkdown(`/api/threads/${threadId.value}/report`,`conversation-${threadId.value.slice(0,8)}.md`)})}
 async function saveRunMemory(){if(!selected.value)return;await safely(async()=>{await api(`/api/research/runs/${selected.value!.id}/memory`,{method:'POST'});memories.value=await api('/api/memories')})}
 async function exportData(){await safely(async()=>{const response=await authenticatedFetch('/api/data/export');if(!response.ok)throw new Error('导出失败');downloadBlob(await response.blob(),'deepresearch-export.zip')})}
-async function purgeData(scope: string){if(!window.confirm(`确定清理${scope==='all'?'全部本地数据':'对应本地数据'}吗？此操作不可恢复。`))return;await safely(async()=>{await api(`/api/data?scope=${scope}`,{method:'DELETE',headers:{'X-Confirm-Delete':'DELETE'}});await refreshThreads();documents.value=[];memories.value=[];metrics.value=await api('/api/metrics');selected.value=null})}
+async function purgeData(scope: string){if(!window.confirm(`确定清理${scope==='all'?'全部本地数据':'对应本地数据'}吗？此操作不可恢复。`))return
+  const epoch=generation, workspaceId=workspace.value?.id
+  await safely(async()=>{
+    await api(`/api/data?scope=${scope}`,{method:'DELETE',headers:{'X-Confirm-Delete':'DELETE'}})
+    if(workspaceId!==workspace.value?.id)return
+    if(scope==='documents'||scope==='all')clearDocuments()
+    if(scope==='memories'||scope==='all')memories.value=[]
+    if(scope==='reports'||scope==='all'){
+      await refreshThreads()
+      if(epoch===generation)selected.value=null
+    }
+    if(workspaceId!==workspace.value?.id)return
+    const data=await api('/api/metrics')
+    if(workspaceId===workspace.value?.id)metrics.value=data
+  })
+}
 const examples = computed(() => dataPolicy.value === 'internal' ? [
   {title:'对比两份方案', summary:'找出成本、性能和适用条件的差异。',
     question:'请对比资料库中的两份方案，列出成本、性能和适用条件，逐条引用原文，标明无法直接比较的指标。'},
@@ -527,7 +485,7 @@ onMounted(async()=>{
   })
   poll=setInterval(()=>{
     if(view.value==='settings'&&authenticated.value&&workspace.value?.role==='admin')void safely(async()=>{deadLetters.value=await api(`/api/workspaces/${workspace.value.id}/dead-letters`)})
-    if(view.value==='documents'&&documents.value.some(d=>['indexing','rebuilding'].includes(d.status)))void refreshDocuments()
+    if(view.value==='documents'&&documents.value.some(d=>['indexing','rebuilding'].includes(d.status)))void pollDocuments()
     const activeRuns = runs.value.filter(run=>!terminal(run.status))
     if(selected.value&&!terminal(selected.value.status)&&!activeRuns.some(run=>run.id===selected.value?.id))activeRuns.push(selected.value)
     for(const run of activeRuns)void pollActiveRun(run,generation).catch(()=>{})
@@ -656,7 +614,7 @@ onUnmounted(()=>{controller?.abort();generation++;clearInterval(poll);window.rem
                 @claim="jumpClaim" @source="showReportSource" @supplement="supplement" @documents="openSupplementDocuments" @adjust="adjustScope(false)"/>
               <ReportVerification :checks="selected.validation.checks" :claims="selected.validation.claim_links"
                 @claim="showClaim" @source="showReportSource"/>
-              <div class="report-actions"><button v-if="selected.status==='completed'" class="text-button" @click="saveRunMemory"><Brain :size="15"/>保存到研究记忆</button><button v-if="!selected.report_submitted&&!selected.publication" class="text-button review-submit" :disabled="serviceCapabilities?.read_only||(!!reviewSubmissionReason)" @click="submitPublication">提交人工审核</button><button v-if="selected.publication" class="text-button" @click="safely(()=>openPublication(selected!.publication!.id).then(()=>{view='reports'}))">查看审核记录</button><button class="text-button" @click="downloadRun(selected)"><Download :size="15"/>导出 Markdown</button>
+              <div class="report-actions"><button v-if="selected.status==='completed'" class="text-button" @click="saveRunMemory"><Brain :size="15"/>保存到研究记忆</button><button v-if="!selected.report_submitted&&!selected.publication" class="text-button review-submit" :disabled="serviceCapabilities?.read_only||(!!reviewSubmissionReason)" @click="submitPublication">提交人工审核</button><button v-if="selected.publication" class="text-button" @click="safely(()=>openPublication(selected!.publication!.id))">查看审核记录</button><button class="text-button" @click="downloadRun(selected)"><Download :size="15"/>导出 Markdown</button>
               <button v-if="selected.validation.claim_links?.length" class="text-button" @click="downloadDecision(selected.id, false)">下载决策摘要</button></div><p v-if="reviewSubmissionReason" class="review-guidance">{{reviewSubmissionReason}}</p><p v-else-if="selected.validation?.quality==='partial'&&!selected.report_submitted&&!selected.publication" class="review-guidance">这是一份部分结果。可以送人工审核，但未回答的问题及删除的结论会保留在正式快照中，管理员批准时须说明发布范围。</p><p v-if="selected.publication?.review_reason" class="review-guidance">{{selected.publication.status==='published'?'批准说明':'驳回原因'}}：{{selected.publication.review_reason}}</p><p v-if="selected.publication?.withdrawal_reason" class="review-guidance">撤回原因：{{selected.publication.withdrawal_reason}}</p><details class="technical-details report-metrics"><summary>核验与用量（引用、来源、调用次数）</summary><div class="metrics-grid"><span>引用检查 {{selected.validation.supported_claims||0}} / {{selected.validation.checked_claims||0}} 条结论</span><span>来源 {{selected.validation.evidence_metrics?.source_count||0}} · 域名 {{selected.validation.evidence_metrics?.unique_web_domains||0}}</span><span>模型调用 {{selected.usage.llm_calls||0}} 次</span><span>搜索 {{selected.usage.search_calls||0}} 次</span></div></details></article>
             <div v-if="!selected.report&&!terminal(selected.status)" class="working-placeholder"><div class="orb"><Search :size="26"/></div><h3>正在沿着证据展开研究</h3><p>检索、分析和核查需要一些时间。你可以离开页面，稍后继续查看。</p></div>
           </div><aside class="evidence-panel"><div class="panel-heading"><BookOpen :size="17"/><strong>研究来源</strong><span v-if="localSourceCount">本地资料 {{localSourceCount}}</span><span>{{selected.sources.length}}</span></div><p v-if="!selected.sources.length" class="muted">报告完成后，引用的资料将展示在这里。</p><button v-for="(item,index) in selected.sources" :key="item.id" class="source-card" @click="showSource(item)"><small>{{index+1}} · {{item.kind==='attachment'?'本轮图片':item.kind==='web'?'网络资料':'本地资料库'}}</small><h4>{{item.title}}</h4><p>{{item.trust_label||item.domain||item.locator||(item.access==='summary'?'仅搜索摘要':'已读取正文')}}</p><span>查看证据片段 <ArrowUpRight :size="12"/></span></button><div class="source-note"><ShieldCheck :size="17"/><p>引用可追溯<br><span>重要结论需要正文与独立来源支持。</span></p></div></aside></div>
@@ -689,7 +647,7 @@ onUnmounted(()=>{controller?.abort();generation++;clearInterval(poll);window.rem
         <button v-if="reportCursors.archived" class="text-button" :disabled="loadingReportPage" @click="loadMoreReports('archived')">加载更多历史审核报告</button>
         </template>
         </div>
-        <button v-if="selectedPublication" class="text-button back-to-reports" @click="selectedPublication=null">返回报告列表</button>
+        <button v-if="selectedPublication" class="text-button back-to-reports" @click="closePublication">返回报告列表</button>
         <article v-if="selectedPublication" class="report-card publication-detail">
           <div class="report-toolbar"><strong>{{selectedPublication.topic}}</strong><span class="pill">{{selectedPublication.status==='published'?(selectedPublication.is_current===false?'历史正式版本':'正式版本'):selectedPublication.status==='pending'?'待审核':selectedPublication.status==='rejected'?'已驳回':'已撤回'}}{{selectedPublication.validation.quality==='partial'?' · 部分结果':''}}</span><button class="text-button" @click="revealDetails($event, '.publication-meta')">版本与审核 <ChevronRight :size="14"/></button></div>
 
