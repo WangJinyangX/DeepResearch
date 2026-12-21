@@ -460,61 +460,7 @@ public class ReportPublicationService {
         Map<String, Object> after = get(identity, reportId), before = get(identity, against);
         if (after.get("series_id") == null || !Objects.equals(after.get("series_id"), before.get("series_id")))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "只能比较同一系列的报告");
-        Map<String, Object> oldClaims = claimsById(before.get("artifacts"));
-        Map<String, Object> newClaims = claimsById(after.get("artifacts"));
-        List<Object> added = new ArrayList<>(), removed = new ArrayList<>();
-        List<Map<String, Object>> changes = new ArrayList<>();
-        newClaims.forEach((key, value) -> {
-            if (!oldClaims.containsKey(key)) added.add(value);
-            else {
-                Object old = oldClaims.get(key);
-                if (!logicalClaim(old).equals(logicalClaim(value)))
-                    changes.add(Map.of("kind", "changed", "old", old, "new", value));
-                else if (!evidenceIdentity(old).equals(evidenceIdentity(value)))
-                    changes.add(Map.of("kind", "evidence_changed", "old", old, "new", value));
-            }
-        });
-        oldClaims.forEach((key, value) -> { if (!newClaims.containsKey(key)) removed.add(value); });
-        added.forEach(value -> { Map<String, Object> entry = new LinkedHashMap<>(); entry.put("kind", "added"); entry.put("old", null); entry.put("new", value); changes.add(entry); });
-        removed.forEach(value -> { Map<String, Object> entry = new LinkedHashMap<>(); entry.put("kind", "removed"); entry.put("old", value); entry.put("new", null); changes.add(entry); });
-        return Map.of("report_id", reportId, "against", against, "before_report", before.get("report_markdown"),
-            "after_report", after.get("report_markdown"), "changes", changes,
-            "legacy", oldClaims.isEmpty() || newClaims.isEmpty());
-    }
-
-    private Map<String, Object> logicalClaim(Object raw) {
-        if (!(raw instanceof Map<?, ?> claim)) return Map.of();
-        return Map.of("text", String.valueOf(claim.get("text")).strip().replace("\r\n", "\n"),
-            "type", String.valueOf(claim.containsKey("type") ? claim.get("type") : claim.get("kind")));
-    }
-
-    private List<String> evidenceIdentity(Object raw) {
-        if (!(raw instanceof Map<?, ?> claim)) return List.of();
-        List<String> identities = new ArrayList<>();
-        if (claim.get("evidence") instanceof List<?> sources && !sources.isEmpty()) {
-            for (Object source : sources) {
-                if (!(source instanceof Map<?, ?> evidence)) continue;
-                Map<String, Object> stable = new LinkedHashMap<>();
-                for (String field : List.of("kind", "document_id", "index_version", "document_hash", "hash", "locator", "text", "url", "attachment_id")) {
-                    Object value = evidence.get(field);
-                    if (value != null && !(value instanceof String text && text.isBlank())) stable.put(field, value);
-                }
-                identities.add(json(stable));
-            }
-        } else if (claim.get("source_ids") instanceof List<?> ids) {
-            // Older artifacts lack source snapshots. A changed citation set must
-            // remain visible rather than being silently treated as unchanged.
-            ids.forEach(id -> identities.add(String.valueOf(id)));
-        }
-        return identities.stream().distinct().sorted().toList();
-    }
-
-    private Map<String, Object> claimsById(Object artifacts) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        if (artifacts instanceof Map<?, ?> map && map.get("claims") instanceof List<?> claims)
-            for (Object claim : claims) if (claim instanceof Map<?, ?> entry && entry.get("id") != null)
-                result.put(String.valueOf(entry.get("id")), claim);
-        return result;
+        return ReportVersionDiff.compare(reportId, against, before, after, this::json);
     }
 
     private Map<String, Object> revisionResult(Map<String, Object> job) {
