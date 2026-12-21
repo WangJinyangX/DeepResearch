@@ -6,30 +6,14 @@ import hashlib
 import json
 
 from ..core.db import now, uid
+from ..core.embedding_contract import embedding_fingerprint
 from ..core.reliability import ServiceError, estimate_tokens
-from ..core.usage_governance import paid_scope, usage_scope
-
-
-async def check_embedding_barrier(db):
-    if db is None:
-        raise ServiceError("费用账本不可用，已阻止外发", code="usage_unavailable", retryable=False)
-    scope = usage_scope.get()
-    if scope and scope.purpose == "embedding_migration":
-        return
-    row = await db.one("SELECT value FROM metadata WHERE key='embedding_migration_barrier'")
-    if row and row["value"]:
-        raise ServiceError("知识库正在执行受控索引迁移，暂不接受修改或新的模型调用",
-                           code="embedding_migration_active", retryable=True)
+from ..core.usage_governance import paid_scope
 
 
 def embedding_config(settings):
     return {"model": settings.embedding_model, "base_url": settings.embedding_base_url,
             "dimension": settings.embedding_dimension, "demo_mode": settings.demo_mode}
-
-
-def embedding_fingerprint(settings):
-    return hashlib.sha256(json.dumps([settings.embedding_model, settings.embedding_base_url,
-                                      settings.embedding_dimension, settings.demo_mode]).encode()).hexdigest()
 
 
 def digest(value):

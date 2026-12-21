@@ -257,3 +257,43 @@ async def test_indexed_corrupt_cache_from_another_replica_is_discarded_and_recal
         assert not await runtime.db.one("SELECT result FROM document_search_cache WHERE user_id='alice'")
     finally:
         await replica.close()
+
+
+@pytest.mark.parametrize("threshold", [1, 2], ids=["database", "small"])
+async def test_bm25_title_recall_preserves_raw_evidence_and_legacy_cache_key(runtime, monkeypatch, threshold):
+    runtime.settings.rag_small_corpus_chunks = threshold
+    await seed(runtime, [{"id": "b", "title": "Other", "text": "background"},
+                         {"id": "a", "title": "ZEBRA.md", "text": "original evidence"}])
+    monkeypatch.setattr(runtime.vectors, "search", AsyncMock(return_value=[]))
+    rows = await runtime.documents.search("alice", ["ZEBRA"])
+    assert [(row["id"], row["text"]) for row in rows] == [("a", "original evidence")]
+    assert rows[0]["ranking_text"] == "标题：ZEBRA.md\n定位：正文\n原文：original evidence"
+    assert rows[0]["bm25_score"] > 0 and not rows.reasons
+    # Frozen rag-v4 key for a:a:1 then b:b:1, regardless of insertion order.
+    cached = await runtime.db.one("SELECT corpus_hash FROM document_search_cache WHERE user_id='alice'")
+    assert cached["corpus_hash"] == "e5e0dd9c73d18dbc335cd8a0f32a684aaf5c32121e5b7eb8f9f9756cef33013b"
+
+
+@pytest.mark.parametrize("threshold", [1, 2], ids=["database", "small"])
+async def test_cold_search_rechecks_grants_after_vector_lookup(runtime, monkeypatch, threshold):
+    runtime.settings.rag_small_corpus_chunks = threshold
+    await seed(runtime, [{"id": "public", "title": "Public", "text": "ALPHA shared"},
+                         {"id": "private", "title": "Private", "text": "ALPHA restricted"}])
+    await runtime.db.execute("INSERT INTO collections VALUES('locked','alice','Locked','private','owner',0,?)", (now(),))
+    await runtime.db.execute("INSERT INTO document_policies VALUES('private','alice','locked','owner',0)")
+    await runtime.db.execute("INSERT INTO collection_grants VALUES('locked','reader','read')")
+    search = runtime.vectors.search
+
+    async def revoke_during_lookup(*args, **kwargs):
+        hits = await search(*args, **kwargs)
+        await runtime.db.execute("DELETE FROM collection_grants WHERE collection_id='locked'")
+        return hits
+
+    with paid_scope("alice", "reader", "evaluation"):
+        with monkeypatch.context() as patch:
+            patch.setattr(runtime.vectors, "search", revoke_during_lookup)
+            with pytest.raises(ServiceError) as exc:
+                await runtime.documents.search("alice", ["ALPHA"])
+            assert exc.value.code == "source_changed"
+        rows = await runtime.documents.search("alice", ["ALPHA"])
+        assert [row["id"] for row in rows] == ["public"]

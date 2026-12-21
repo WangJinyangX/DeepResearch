@@ -29,6 +29,7 @@ from ..core.observability import configure_task_logger, error_category, inject_t
 from ..core.metrics import DLQ_DEPTH, DLQ_EVENTS, FAILURES, QUEUE_DEPTH, RUNS, RUN_SECONDS, FALLBACKS
 from ..infrastructure.providers import Providers
 from ..core.errors import ServiceError
+from ..core.embedding_contract import check_embedding_barrier
 from ..infrastructure.reranker import RerankerClient
 from ..infrastructure.vectors import VectorIndex
 from ..core.reliability import Execution, execution, quality
@@ -136,7 +137,6 @@ class Runtime:
 
     async def require_queue(self) -> None:
         """Mutation admission; historical reads do not depend on Redis."""
-        from .embedding_migration import check_embedding_barrier
         await check_embedding_barrier(self.db)
         if self.stopping:
             raise ServiceError("服务正在下线，请稍后重试", code="service_draining")
@@ -414,7 +414,6 @@ class Runtime:
             await self.db.event(run["id"], "warning", {"message": "报告已生成，语义记忆保存失败：" + str(exc)})
 
     async def claim_run(self, run_id, resume=False, expected_attempt=None):
-        from .embedding_migration import check_embedding_barrier
         try:
             await check_embedding_barrier(self.db)
         except ServiceError as exc:
@@ -933,7 +932,6 @@ class Runtime:
             await self.ready()
         except ServiceError:
             return {key: False for key in result if key != "reasons"} | {"reasons": ["database_unavailable"]}
-        from .embedding_migration import check_embedding_barrier
         try:
             await check_embedding_barrier(self.db)
         except ServiceError as exc:
