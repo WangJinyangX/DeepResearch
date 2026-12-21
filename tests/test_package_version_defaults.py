@@ -11,14 +11,22 @@ from scripts import check_release_startup
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class ComposeLoader(yaml.SafeLoader):
+    """Read a single overlay, including the production fixture's replacement ports."""
+
+
+ComposeLoader.add_constructor("!override", ComposeLoader.construct_sequence)
+
+
 @pytest.mark.parametrize(("entry", "jobs"), [
     ("compose.yaml", ("bootstrap-db", "migrate")),
     ("deployment/compose/compose.cloud.yaml", ("migrate",)),
     ("deployment/compose/compose.verify.yaml", ("migrate", "tests")),
     ("deployment/compose/compose.performance.yaml", ("performance",)),
+    ("deployment/compose/compose.production-test.yaml", ("acceptance",)),
 ])
 def test_one_shot_jobs_do_not_inherit_agent_http_health(entry, jobs):
-    services = yaml.safe_load((ROOT / entry).read_text(encoding="utf-8"))["services"]
+    services = yaml.load((ROOT / entry).read_text(encoding="utf-8"), Loader=ComposeLoader)["services"]
     for job in jobs:
         assert services[job]["healthcheck"]["disable"] is True
 

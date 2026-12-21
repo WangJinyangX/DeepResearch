@@ -61,6 +61,7 @@ services:
     image: dr-production-python:candidate
     profiles: [acceptance]
     command: python scripts/production_load.py --help
+    healthcheck: { disable: true }
     environment:
       <<: *fixture
       AUTH_MODE: oidc
