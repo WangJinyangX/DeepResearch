@@ -408,6 +408,7 @@ services:
   migrate:
     <<: *service-defaults
     build: .
+    healthcheck: { disable: true }
     command: python scripts/migrate_services.py
     environment:
       DATABASE_URL: "postgresql+asyncpg://dr_migrator:${MIGRATOR_DB_PASSWORD:?Prepare independent service credentials}@postgres:5432/deepresearch"
@@ -418,6 +419,7 @@ services:
   bootstrap-db:
     <<: *service-defaults
     build: .
+    healthcheck: { disable: true }
     command: python scripts/bootstrap_services.py
     environment:
       BOOTSTRAP_DATABASE_URL: "postgresql://deepresearch:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/deepresearch"
