@@ -22,34 +22,28 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential tcl8.6-dev pkg-config patch xz-utils \
     && test "$(gcc -dumpfullversion)" = 14.2.0
 WORKDIR /src
-ADD --checksum=sha256:faeff7682200b3dd58c8f0f229892a7271c73c1fdabc86e7315eb31eb7cb6e83 https://snapshot.debian.org/file/c49acf244fe87e12aa11698a792dd6090c1b4eb9 /inputs/source.tar.xz
-ADD --checksum=sha256:ec8e9bb58db16bd661c6f44426855536831f3a004ac1aa8292d24db2ac504999 https://snapshot.debian.org/file/a9330165caaaf099235672346ba4a0069119eb64 /inputs/sqlite3_3.54.1-2.debian.tar.xz
-COPY deployment/vendors/sqlite-3.54.1/*.patch /inputs/
+ADD --checksum=sha256:6d39ea6d031ff37fbc48a1bd3e589f046b745700db0b806b4cf04f2231179f00 https://snapshot.debian.org/file/388993319559627352c5ff1b6c8f9e47f5ba45da /inputs/source.tar.xz
+ADD --checksum=sha256:3e2dcb4472f49f0407e93cbfe2854972e5f8d261ac1923dfec18024388542e93 https://snapshot.debian.org/file/dad3c90e291fc174de9cad019d2b64df5e6fef0b /inputs/sqlite3_3.55.0-1.debian.tar.xz
+COPY deployment/vendors/sqlite-3.55.0/fts5-production.patch /inputs/
 RUN tar -xf /inputs/source.tar.xz --strip-components=1 \
-    && tar -xf /inputs/sqlite3_3.54.1-2.debian.tar.xz \
+    && tar -xf /inputs/sqlite3_3.55.0-1.debian.tar.xz \
     && for p in $(grep '^[^#]' debian/patches/series); do patch --fuzz=0 -p1 < "debian/patches/$p" || exit 1; done \
-    && echo '6ec1fd53c3412a1e28c474107201106ad176689953cb641cee7fa82ea00e943f  /inputs/recover-production.patch' | sha256sum -c - \
-    && patch --fuzz=0 -p1 < /inputs/recover-production.patch \
-    && echo '02c7d87dd48d7c3de4309d27a03ceec3657ff1de6519d82b4715d45ced92e9fc  /inputs/fts5-production.patch' | sha256sum -c - \
+    && echo '9cddd413b240f8dbffff806a7ae7595c7db48a129e6519474e68abed5046c64a  /inputs/fts5-production.patch' | sha256sum -c - \
     && patch --fuzz=0 -p1 < /inputs/fts5-production.patch \
-    && echo '4dc5df4ae341b7c39bb7d26d7748ddc09a43ccd6771d9268ace166d9046ca63b  ext/recover/sqlite3recover.c' | sha256sum -c - \
-    && echo '06467de73577360e9d19684aa60d7ba091c3175eb71e3c2ede7ee4ea7db280c3  ext/fts5/fts5_main.c' | sha256sum -c - \
-    && echo 'dcba6dd07d505d39cbbabe106b66cfc7633799dcd9dcc65e1ece5af741561fab  /inputs/fts5-december.patch' | sha256sum -c - \
-    && patch --fuzz=0 -p1 < /inputs/fts5-december.patch \
     && printf '%s\n' \
-         '6fa163273855ec322cec78c4664d0a7cdc4ba130508ca9adeb30d0cd61feb58d  ext/fts5/fts5Int.h' \
+         'feec7cac35969e1614c154f71865b5206efe804c9932aa573240e16a495bd21c  ext/fts5/fts5Int.h' \
          '9179e2f6e9b2faf3466c072e9f83da0f68811a21e05fb0d503c4b617bf10eb75  ext/fts5/fts5_buffer.c' \
-         'bfea69d3e838bb0784ba2b379c6a9c743fbfd0a6355fb2ecd4267a32db94a0d2  ext/fts5/fts5_config.c' \
-         'daa359f6b9e37d65f747b05b6ee3d658268b996b81c2d1aed08c89867bba06f1  ext/fts5/fts5_expr.c' \
-         'e4bc633ad6b07894487c33bcbf2695bf3b6faf77466f6cb59bb4109a25c6415f  ext/fts5/fts5_index.c' \
-         '05a5b158961d68780cce2f3d151525e8aafdc4513302ef35e09f854ae5d2ff86  ext/fts5/fts5_main.c' \
+         '5af01ac83d1eccb04bab4713b7fbdcaebf1349f50245e9b632051defc6dcb049  ext/fts5/fts5_config.c' \
+         'e73efb77ceedeecb251067e643e78bafd974f9f7e3045e2887e0061d1030cf26  ext/fts5/fts5_expr.c' \
+         '47ddfb98f4af7e8a0bd663ba202f6a1e50037813c0739e50448f87dcf9f4880f  ext/fts5/fts5_index.c' \
+         '1c0eb84f5de4b2d54b5706d62d6f95713a6bbff8e9d8e145c52356a255fa53cf  ext/fts5/fts5_main.c' \
        | sha256sum -c -
 RUN sed '/^\s*dh_testdir$/d' debian/rules > /tmp/library.mk \
     && printf '\nshared: configure\n\t$(MAKE) -C debian/8.6 -j2 libsqlite3.so\n' >> /tmp/library.mk \
     && make -f /tmp/library.mk TCLV_SECONDARY= shared \
-    && install -D -m 0644 debian/8.6/libsqlite3.so /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.54.1 \
-    && strip --strip-unneeded /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.54.1 \
-    && echo '9798308d1e2cf8e46454e11e4951f467ece00ec76b4ef80db6698bd3abbee0c4  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.54.1' | sha256sum -c -
+    && install -D -m 0644 debian/8.6/libsqlite3.so /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
+    && strip --strip-unneeded /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
+    && echo '68135083a8018d23af81891e1bf39f4947d2a920704d9c47796abc39093643f2  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
 
 FROM native-toolchain AS glibc-security
 COPY --from=agent-native-sources /glibc_2.43-7.dsc /glibc_2.43.orig.tar.xz /glibc_2.43-7.debian.tar.xz /inputs/
@@ -134,15 +128,15 @@ FROM python-security AS builder
 COPY --from=uv /uv /usr/local/bin/uv
 # Debian 13 has no fixed SQLite package yet. This official Debian package keeps
 # the same SONAME and needs libc >=2.38 (the pinned Debian 13 runtime has 2.41).
-ADD --checksum=sha256:7789bf0b2338b781de388d83d7c473f9386c9ef638af110b5c1b3d1debb36f00 https://deb.debian.org/debian/pool/main/s/sqlite3/libsqlite3-0_3.54.1-2_amd64.deb /tmp/sqlite.deb
+ADD --checksum=sha256:ffc824ffcf0031d997987da0fcca9991bf0e58b650e96f7f1625bef18d1ebfb0 https://snapshot.debian.org/file/3497aa47974951a3d9385beb9bd7f4559a13a4f5 /tmp/sqlite.deb
 ADD --checksum=sha256:8506ce550a81ac14b047608e0df121037d9cbb10c3cc28446f68cf8c1d9d31ce https://deb.debian.org/debian/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.2-4_amd64.deb /tmp/zlib.deb
 # Debian's fixed liblzma retains the SONAME and requires glibc >=2.38.
 ADD --checksum=sha256:90a74c66778460125de9ad0858edb122567177f60c0a6d7ec37bbb563a392dc4 https://deb.debian.org/debian/pool/main/x/xz-utils/liblzma5_5.8.5-1_amd64.deb /tmp/liblzma.deb
 RUN dpkg -i /tmp/sqlite.deb /tmp/zlib.deb /tmp/liblzma.deb \
-    && test "$(dpkg-query -W -f='${Version}' libsqlite3-0)" = '3.54.1-2' \
+    && test "$(dpkg-query -W -f='${Version}' libsqlite3-0)" = '3.55.0-1' \
     && test "$(dpkg-query -W -f='${Version}' zlib1g)" = '1:1.3.dfsg+really1.3.2-4' \
     && test "$(dpkg-query -W -f='${Version}' liblzma5)" = '5.8.5-1' \
-    && python3 -c 'import sqlite3,zlib; assert sqlite3.sqlite_version == "3.54.1"; assert zlib.ZLIB_RUNTIME_VERSION == "1.3.2"'
+    && python3 -c 'import sqlite3,zlib; assert sqlite3.sqlite_version == "3.55.0"; assert zlib.ZLIB_RUNTIME_VERSION == "1.3.2"'
 RUN apt-get update && apt-get upgrade -y \
     && cd /tmp && apt-get download ca-certificates=20250419+deb13u1 \
     && echo 'c10585ac22c7f617a73d394eea29ba71d0356f350ae973b19043d1b017f80f54  ca-certificates_20250419+deb13u1_all.deb' | sha256sum -c - \

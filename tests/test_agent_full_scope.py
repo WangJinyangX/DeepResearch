@@ -53,6 +53,12 @@ def retained_sqlite_root(tmp_path_factory):
                            "29e1596cf808f9254f3affe5a01b1eef9a0172b1")
 
 
+@pytest.fixture(scope="session")
+def retained_fts5_root(tmp_path_factory):
+    return retained_review(tmp_path_factory, gate.FTS5_PROFILE_NAME,
+                           "8bb5ad03cd4ffdf97e89f017644824abce2992cf")
+
+
 @pytest.fixture(params=[name for name in gate.PROFILE_NAMES if name != gate.PREVIOUS_SOUP_PROFILE_NAME])
 def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
     if request.param == gate.SOUP_PROFILE_NAME:
@@ -65,6 +71,8 @@ def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_v100_root"))
     elif request.param == gate.SQLITE_PROFILE_NAME:
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_sqlite_root"))
+    elif request.param == gate.FTS5_PROFILE_NAME:
+        monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_fts5_root"))
     profile = gate.load_profile(request.param)
     now = datetime(2026, 11, 10, 12, tzinfo=timezone.utc)
     config = copy.deepcopy(profile["runtime_config"])
@@ -178,6 +186,7 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.RESEARCH_V100_PROFILE_NAME: 85,
         gate.SQLITE_PROFILE_NAME: 87,
         gate.FTS5_PROFILE_NAME: 91,
+        gate.SQLITE355_PROFILE_NAME: 100,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -288,6 +297,16 @@ def test_fts5_review_rejects_previous_library_with_same_package_version(reviewed
     assert current["python_source_closure"] == previous["python_source_closure"]
     assert current["sqlite"]["version"] == previous["sqlite"]["version"]
     reviewed_inputs[2]["sqlite"]["loaded"][0]["sha256"] = previous["sqlite"]["sha256"]
+    with pytest.raises(ValueError, match="SQLite library identity"):
+        decide(reviewed_inputs)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE355_PROFILE_NAME], indirect=True)
+def test_sqlite_upgrade_rejects_previous_loaded_library(reviewed_inputs):
+    previous = json.loads(gate.FTS5_PROFILE_PATH.read_bytes())["sqlite"]
+    reviewed_inputs[2]["sqlite"].update(
+        version=previous["version"], loaded=[{"path": previous["library"], "sha256": previous["sha256"]}]
+    )
     with pytest.raises(ValueError, match="SQLite library identity"):
         decide(reviewed_inputs)
 
