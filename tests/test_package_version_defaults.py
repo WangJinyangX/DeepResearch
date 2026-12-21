@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 import pytest
+import yaml
 
 from scripts import check_release_startup
 
@@ -19,12 +20,15 @@ def documented_version():
 
 def test_all_package_roles_keep_the_overlay_default_and_allow_override():
     overlay = (ROOT / "deployment/compose/compose.packages.yaml").read_text(encoding="utf-8")
-    images = re.findall(r"^    image: (.+)$", overlay, re.MULTILINE)
-    assert len(images) == 9
-    reference = "ghcr.io/wangjinyangx/deepresearch-{}:${{DEEPRESEARCH_PACKAGE_VERSION:-" + documented_version() + "}}"
-    assert images.count(reference.format("agent")) == 7
-    assert reference.format("backend") in images
-    assert reference.format("web") in images
+    roles = yaml.safe_load(overlay)["services"]
+    version = documented_version()
+    agent_roles = {"agent", "worker", "document-worker", "migrate", "bootstrap-db", "ops-exporter", "alert-relay"}
+    packages = {**dict.fromkeys(agent_roles, "agent"), "backend": "backend", "web": "web"}
+    assert roles.keys() == packages.keys()
+    for role, package in packages.items():
+        assert roles[role] == {
+            "image": f"ghcr.io/wangjinyangx/deepresearch-{package}:${{DEEPRESEARCH_PACKAGE_VERSION:-{version}}}"
+        }
 
 
 def test_new_install_uses_exact_release_and_explicit_package_version():

@@ -39,24 +39,51 @@ MinIO 当时使用独立请求与发布。该阶段的 Grafana 标签为 `deepre
 
 ## 现有数据升级
 
-2026-10-29，用户明确停用本机自动备份并清理包括最新恢复集在内的完整备份、离线镜像包与可再生构建缓存。当时的完整恢复集已退役，恢复报告保留原验证时点。实际 Docker 镜像、容器、数据卷、业务文件、配置及必要来源记录保留。回收站容量不足的剩余文件只作待处理材料，不作为当前有效恢复集。
+### 冻结原部署
 
-本机私密备份配置已禁用，`DeepResearch-Verified-Cold-Backup` 定时任务已关闭，当前有效备份时间清零。只采集容量的 `DeepResearch-Host-Probe` 保留；`DeepResearchBackupStale` 规则按这项停用策略设为返回空结果的 `vector(0) > 0`，其他监测规则不变。若以后重新启用备份，需显式启用私密配置和定时任务、先建立并验证新的恢复集，再恢复该规则注释中保留的原表达式。以下手动升级备份按维护窗口执行；自动调度继续遵循该停用策略。
+升级前暂停新写入，确认研究队列、文档扫描与索引任务已排空。即使容器已停止，也要检查库中是否仍有待执行任务，避免恢复或启动时触发外部调用。记录项目名、Docker 上下文、原服务状态、实际镜像、挂载、端口和网络，以及私密配置的加载顺序。所有快照、冷备和恢复日志均保存在受限目录，禁止提交或随构建上下文外发。
 
-先保存当前数据/配置/精确镜像及挂载的可恢复备份；日常容器替换必须在获分配的部署窗口内完成。不要删除卷或用全新数据库替换旧库。
-
-源码已改而日常容器还在旧版本时，先用旧提交及实际本机覆盖冻结原运行拓扑，不能拿新 `bootstrap-db/storage-init` 编排配旧镜像做回滚包：
+对默认 `deepresearch` 单机项目，以下示例使用已安装项目依赖的本机 Python 环境。将 `$RunningCommit` 替换为旧部署对应的源码提交，选择新的输出目录。按原加载顺序用重复的 `--override` 指定需要的覆盖文件。已有完整冻结配置时跳过下面的冻结命令，直接核对其解析结果，再按原顺序将配置文件传给冷备命令。
 
 ```powershell
 $RunningCommit = 'REPLACE_WITH_RUNNING_COMMIT_SHA'
 .venv/Scripts/python.exe scripts/freeze_deployment.py --baseline $RunningCommit --output .cache/pre-upgrade-deployment
 ```
 
-该只读工具核对既有服务集合，用实际容器环境、命令、镜像ID替代猜测值，生成展开的私密 `rollback-frozen.private.compose.json`。在维护窗口执行完整冷备时，将这个文件显式传给 `recovery.py backup --path <新备份目录> --compose-file <冻结文件> --source-project deepresearch`，而不是使用已改写的新源码编排。备份工具继续捕获实际匿名卷及 ClamAV 数据，并复制只读 bind 内容。升级成功后再用新拓扑备份，旧、新两份恢复材料分别保留。此处维护工具需要本机 Python 及仓库依赖，或使用已验证的维护运行环境；全新 Docker 部署不应被文档误写成无需任何维护运行环境即可执行这些本机命令。
+逐项核对 `rollback-frozen.private.compose.json` 的解析结果与既有容器。对每个挂载都要比较类型、容器路径、读写模式及实际卷名或宿主源路径。尤其检查 `postgres-data` 和 `keycloak-postgres-data`，相同的容器路径可能指向另一份同名数据库。发现错配时先纠正冻结配置，禁止新建空卷代替旧数据。核对环境变量、命令和镜像标识时留意 Compose 对 `$` 的插值，结果只记录差异项和数量。
+
+### 冷备与恢复演练
+
+确保本地已有 `python:3.13-alpine` 辅助镜像和足够空间。在维护窗口按已核对的原配置执行冷备，服务可能短暂停止。下面的目录必须尚未存在。
+
+```powershell
+python scripts/recovery.py backup --source-project deepresearch --compose-file .cache/pre-upgrade-deployment/rollback-frozen.private.compose.json --path .cache/pre-upgrade-backup
+```
+
+核验 `manifest.json`、镜像归档、命名卷与匿名卷、ClamAV 数据、只读绑定文件，以及业务库和身份库各自的逻辑备份。使用独立的 `dr-restore-*` 项目、空卷和未占用的内部子网验证恢复。先检查冷备逐文件摘要，再比对恢复前后双库的结构版本、行数及关键数据摘要。
+
+下面的完整演练会读取向量、已发布报告和文档片段，在恢复副本创建临时账号、授予访问权限并发起再取消研究。仅对已备齐这些数据的合成环境或获准处理相应内容的备份运行。受限数据可在隔离环境仅还原卷和双库，保持工作进程停止，使用库内统计和摘要核对恢复情况。单独记录业务演练范围。
+
+```powershell
+python scripts/recovery.py restore --path .cache/pre-upgrade-backup --project dr-restore-upgrade --subnet 10.254.245.0/24
+```
+
+恢复完成后核对 `restore-<项目名>.json`。默认清理恢复容器和网络，恢复卷仍保留。按清单核实归属和恢复依赖后再处理临时资源。
+
+### 更新应用与复验
+
+1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v101-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
+2. 确认依赖镜像就绪，执行 `docker compose @deployment config --quiet` 和 `docker compose @deployment pull agent backend web`，核对拉取的镜像与目标摘要。执行 `docker compose @deployment up -d --no-build --pull never --wait --wait-timeout 600`，再以 `docker compose @deployment ps -a` 检查一次性作业和常驻服务。
+3. 对照升级前的业务库与身份库，核实研究任务及状态、报告和引用、成员关系、授权、资料与向量索引、身份账号及角色映射。区分迁移、会话、审计及新业务引起的变化。无法解释的差异先保留证据并暂停开放写入。
+4. 使用隔离合成数据检查登录、权限、索引、检索、研究与报告。真实服务调用另按授权验证，分别记录调用、缓存、降级、费用和回答质量。`partial` 只计为部分回答。保留维护窗口需要的恢复材料，清理后复核服务可以独立启动，恢复约定的启停状态。
+
+### 旧版服务凭据迁移
+
+仅在原部署缺少独立服务凭据时执行。冻结旧环境并验证恢复条件后、更新应用前，按实际配置文件路径和部署参数执行以下命令。
 
 ```powershell
 .venv/Scripts/python.exe scripts/prepare_service_credentials.py --env .env
-docker compose config --quiet
+docker compose @deployment config --quiet
 ```
 
 凭据准备工具只补充缺失的独立随机密码，保留已有值，首次变更前创建私密的 `.env.before-service-roles`。两者都不得提交或公开。全新部署可在复制 `.env.example` 后执行同一工具，另行填写原有供应商和基础服务密码。
@@ -111,13 +138,9 @@ docker compose -f compose.yaml -f deployment/compose/compose.core.yaml config --
 
 ## 备份、异机目标与恢复目标
 
-### 维护者本机的备份记录
+### 核对恢复点
 
-自动备份按本机策略保持停用，`DeepResearch-Verified-Cold-Backup` 计划任务及私密配置禁用；容量探测继续保留。手动备份与隔离恢复按需运行，恢复点以实际生成并验证的清单为准。
-
-2026-10-28 结构整理曾保留 `.cache/backup/scheduled/scheduled-20261027-042116/` 完整快照及数据库逻辑备份，并校验当时的清单和镜像内容。该记录已被 2026-10-29 的备份退役决定取代，不能继续将这些路径、旧恢复报告或回收站内容当作当前可用恢复点。历史整理记录见本机 `.cache/structure-cleanup-20261028/`，退役状态记录在 `.cache/backup/RECOVERY-DISABLED.json`。
-
-私密配置、独有计费账本、运行数据及历史验收证据仍按用途保留，不能因备份停用就整目录清理 `.cache/`。
+历史恢复报告只说明当时的结果。当前可用恢复点取决于实际保留并核验过的归档、配置、镜像、密钥和对应的校验材料。备份调度、容量探测和告警分别核对。启用自动备份时，先验证恢复集和调度结果，再检查 `DeepResearchBackupStale` 的实际表达式与告警路径。若仍为 `vector(0) > 0`，该规则不会发出备份过期告警。
 
 ### 配置调度
 
@@ -159,7 +182,7 @@ Unregister-ScheduledTask -TaskName DeepResearch-Host-Probe -Confirm:$false
 .venv/Scripts/pythonw.exe scripts/ops_probe.py --backup-root .cache/backup --disk workspace=E:/project/DeepResearch --disk docker_storage=E:/Docker
 ```
 
-上述备份安装器同时准备 `DeepResearch-Host-Probe`，默认每5分钟运行一次只读容量采样。快速采样保留最近一次完整备份校验时点，不重新散列所有镜像归档，也不把当前采样时间当成新的备份成功；从未完整校验时保留0并触发新鲜度告警。每日冷备完成或上面的完整探针命令才逐文件校验恢复包。两种写入使用同一状态锁，避免快速采样覆盖刚完成的备份结果。安装器会拒绝覆盖执行入口不属于本仓库的同名任务。
+上述备份安装器同时准备 `DeepResearch-Host-Probe`，默认每5分钟运行一次只读容量采样。快速采样保留最近一次完整备份校验时点，不重新散列所有镜像归档，也不把当前采样时间当成新的备份成功；从未完整校验时保留 0。新鲜度告警需先启用有效的备份规则。每日冷备完成或上面的完整探针命令才逐文件校验恢复包。两种写入使用同一状态锁，避免快速采样覆盖刚完成的备份结果。安装器会拒绝覆盖执行入口不属于本仓库的同名任务。
 
 单次只读快速采样：
 
@@ -169,7 +192,7 @@ Unregister-ScheduledTask -TaskName DeepResearch-Host-Probe -Confirm:$false
 
 手工启动 `pythonw` 时不向终端打印结果；应核对对应日志的 `host_task_finished.returncode` 和状态文件时点。终端重新出现提示符不能代替操作完成或成功证明。
 
-路径必须按当前主机核对；容器内 `/data` 的剩余空间不能替代宿主机、Docker VHDX 和数据库容量。探针缺失/过期、备份超出RPO、数据库连接占用、容量和文档积压均有告警规则。监控阈值需要随实际容量和业务时段校准。
+路径必须按当前主机核对；容器内 `/data` 的剩余空间不能替代宿主机、Docker VHDX 和数据库容量。探针缺失或过期、数据库连接占用、容量和文档积压均有告警规则。备份超出 RPO 的告警须另行启用并验证。监控阈值需要随实际容量和业务时段校准。
 
 告警转发对重复状态串行去重，持久化安全指纹/状态，重启后不清空去重历史；不持久化 webhook 地址或原始告警载荷。先用 `deployment/compose/compose.test.yaml` 的受控接收端验证触发、重复抑制与恢复通知，再由管理员配置真实接收端。网络不确定性仍可能产生重复外部通知，不宣称 Exactly Once。未配置 webhook 时返回未启用，不伪装送达成功。
 
@@ -213,4 +236,6 @@ python scripts/migrate_monitoring_storage.py apply --container deepresearch-aler
 
 ## 回滚
 
-先恢复与旧镜像相容的运行配置和已记录挂载，保留新增数据库字段与权限元数据；不要自动执行破坏性 schema downgrade。旧版本如仍依赖旧超级用户，应只在受控回滚窗口使用原私密配置，不将它作为新版常态。完整恢复只进入新建的 `dr-restore-*` 项目和新卷，不覆盖当前数据。
+先暂停写入并保护升级后的数据，核对旧应用能否读取现有数据库结构及新增字段。兼容时，沿用原项目、挂载、私密配置和已核实的旧镜像，按原角色成组回切。保留新增字段与权限元数据，避免自动执行破坏性 schema downgrade。旧版本如仍依赖旧超级用户，仅在受控回滚窗口使用原私密配置。
+
+结构不兼容或数据异常时，按[冷备与恢复演练](#冷备与恢复演练)在新项目、新卷内成组还原业务库、身份库和关联存储。先核对恢复点以来的新增数据和可接受缺口，再决定是否切换。不要覆盖当前数据或将带演练写入的副本直接作为日常环境。回切后复核镜像、账号与权限、存量研究、引用、索引及审计记录。
