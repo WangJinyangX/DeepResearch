@@ -432,7 +432,7 @@
         "deployment/security/agent-gap-coverage-20261115-review.json": "aae1fae2fd66dfc2418e5163eab7e0e4501cc0409317ca0ef69c1943a08c01cf",
         "tests/test_agent_gap_coverage_continuation.py": "b8e5180346008467c38e147ed3a64759c1ae85055a67f68d26009703fa609839",
         "tests/test_research_gap_coverage.py": "568b4a1cc198e23da4129f99a296410c08511f6217e788f80a23e3308dc68fff",
-        "tests/conftest.py": "ab3ca1f43a2b09278334cb8a37138dfe71b19390e26d144107c9d455700eb19c",
+        "tests/conftest.py": "d08a85eb0a20bb03b3f7bd13d029bc92ae9bc6dfde20ae8d54b1cb4346bd9ef0",
         "scripts/check_ci_evaluation_budget.py": "2196747cbc4fd914d5db977049cd5ed7031c29f42e26f45667489da3c9478211",
         "scripts/build_ci_budget_prompt_basis_20261115.py": "7ae0f9bc50b3e0b9f6b4523b3c2001360b3d35129c2c12d56cdb4816b05e3fa4",
         "eval/ci-budget-source-basis-20261115-prompts.json": "438dfd060b64266cb9106f5476261c1ec4f9bda81f21c1f298c841d6a20e3a00",
@@ -1253,5 +1253,14 @@
       }
     },
     "scope": "Only the Agent shared library build, its review selector and new profile line endings changed. The web build context, frontend inputs, routes and offline SQLite reference are unchanged. Reparsed the bound document and confirmed that no element has id mtimelink. All original finding identities and decisions are retained."
+  },
+  "offline_settings_20261221": {
+    "changes": {
+      "tests/conftest.py": {
+        "before": "ab3ca1f43a2b09278334cb8a37138dfe71b19390e26d144107c9d455700eb19c",
+        "after": "d08a85eb0a20bb03b3f7bd13d029bc92ae9bc6dfde20ae8d54b1cb4346bd9ef0"
+      }
+    },
+    "scope": "The offline pytest fixture now selects local database and file storage explicitly. It neither serves nor imports the bound SQLite release note. Reparsed the original HTML and verified there is no element with id mtimelink. The Web image still ships only the Vite output and Nginx configuration, outside the evidence directory. No finding identity or review decision changed."
   }
 }
