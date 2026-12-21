@@ -1,3 +1,4 @@
+from pathlib import Path
 import subprocess
 import zipfile
 
@@ -166,8 +167,9 @@ def test_observability_prepares_source_profile_before_start_and_never_reuses_old
     assert local.main(arguments) == 0
     if not no_build:
         assert calls[1] == [local.sys.executable, str(local.ROOT / 'scripts/build_milvus_legacy.py')]
-        assert calls[2] == [local.sys.executable, str(local.ROOT / 'scripts/build_go_otel_security_20261114.py'),
-                            '--artifact', 'grafana']
+        assert calls[2][:-1] == [local.sys.executable, str(local.ROOT / 'scripts/ci_reviewed_image_cache.py'),
+                                 'run', '--artifact', 'grafana', '--output-dir']
+        assert Path(calls[2][-1]).is_relative_to(local.ROOT / '.cache')
         calls = [calls[0], *calls[3:]]
     assert len(calls) == 3
     assert calls[0][:2] == [local.sys.executable, str(local.ROOT / 'scripts/build_minio_alpine_20261121.py')]
@@ -179,6 +181,29 @@ def test_observability_prepares_source_profile_before_start_and_never_reuses_old
     assert calls[2][calls[2].index('-p') + 1] == 'isolated-fixture'
     assert ('--no-build' in calls[2]) is no_build
     assert not any('fetch_grafana_fixed_20261107.py' in argument for call in calls for argument in call)
+
+
+def test_failed_grafana_preparation_stops_before_final_build_and_compose(tmp_path, monkeypatch):
+    calls = []
+    helper = str(local.ROOT / 'scripts/ci_reviewed_image_cache.py')
+    monkeypatch.setattr(local, 'preflight', lambda *_args: None)
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if helper in command:
+            assert kwargs['check']
+            raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(local.subprocess, 'run', run)
+    outputs = []
+    for _ in range(2):
+        with pytest.raises(subprocess.CalledProcessError):
+            local.main(['start', '--observability', '--project-name', 'isolated-fixture',
+                        '--env-file', str(tmp_path / '.env')])
+        assert helper in calls[-1]
+        outputs.append(calls[-1][-1])
+    assert outputs[0] != outputs[1]
+    assert not any('up' in call or str(local.ROOT / 'scripts/build_grafana_20261211.py') in call for call in calls)
 
 
 def test_observability_check_stays_read_only_without_preparing_source_image(tmp_path, monkeypatch):

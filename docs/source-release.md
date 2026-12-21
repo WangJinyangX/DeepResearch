@@ -52,7 +52,7 @@ python scripts/local.py init
 
 ## 运行依赖如何获取
 
-`v1.0.1` 的源码启动器使用 `scripts/build_minio_alpine_20261121.py` 准备 `deepresearch-minio-alpine:20261121`，用 `scripts/build_milvus_legacy.py` 从固定 Ubuntu 快照取得三个原版 Jammy SASL 构建包并构建 `deepresearch-milvus-legacy:20261122`，并从固定的 Milvus 与 GCC 源码构建 `deepresearch-milvus-native:20261205`。Compose 使用两份本地输入组装 Milvus。编译器签名、补丁和依赖归档摘要见[原生构建锁定清单](../deployment/vendors/milvus/runtime-20261205/source.lock.json)。启用观测并构建时，启动器还会依次执行 `scripts/build_go_otel_security_20261114.py --artifact grafana` 和 `scripts/build_grafana_20261211.py`，按固定的 Grafana 13.2.8 源码和同版前端构建。使用公开应用镜像时，按 [v1.0.1 核心栈快速上手](../README.md#v101-快速上手)准备运行依赖。
+`v1.0.1` 的源码启动器使用 `scripts/build_minio_alpine_20261121.py` 准备 `deepresearch-minio-alpine:20261121`，用 `scripts/build_milvus_legacy.py` 从固定 Ubuntu 快照取得三个原版 Jammy SASL 构建包并构建 `deepresearch-milvus-legacy:20261122`，并从固定的 Milvus 与 GCC 源码构建 `deepresearch-milvus-native:20261205`。Compose 使用两份本地输入组装 Milvus。编译器签名、补丁和依赖归档摘要见[原生构建锁定清单](../deployment/vendors/milvus/runtime-20261205/source.lock.json)。启用观测并构建时，启动器先通过 `scripts/ci_reviewed_image_cache.py run --artifact grafana` 在独立目录准备和核验历史构建输入，再运行 `scripts/build_grafana_20261211.py` 构建 Grafana 13.2.8。请保留完整 Git 历史，冷构建需要读取历史提交及按摘要固定的上游镜像。`--no-build` 跳过这条构建链，仍会核验现有运行镜像。使用公开应用镜像时，按 [v1.0.1 核心栈快速上手](../README.md#v101-快速上手)准备运行依赖。
 
 ### v0.1.4 及更早版本的依赖记录
 

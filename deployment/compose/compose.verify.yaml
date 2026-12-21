@@ -12,7 +12,7 @@ services:
     platform: linux/amd64
     healthcheck: {test: [CMD, redis-cli, ping], interval: 3s, timeout: 3s, retries: 30}
   etcd:
-    image: dr-vendor-etcd:3.5.34-go1.27.3-xnet0.60-vcs-20261026
+    image: dr-vendor-etcd:3.5.34-go1.27.5-xnet0.64-20261210
     platform: linux/amd64
     build: {context: ., dockerfile: deployment/docker/Dockerfile.etcd}
     command: etcd -advertise-client-urls=http://etcd:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd

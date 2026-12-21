@@ -3,5 +3,10 @@ FROM deepresearch-verify-base
 USER root
 COPY --from=uv /uv /usr/local/bin/uv
 RUN ["uv", "sync", "--frozen", "--all-groups", "--no-install-project", "--no-python-downloads", "--link-mode=copy"]
-COPY . /app
+# The base already contains the application, lockfiles, Alembic config and migrations.
+COPY scripts/component_fixture.py scripts/component_probe.py scripts/load_business.py ./scripts/
+COPY scripts/check_postgres_lexical.py scripts/production_load.py ./scripts/
+COPY eval/research_closure_cases.json ./eval/
+COPY tests/conftest.py ./tests/
+COPY tests/integration/*.py ./tests/integration/
 USER 10001:10001

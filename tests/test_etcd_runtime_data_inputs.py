@@ -5,10 +5,20 @@ from pathlib import Path
 import subprocess
 
 import pytest
+import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'deployment/vendors/etcd/runtime-data'
+
+
+def test_verification_and_daily_etcd_use_the_same_image_and_recipe():
+    daily = yaml.safe_load((ROOT / 'compose.yaml').read_bytes())['services']['etcd']
+    verification = yaml.safe_load(
+        (ROOT / 'deployment/compose/compose.verify.yaml').read_bytes()
+    )['services']['etcd']
+    for field in ('image', 'platform', 'build'):
+        assert verification[field] == daily[field]
 
 
 @pytest.mark.parametrize('package', ['tzdata', 'tzdata-legacy'])
