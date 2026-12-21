@@ -76,8 +76,9 @@ FROM toolchain AS busybox-fix
 COPY deployment/vendors/grafana-20261110/busybox/regression.py /recipe/regression.py
 COPY --from=busybox-source /bin/busybox /out/busybox
 COPY --from=busybox-source /usr/share/deepresearch/backend-busybox/licenses/ /out/licenses/
-COPY --from=busybox-source --exclude=backend-integration /usr/share/deepresearch/backend-busybox/corresponding-source/ /out/corresponding-source/
+COPY --from=busybox-source /usr/share/deepresearch/backend-busybox/corresponding-source/ /out/corresponding-source/
 COPY --from=busybox-source /usr/share/deepresearch/backend-busybox/metadata/build.json /out/metadata/build.json
+RUN mv /out/corresponding-source/backend-integration /tmp/backend-integration
 RUN echo '68dba7ae251db2ecca77e6ef405bf781111dc41f87c93c30205745fdbe2c697e  /out/busybox' | sha256sum -c -
 """
     path.write_text(recipe[:start] + stage + recipe[end:], encoding='utf-8', newline='\n')
