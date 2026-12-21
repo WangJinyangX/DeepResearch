@@ -301,13 +301,111 @@ def test_runtime_volumes_and_clamav_container_layer_are_materialized(monkeypatch
     def inspect(args, **kwargs):
         if args[-1] == 'clamav-id':
             return b'[]'
+        if args[:3] == ['docker', 'volume', 'inspect']:
+            assert args[-1] == 'anonymous-data'
+            return b'{"com.docker.volume.anonymous":""}'
         return json.dumps([{'Type':'volume','Name':'anonymous-data','Destination':'/runtime','RW':True}]).encode()
     monkeypatch.setattr(recovery, 'run', inspect)
     volumes, assets = recovery.materialize_runtime_storage(config, lambda *args: (args[-1]+'-id').encode())
     assert 'anonymous-data' in volumes.values()
+    mount, = config['services']['agent']['volumes']
+    assert config['volumes'][mount['source']]['name'] == 'anonymous-data'
+    assert mount['target'] == '/runtime' and not mount['read_only']
     assert assets == [{'volume':'runtime-clamav-database','service':'clamav','container':'clamav-id','path':'/var/lib/clamav'}]
     assert config['services']['clamav']['volumes'][0]['target'] == '/var/lib/clamav'
     assert 'runtime-clamav-database' in config['volumes']
+
+
+@pytest.mark.parametrize('change, message', [
+    ({'Name': 'identity-db'}, 'Volume identity'),
+    ({'Type': 'bind'}, 'Mount type'),
+    ({'RW': False}, 'Mount access'),
+    (None, 'Missing runtime mount'),
+])
+def test_backup_stops_before_starting_databases_on_mount_drift(tmp_path, monkeypatch, change, message):
+    config = {'name': 'source', 'volumes': {'db': {'name': 'business-db'}, 'identity': {'name': 'identity-db'}},
+              'services': {'postgres': {'volumes': [{'type': 'volume', 'target': '/data', 'source': 'db'}]}}}
+    actual = {'Type': 'volume', 'Destination': '/data', 'Name': 'business-db', 'RW': True}
+
+    def compose(*args):
+        if args[0] == 'config':
+            return json.dumps(config).encode()
+        assert args == ('ps', '-aq', 'postgres')
+        return b'db-id'
+
+    def inspect(args):
+        assert args[:2] == ['docker', 'inspect'] and args[-1] == 'db-id'
+        return json.dumps([] if change is None else [actual | change]).encode()
+
+    monkeypatch.setattr(recovery, 'compose', compose)
+    monkeypatch.setattr(recovery, 'run', inspect)
+    with pytest.raises(ValueError, match=message):
+        recovery.backup(tmp_path / 'snapshot')
+
+
+@pytest.mark.parametrize('containers', [b'', b'one\ntwo'])
+def test_persistent_mount_requires_one_unambiguous_service_container(containers):
+    config = {'volumes': {'identity': {'name': 'identity-db'}}, 'services': {
+        'keycloak-postgres': {'volumes': [{'type': 'volume', 'target': '/data', 'source': 'identity'}]}}}
+    with pytest.raises(ValueError, match='container'):
+        recovery.materialize_runtime_storage(config, lambda *args: containers)
+
+
+@pytest.mark.parametrize('desktop_source', [
+    r'Q:\fixtures\realm.json', '/run/desktop/mnt/host/q/fixtures/realm.json',
+])
+def test_mounts_match_desktop_binds_and_preserve_declared_temporary_storage(desktop_source):
+    definition = {'tmpfs': ['/tmp:size=32m', '/data:size=32m'], 'volumes': [
+        {'type': 'volume', 'source': 'identity', 'target': '/db'},
+        {'type': 'bind', 'source': r'Q:\fixtures\realm.json', 'target': '/realm', 'read_only': True}]}
+    mounts = [{'Type': 'volume', 'Name': 'identity-db', 'Destination': '/db', 'RW': True},
+              {'Type': 'bind', 'Source': desktop_source, 'Destination': '/realm', 'RW': False},
+              {'Type': 'tmpfs', 'Destination': '/tmp'}]
+    volumes = {'identity': 'identity-db'}
+    recovery.reconcile_mounts('keycloak', definition, mounts, volumes)
+    assert volumes == {'identity': 'identity-db'}
+    assert len(definition['volumes']) == 2
+    mounts[1]['Source'] = '/run/desktop/mnt/host/f/fixtures/realm.json'
+    with pytest.raises(ValueError, match='Bind source'):
+        recovery.reconcile_mounts('keycloak', definition, mounts, volumes)
+
+
+def test_anonymous_source_is_bound_in_place_and_unknown_named_storage_is_refused(monkeypatch):
+    definition = {'volumes': [{'type': 'volume', 'target': '/runtime', 'read_only': True}]}
+    mounts = [{'Type': 'volume', 'Name': 'a' * 64, 'Destination': '/runtime', 'RW': False}]
+    volumes = {}
+    monkeypatch.setattr(recovery, 'run', lambda args: b'{"com.docker.volume.anonymous":""}')
+    recovery.reconcile_mounts('minio', definition, mounts, volumes)
+    bound, = definition['volumes']
+    assert bound['read_only'] and volumes[bound['source']] == 'a' * 64
+    monkeypatch.setattr(recovery, 'run', lambda args: b'null')
+    with pytest.raises(ValueError, match='Unexpected named volume'):
+        recovery.reconcile_mounts('minio', {}, mounts, {})
+
+
+def test_isolated_deployment_keeps_local_database_access_without_upstream_credentials(tmp_path):
+    keys = ['LLM_API_KEY', 'EMBEDDING_API_KEY', 'BOCHA_API_KEY', 'RERANKER_API_KEY', 'FEISHU_WEBHOOK_URL']
+    roles = ('agent', 'worker', 'document-worker', 'backend', 'web', 'ops-exporter', 'migrate',
+             'bootstrap-db', 'alert-relay')
+    config = {'name': 'source', 'services': {name: {'image': IMAGE, 'ports': ['8080:80'],
+              'environment': {**dict.fromkeys(keys, 'fixture'), 'ALLOW_INTERNAL_MODEL_PROCESSING': 'true',
+                              'DATABASE_URL': 'local-db'}} for name in roles}}
+    config['services']['clamav'] = {'image': IMAGE}
+    config['services']['backend']['volumes'] = [{'type': 'bind', 'source': 'backup:binds/0000',
+                                                'target': '/config', 'read_only': True}]
+    result = recovery.isolated_deployment(config, tmp_path, 'dr-restore-test', {'db': 'isolated-db'}, 'internal')
+    assert result['name'] == 'dr-restore-test' and config['name'] == 'source'
+    assert result['volumes'] == {'db': {'name': 'isolated-db', 'external': True}}
+    assert result['networks'] == {'recovery': {'name': 'internal', 'external': True}}
+    assert result['services']['clamav']['environment']['CLAMAV_NO_FRESHCLAMD'] == 'true'
+    assert result['services']['backend']['volumes'][0]['source'] == str(tmp_path / 'binds/0000')
+    for name in roles:
+        service = result['services'][name]
+        assert service['image'] == IMAGE and 'ports' not in service and service['networks'] == {'recovery': {}}
+        assert service['environment']['DATABASE_URL'] == 'local-db'
+        assert service['environment']['ALLOW_INTERNAL_MODEL_PROCESSING'] == 'false'
+        assert all(service['environment'][key] == '' for key in keys)
+        assert all(config['services'][name]['environment'][key] == 'fixture' for key in keys)
 
 
 def test_old_snapshot_missing_clamav_database_is_rejected_before_resources(tmp_path, monkeypatch):
