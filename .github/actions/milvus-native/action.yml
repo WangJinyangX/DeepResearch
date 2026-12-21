@@ -17,7 +17,7 @@ runs:
           deployment/docker/Dockerfile.milvus-native-20261205 deployment/vendors/milvus/source.lock.json \
           deployment/vendors/milvus/runtime-20261205 | sha256sum | cut -d ' ' -f1)
         echo "prefix=milvus-native-v1-linux-amd64-$fingerprint-" >> "$GITHUB_OUTPUT"
-        # Migrate the successful pre-cache build at 6f09a95 only for its exact inputs.
+        # Reuse the successful pre-cache build at 6f09a95 only for its exact inputs.
         if [[ "$fingerprint" == 937fe8e646db9da7f7b52c0d6c14f0076c4f2b5f65cda2c995e5ccce5ad7cdc5 ]]; then
           echo "previous=milvus-native-48986898531-1" >> "$GITHUB_OUTPUT"
         # Only the legacy Jammy stage changed its Perl pin. The native C++ inputs
@@ -61,9 +61,10 @@ runs:
           [[ "$MATCH" == "$PREFIX$digest" ]]
         fi
         echo "sha256=$digest" >> "$GITHUB_OUTPUT"
-        echo "cache_key=$PREFIX$digest" >> "$GITHUB_OUTPUT"
+        # Consumers must not depend on a second cache reservation for a verified hit.
+        echo "cache_key=${MATCH:-$PREFIX$digest}" >> "$GITHUB_OUTPUT"
     - uses: actions/cache/save@v5
-      if: steps.restore.outputs.cache-matched-key != steps.verify.outputs.cache_key
+      if: steps.restore.outputs.cache-matched-key == ''
       with:
         path: .cache/eval/milvus-native.tar
         key: ${{ steps.verify.outputs.cache_key }}

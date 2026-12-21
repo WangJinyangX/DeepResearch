@@ -469,7 +469,7 @@
         "backend/research/evidence_policy.py": "f5e53c73c17744986fe89fe28df8a6162f0885e3b80482af9f105cdbed0e3e62",
         "backend/core/provider_keys.py": "68fae2ecf1e4e65fbd4ba345dd2f9965b9dfa8b2a5097497e3a756d8e19989ac",
         "deployment/security/codeql-reviewed-findings-20261205-collector-crypto.json": "14d44b22f1be10e6d52369aea6779f868c391954f244baa01d360b9ee5a9656c",
-        ".github/actions/milvus-native/action.yml": "45dccd2e76a667fa40753219e4db0908963fddb9e4cd18a0b0ff8795cb493081"
+        ".github/actions/milvus-native/action.yml": "7b8f291ba0950ccf5b9f53cc2459dd3676f1e493f593d63281a12986863686fb"
       }
     }
   ],
@@ -1283,6 +1283,15 @@
       }
     },
     "scope": "On a Grafana cache miss, prepare the retained input with current GitHub transport clients. Reuse the byte-identical BusyBox payload from the pinned Backend v0.1.4 image. The existing builder checks the full payload and runtime configuration. No change to the offline SQLite reference, web inputs, finding identities or decisions."
+  },
+  "milvus_cache_handoff_20261221": {
+    "changes": {
+      ".github/actions/milvus-native/action.yml": {
+        "before": "45dccd2e76a667fa40753219e4db0908963fddb9e4cd18a0b0ff8795cb493081",
+        "after": "7b8f291ba0950ccf5b9f53cc2459dd3676f1e493f593d63281a12986863686fb"
+      }
+    },
+    "scope": "Use the cache key already matched and digest-checked for Milvus native libraries. Save only on a miss. No new cache inputs, web code, routes or changes to the offline SQLite document."
   },
   "database_role_health_20261221": {
     "changes": {
