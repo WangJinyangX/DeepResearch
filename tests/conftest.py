@@ -170,7 +170,9 @@ def retained_agent_prompt_tests(request, monkeypatch):
 
 @pytest.fixture
 def settings(tmp_path):
+    # _env_file=None still allows process variables to select PostgreSQL and S3.
     return Settings(_env_file=None, demo_mode=True, auth_mode="development", queue_backend="local",
+                    database_url="", object_store_backend="filesystem",
                     document_scan_mode="disabled", data_dir=tmp_path, max_run_seconds=30,
                     reranker_enabled=False)
 
