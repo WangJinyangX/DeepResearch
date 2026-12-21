@@ -63,6 +63,26 @@ def stage_grafana_input(directory):
         shutil.copyfile(ROOT / 'scripts' / name, directory / 'scripts' / name)
 
 
+def use_retained_busybox(root):
+    # Alpine removed several locked APKs. Backend v0.1.4 shipped this exact
+    # binary and its corresponding source. Keep the original mode fixups,
+    # offline regression suite and the downstream full runtime comparison.
+    path = root / 'deployment/docker/Dockerfile.grafana-20261110'
+    recipe = path.read_text(encoding='utf-8')
+    start = recipe.index('FROM alpine:3.24.3@')
+    end = recipe.index('RUN find /out/licenses', start)
+    stage = """FROM ghcr.io/wangjinyangx/deepresearch-backend@sha256:ec7efa7d1207c848ba46cc35a91ae3bfc14df436570125093daaf0a7f6a786aa AS busybox-source
+FROM toolchain AS busybox-fix
+COPY deployment/vendors/grafana-20261110/busybox/regression.py /recipe/regression.py
+COPY --from=busybox-source /bin/busybox /out/busybox
+COPY --from=busybox-source /usr/share/deepresearch/backend-busybox/licenses/ /out/licenses/
+COPY --from=busybox-source --exclude=backend-integration /usr/share/deepresearch/backend-busybox/corresponding-source/ /out/corresponding-source/
+COPY --from=busybox-source /usr/share/deepresearch/backend-busybox/metadata/build.json /out/metadata/build.json
+RUN echo '68dba7ae251db2ecca77e6ef405bf781111dc41f87c93c30205745fdbe2c697e  /out/busybox' | sha256sum -c -
+"""
+    path.write_text(recipe[:start] + stage + recipe[end:], encoding='utf-8', newline='\n')
+
+
 def execute(artifact, output, archive, *, hit):
     if hit:
         if not archive.is_file() or archive.is_symlink():
@@ -73,6 +93,7 @@ def execute(artifact, output, archive, *, hit):
         with tempfile.TemporaryDirectory(dir=archive.parent) as staging:
             root = Path(staging) / 'source'
             stage_grafana_input(root)
+            use_retained_busybox(root)
             try:
                 subprocess.run([sys.executable, '-B', 'scripts/build_grafana_source_20261110.py',
                                 '--prepare', '--output-dir', '.cache/donor'], cwd=root, check=True)

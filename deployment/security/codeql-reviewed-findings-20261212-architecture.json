@@ -264,7 +264,7 @@
         "deployment/security/grafana-fixed-20261107-evidence/native/zipkin-native-buildinfo.json": "8c2dfa770c762eb198d859b6a3ebdea6e7fec861dcd2b5008440e0e4702f9fad",
         "deployment/security/grafana-fixed-20261107-evidence/native/loki-native-buildinfo.json": "7164f48fc3d47a00dab8f6488bd91e2d2a2a7e2b2464ea777547edd1dd801779",
         "deployment/security/grafana-source-20261112-evidence/main-native.json": "82d36f0e7a0a5a811d044067a28df73be27c394fec7ce0408f4c3726d0b05ade",
-        "scripts/ci_reviewed_image_cache.py": "6a178169ae940a6f849ad8ba0353616d59772f39b8cae74c5e1433cc6cae1ad2",
+        "scripts/ci_reviewed_image_cache.py": "d1b3ef1021c7d08ae9ef285b8cbbaa73a8838bdebb5c8cd9b8d334d309ba0991",
         "deployment/security/agent-ordinary-query-profile-20261112.json": "01ec992443377f574be444c8258f95addb7cba1a9d3906e3d0ffed5f1fbc7517",
         "deployment/security/grafana-source-20261112-evidence/source-policy811-prior-profile.json": "0ab21bb301a39d0739cadb161fcdc6aff7abd6f9269589192eeb6ca789be9d46",
         "deployment/security/grafana-source-20261112-evidence/review-policy811-root.json": "c1cb66371c1a1fafa9fd5e92b8d0fe44b9196ac362b26348041f43dbdb987297",
@@ -1279,9 +1279,9 @@
     "changes": {
       "scripts/ci_reviewed_image_cache.py": {
         "before": "979e20981b7c784ce535d5b7ec7522c6d68acb529f62992ad9d758f3de3b27fb",
-        "after": "6a178169ae940a6f849ad8ba0353616d59772f39b8cae74c5e1433cc6cae1ad2"
+        "after": "d1b3ef1021c7d08ae9ef285b8cbbaa73a8838bdebb5c8cd9b8d334d309ba0991"
       }
     },
-    "scope": "On a Grafana cache miss, prepare the retained input from the original revision using the current GitHub transport clients. The existing builder checks the full payload and runtime configuration. No change to the offline SQLite reference, web inputs, finding identities or decisions."
+    "scope": "On a Grafana cache miss, prepare the retained input with current GitHub transport clients. Reuse the byte-identical BusyBox payload from the pinned Backend v0.1.4 image. The existing builder checks the full payload and runtime configuration. No change to the offline SQLite reference, web inputs, finding identities or decisions."
   }
 }

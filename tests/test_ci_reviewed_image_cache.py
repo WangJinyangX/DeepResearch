@@ -120,6 +120,7 @@ def test_grafana_donor_runs_only_on_cache_miss_and_failure_stops_build(tmp_path,
 
     monkeypatch.setattr(cache.subprocess, 'run', run)
     monkeypatch.setattr(cache, 'stage_grafana_input', lambda root: root.mkdir())
+    monkeypatch.setattr(cache, 'use_retained_busybox', lambda root: None)
     with pytest.raises(subprocess.CalledProcessError):
         cache.execute('grafana', tmp_path / 'output', archive, hit=hit)
     assert len(calls) == 1
@@ -166,4 +167,13 @@ with patch.object(common, 'build_opener') as opener:
         assert 'asset metadata' in str(error)
     else:
         raise AssertionError('Old account URL was accepted as live metadata')
+"""], cwd=root, check=True)
+    cache.use_retained_busybox(root)
+    subprocess.run([sys.executable, '-B', '-c', """
+from scripts import build_grafana_source_20261110 as donor
+
+reviewed = donor.gate.read(donor.ROOT / donor.gate.PROFILE_PATH)['source_inputs']
+actual = donor.source_inputs()
+assert actual.keys() == reviewed.keys()
+assert [k for k in actual if actual[k] != reviewed[k]] == [donor.gate.DOCKERFILE]
 """], cwd=root, check=True)
