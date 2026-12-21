@@ -2,6 +2,7 @@ import gzip
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 import yaml
@@ -105,3 +106,64 @@ def test_action_has_exact_restore_and_only_successful_main_push_cache_writes():
              for s in job['steps'] if s.get('uses') == './.github/actions/reviewed-source-image']
     assert [s['with']['artifact'] for s in calls].count('minio') == 1
     assert [s['with']['artifact'] for s in calls].count('grafana') == 2
+
+
+@pytest.mark.parametrize("hit", [True, False])
+def test_grafana_donor_runs_only_on_cache_miss_and_failure_stops_build(tmp_path, monkeypatch, hit):
+    archive = tmp_path / 'cached.tar'
+    archive.write_bytes(b'cache')
+    calls = []
+
+    def run(command, **options):
+        calls.append(command)
+        raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(cache.subprocess, 'run', run)
+    monkeypatch.setattr(cache, 'stage_grafana_input', lambda root: root.mkdir())
+    with pytest.raises(subprocess.CalledProcessError):
+        cache.execute('grafana', tmp_path / 'output', archive, hit=hit)
+    assert len(calls) == 1
+    if hit:
+        assert calls[0][:3] == ['docker', 'image', 'load']
+    else:
+        assert 'scripts/build_grafana_source_20261110.py' in calls[0]
+        assert '--prepare' in calls[0]
+
+
+def test_grafana_historical_inputs_accept_only_current_release_metadata(tmp_path):
+    root = tmp_path / 'source'
+    cache.stage_grafana_input(root)
+    subprocess.run([sys.executable, '-B', '-c', """
+import io
+import json
+from unittest.mock import patch
+from scripts import build_grafana_source_20261110 as donor
+from scripts.fetch_grafana_fixed_20261107 import ROOT, common, loader_profile
+
+assert donor.source_inputs() == donor.gate.load_profile()['source_inputs']
+profile = loader_profile()
+binding = common.authorized_request(ROOT, profile=profile)['binding']
+transport = common.load_transport(ROOT, binding, profile=profile)
+base = 'https://api.github.com/repos/WangJinyangX/DeepResearch/releases/'
+release = dict(id=transport['release_id'], tag_name=profile.release_tag, draft=False,
+               published_at='2026-11-07T11:37:42Z', assets=[
+                   dict(id=p['asset_id'], name=p['asset_name'], size=p['bytes'], digest=p['remote_digest'],
+                        state='uploaded', url=base + 'assets/' + str(p['asset_id'])) for p in transport['parts']])
+with patch.object(common, 'build_opener') as opener:
+    response = io.BytesIO(json.dumps(release).encode())
+    response.getcode = lambda: 200
+    opener.return_value.open.return_value = response
+    result = common.verify_publication(transport, binding, profile=profile)
+    assert result['verified_asset_count'] == len(transport['parts'])
+    assert opener.return_value.open.call_args.args[0].full_url == base + str(release['id'])
+    release['assets'][0]['url'] = transport['parts'][0]['api_url']
+    stale = io.BytesIO(json.dumps(release).encode())
+    stale.getcode = lambda: 200
+    opener.return_value.open.return_value = stale
+    try:
+        common.verify_publication(transport, binding, profile=profile)
+    except common.FetchError as error:
+        assert 'asset metadata' in str(error)
+    else:
+        raise AssertionError('Old account URL was accepted as live metadata')
+"""], cwd=root, check=True)

@@ -10,6 +10,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -46,11 +48,39 @@ def builder_command(artifact, output, *, hit):
     return command
 
 
+def stage_grafana_input(directory):
+    from scripts.retained_source_review_20261112 import SOURCE
+
+    # Build the original donor with its own dependency locks. Only the two
+    # transport clients need today's GitHub owner for live publication checks.
+    directory.mkdir()
+    with subprocess.Popen(['git', 'archive', SOURCE], cwd=ROOT, stdout=subprocess.PIPE) as process:
+        with tarfile.open(fileobj=process.stdout, mode='r|') as archive:
+            archive.extractall(directory, filter='data')
+        if process.wait():
+            raise ValueError('Cannot export the reviewed Grafana source')
+    for name in ('fetch_approved_image.py', 'fetch_grafana_candidate.py'):
+        shutil.copyfile(ROOT / 'scripts' / name, directory / 'scripts' / name)
+
+
 def execute(artifact, output, archive, *, hit):
     if hit:
         if not archive.is_file() or archive.is_symlink():
             raise ValueError('An exact cache hit requires its regular image archive')
         subprocess.run(['docker', 'image', 'load', '--input', str(archive)], check=True)
+    elif artifact == 'grafana':
+        # The next builder verifies this donor's entire runtime and configuration.
+        with tempfile.TemporaryDirectory(dir=archive.parent) as staging:
+            root = Path(staging) / 'source'
+            stage_grafana_input(root)
+            try:
+                subprocess.run([sys.executable, '-B', 'scripts/build_grafana_source_20261110.py',
+                                '--prepare', '--output-dir', '.cache/donor'], cwd=root, check=True)
+            except subprocess.CalledProcessError:
+                output.mkdir(parents=True, exist_ok=True)
+                for log in (root / '.cache/donor').glob('*.log'):
+                    shutil.copyfile(log, output / ('donor-' + log.name))
+                raise
     # A corrupt cache or failed current profile is an error, never a cold fallback.
     subprocess.run(builder_command(artifact, output, hit=hit), cwd=ROOT, check=True)
     receipt = json.loads((output / 'build-receipt.json').read_bytes())
