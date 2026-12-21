@@ -229,6 +229,7 @@ services:
     restart: unless-stopped
   migrate:
     <<: *defaults
+    healthcheck: { disable: true }
     build: .
     command: python scripts/migrate_services.py
     environment:
