@@ -297,3 +297,11 @@ async def test_cold_search_rechecks_grants_after_vector_lookup(runtime, monkeypa
             assert exc.value.code == "source_changed"
         rows = await runtime.documents.search("alice", ["ALPHA"])
         assert [row["id"] for row in rows] == ["public"]
+
+
+async def test_sqlite_without_native_log_supports_multiple_connections(runtime, monkeypatch):
+    monkeypatch.setattr(runtime.db, "_native_ln", False)
+    for value, expected in [(1, 0), (math.e, 1)]:
+        row = await runtime.db.one("""SELECT LN(?) AS result FROM pragma_function_list
+                                      WHERE name='ln' AND narg=1 AND builtin=0""", (value,))
+        assert row and row["result"] == pytest.approx(expected)
