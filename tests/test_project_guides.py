@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize("guide", [
-    "README.md", "CONTRIBUTING.md", "migrations/README.md", "docs/project-structure.md",
+    "AGENTS.md", "README.md", "CONTRIBUTING.md", "migrations/README.md", "docs/project-structure.md",
     "docs/operations.md", "docs/deployment-security-operations.md", "docs/container-packages.md",
     "docs/source-release.md", "docs/production-readiness.md",
 ])
