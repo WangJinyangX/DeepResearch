@@ -31,6 +31,18 @@ def virtual_users(value: str) -> int:
     return parsed
 
 
+def run_k6(k6_name, token, args):
+    scenario = Path(__file__).resolve().parent / 'k6' / 'load-authenticated-read.js'
+    return subprocess.run(
+        ['docker', 'run', '--rm', '--name', k6_name, '-i',
+         '-e', 'AUTHORIZATION', '-e', f'VUS={args.vus}', '-e', f'DURATION={args.duration}',
+         'grafana/k6:0.54.0', 'run', '-'],
+        input=scenario.read_bytes(),
+        env={**os.environ, 'AUTHORIZATION': 'Bearer ' + token},
+        capture_output=True,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--vus", type=virtual_users, default=10)
@@ -72,10 +84,7 @@ def main():
             token = response.json()['access_token']
             probe = client.get('http://localhost:8080/api/metrics', headers={'Authorization': 'Bearer ' + token})
             probe.raise_for_status()
-            result = subprocess.run(['docker', 'run', '--rm', '--name', k6_name, '-i',
-                '-e', 'AUTHORIZATION', '-e', f'VUS={args.vus}', '-e', f'DURATION={args.duration}',
-                'grafana/k6:0.54.0', 'run', '-'], input=(root / 'scripts/load-authenticated-read.js').read_bytes(),
-                env={**os.environ, 'AUTHORIZATION': 'Bearer ' + token}, capture_output=True)
+            result = run_k6(k6_name, token, args)
             output = result.stdout.decode(errors='replace') + result.stderr.decode(errors='replace')
             output = output.replace(token, '[redacted]')
             target = root / '.cache/verification/authenticated-load.txt'

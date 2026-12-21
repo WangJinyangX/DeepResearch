@@ -47,7 +47,8 @@
 | --- | --- |
 | 部署与迁移 | [prepare_service_credentials.py](../scripts/prepare_service_credentials.py) 补齐本机配置中的服务凭据；Compose 的迁移作业调用 [migrate_services.py](../scripts/migrate_services.py)，执行 Alembic、索引回填和数据库授权。 |
 | 评测 | [回答质量工作流](../.github/workflows/answer-quality.yml) 调用 [evaluate_research.py](../scripts/evaluate_research.py)；[检索质量工作流](../.github/workflows/rag-quality.yml) 默认只准备环境。真实供应商评测会产生费用。 |
-| 压测 | [load-health.js](../scripts/load-health.js) 是 k6 健康端点负载场景；通过 `BASE_URL` 选择目标，`VUS` 和 `DURATION` 控制负载。 |
+| 压测 | [k6 场景](../scripts/k6/) 仅用于隔离环境。[健康检查](../scripts/k6/load-health.js) 通过 `BASE_URL` 选择目标，`VUS` 和 `DURATION` 控制负载。[认证读取](../scripts/k6/load-authenticated-read.js) 需要隔离环境签发的测试令牌。 |
+| 系统压测 | [性能编排](../deployment/compose/compose.performance.yaml) 中的 `performance-k6` 只读挂载场景目录，默认运行[阶梯负载](../scripts/k6/load-system-k6.js)。[稳态负载](../scripts/k6/load-system-steady-k6.js) 需要至少 32 个测试身份。两个场景都从隔离卷读取 `/load/tokens.json`。 |
 | 运维：本地备份轮换 | 从根目录手动运行 [install-backup-task.ps1](../scripts/install-backup-task.ps1)，无必填参数。它注册或覆盖 Windows 任务 `DeepResearchDailyBackup`，默认 02:00 调用 [backup-retention.ps1](../scripts/backup-retention.ps1)，保留最近七份并清理过期备份。 |
 | 运维：校验冷备与容量探测 | [运维手册](deployment-security-operations.md#配置调度) 使用 [install_backup_task.ps1](../scripts/install_backup_task.ps1)，必填 `-Configuration` 私密配置。它在宿主机注册 `DeepResearch-Verified-Cold-Backup` 与 `DeepResearch-Host-Probe` 两个任务，分别调用 [scheduled_backup.py](../scripts/scheduled_backup.py) 和 [ops_probe.py](../scripts/ops_probe.py)。安装这两类调度均应在明确选择备份策略后进行。 |
 | 当前构建 | [local.py](../scripts/local.py) 选择核心或完整观测栈，调用固定的构建脚本。首次部署见[启动方式](../README.md#选择启动方式)。 |
@@ -88,6 +89,43 @@ docker compose -f compose.yaml -f deployment/compose/compose.development.yaml co
 docker compose --project-directory . -f deployment/compose/compose.verify.yaml config --quiet
 docker compose --project-directory . -f deployment/compose/compose.verify.yaml -f deployment/compose/compose.performance.yaml config --quiet
 ```
+
+### 隔离系统压测
+
+只在专用的 Linux/amd64 Docker 环境中从同一提交的干净源码根目录执行。将 `DR_PERF_PROJECT` 设为未使用的项目名，先核实没有同名容器、网络和卷。构建会写入固定镜像标签，项目名不能隔离镜像。不要使用日常 Docker 环境、已有身份库、真实资料或私有配置，也不要向外部服务发起压测。清除继承的 Compose 覆盖和 profile 设置。
+
+本机先构建 [MinIO](../scripts/build_minio_alpine_20261121.py) 和 [Milvus 构建输入](../scripts/build_milvus_legacy.py)，后者默认同时准备 legacy 与 native 两个镜像。仅有验证镜像无法完成冷启动。以下 Bash 步骤使用[组件编排](../deployment/compose/compose.verify.yaml)和[性能覆盖](../deployment/compose/compose.performance.yaml)，仅在前一步成功时继续。
+
+```bash
+(
+  set -e
+  : "${DR_PERF_PROJECT:?请先指定并核对全新隔离项目名}"
+  perf_compose() {
+    docker compose --project-directory . -p "$DR_PERF_PROJECT" \
+      -f deployment/compose/compose.verify.yaml \
+      -f deployment/compose/compose.performance.yaml "$@"
+  }
+  perf_compose config --quiet
+  uv run --frozen --no-dev python scripts/build_minio_alpine_20261121.py
+  uv run --frozen --no-dev python scripts/build_milvus_legacy.py
+  docker build -t deepresearch-verify-base .
+  docker build -f deployment/docker/Dockerfile.verify -t deepresearch-verify .
+  perf_compose up -d --build --wait --wait-timeout 600
+  perf_compose --profile performance run --rm --no-deps performance \
+    python scripts/load_system_performance.py --principals 64 --tokens-file /load/tokens.json
+  perf_compose --profile performance run --rm --no-deps performance-k6
+)
+```
+
+[身份准备脚本](../scripts/load_system_performance.py) 会在临时 `deepresearch-perf` realm 创建或更新客户端和测试用户。指定 `--tokens-file` 才会写入共享卷并在签发后退出，省略该参数会执行另一套负载。只在签发成功后运行 k6。改测稳态时把最后一条命令末尾的 `performance-k6` 改为 `performance-k6 run /scripts/load-system-steady-k6.js`。场景请求 `/api/threads`，压测结果不能代表真实模型研究吞吐。
+
+不要打印或导出令牌。成功或中止后都要核对资源归属并清理本轮容器、网络和卷，包括保存令牌的 `performance-data`。历史压测记录中的路径和准备步骤仅对应当时的版本。
+
+两项系统场景每档至少需要一个 200，除 429、503 以外的错误必须为零。另看摘要中的实际执行量、限流和丢弃迭代。退出码不保证任何吞吐或延迟目标。
+
+### 故障演练
+
+使用 [组件验证](../scripts/verify_components.py) 的 `--drill` 路径检查 Worker 中断后恢复、Redis 拒绝写入和 Milvus 降级。先确认专用环境中没有同名 `dr-verify` 资源，脚本会回收该项目的数据卷。Milvus 停机时基础读取仍可用，向量检索能力应标为不可用。
 
 ## 手写源码格式
 

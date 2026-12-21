@@ -4,6 +4,9 @@ import { Counter, Trend } from 'k6/metrics';
 
 const tokens = JSON.parse(open('/load/tokens.json'));
 const target = __ENV.PERFORMANCE_URL || 'http://edge';
+if (target !== 'http://edge' || !Array.isArray(tokens) || !tokens.length) {
+  throw new Error('Use the isolated edge and disposable fixture users');
+}
 const stages = ['qps100', 'qps250', 'qps500', 'qps800', 'qps1200'];
 const rates = {qps100: 100, qps250: 250, qps500: 500, qps800: 800, qps1200: 1200};
 const latency = Object.fromEntries(stages.map(name => [name, new Trend(`latency_${name}`, true)]));
@@ -16,7 +19,13 @@ function scenario(rate, startTime, execName) {
     preAllocatedVUs: Math.max(50, Math.ceil(rate / 2)), maxVUs: Math.max(200, rate * 2), exec: execName};
 }
 
-export const options = {scenarios: {
+// Admission control (429/503) is expected. An entirely rejected stage is not a usable sample.
+const thresholds = {};
+for (const stage of stages) {
+  thresholds[`ok_${stage}`] = ['count>0'];
+  thresholds[`failed_${stage}`] = ['count==0'];
+}
+export const options = {thresholds, scenarios: {
   qps100: scenario(100, '0s', 'run100'),
   qps250: scenario(250, '4s', 'run250'),
   qps500: scenario(500, '8s', 'run500'),
