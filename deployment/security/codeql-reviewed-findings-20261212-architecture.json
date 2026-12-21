@@ -1275,15 +1275,6 @@
     },
     "scope": "Updated Agent SQLite build, evidence selector and line endings. No change to web routes, build inputs or the offline SQLite HTML. The bound document still has no element with id mtimelink. Finding identities and decisions are unchanged."
   },
-  "grafana_transport_20261221": {
-    "changes": {
-      "scripts/ci_reviewed_image_cache.py": {
-        "before": "979e20981b7c784ce535d5b7ec7522c6d68acb529f62992ad9d758f3de3b27fb",
-        "after": "6c48b5f2af7d8520cc81c6e380252db4f65dd63ec565cc9fe7602ed8c2841e9d"
-      }
-    },
-    "scope": "On a Grafana cache miss, prepare the retained input with current GitHub transport clients. Reuse the byte-identical BusyBox payload from the pinned Backend v0.1.4 image. The existing builder checks the full payload and runtime configuration. No change to the offline SQLite reference, web inputs, finding identities or decisions."
-  },
   "offline_settings_20261221": {
     "changes": {
       "tests/conftest.py": {
@@ -1292,5 +1283,14 @@
       }
     },
     "scope": "The offline pytest fixture now selects local database and file storage explicitly. It neither serves nor imports the bound SQLite release note. Reparsed the original HTML and verified there is no element with id mtimelink. The Web image still ships only the Vite output and Nginx configuration, outside the evidence directory. No finding identity or review decision changed."
+  },
+  "grafana_transport_20261221": {
+    "changes": {
+      "scripts/ci_reviewed_image_cache.py": {
+        "before": "979e20981b7c784ce535d5b7ec7522c6d68acb529f62992ad9d758f3de3b27fb",
+        "after": "6c48b5f2af7d8520cc81c6e380252db4f65dd63ec565cc9fe7602ed8c2841e9d"
+      }
+    },
+    "scope": "On a Grafana cache miss, prepare the retained input with current GitHub transport clients. Reuse the byte-identical BusyBox payload from the pinned Backend v0.1.4 image. The existing builder checks the full payload and runtime configuration. No change to the offline SQLite reference, web inputs, finding identities or decisions."
   }
 }
