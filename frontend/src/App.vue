@@ -114,7 +114,7 @@ const {
   refreshMembers, upsertMember, removeMember,
 } = useWorkspaceMembers(workspace, safely)
 const logOpen = ref(false), rename = ref(false), newTitle = ref('')
-const {documents,selectedDocument,documentChunks,documentQuery,documentResults,documentReasons,documentSearchBusy,versionDocument,uploadBusy,uploadInput,replacementInput,replacingId,upload,deleteDocument,chooseReplacement,replaceDocument,inspectDocument,reindexDocument,searchDocuments}=useDocumentLibrary(workspace,safely)
+const {documents,refreshDocuments,selectedDocument,documentChunks,documentQuery,documentResults,documentReasons,documentSearchBusy,versionDocument,uploadBusy,uploadInput,replacementInput,replacingId,upload,deleteDocument,chooseReplacement,replaceDocument,inspectDocument,reindexDocument,searchDocuments}=useDocumentLibrary(workspace,safely)
 let controller: AbortController|null = null, poll: ReturnType<typeof setInterval>|undefined, generation = 0
 const pendingRunPolls = new Set<string>()
 const active = computed(()=>runs.value.some(run=>!terminal(run.status)))
@@ -297,8 +297,8 @@ async function switchWorkspace(event:Event){
   dataPolicy.value='internal'
   mode.value='auto'
   sessionStorage.setItem('dr-workspace',id);workspace.value=target
-  threads.value=[];threadCursor.value='';runsCursor.value='';documents.value=[];memories.value=[];publishedReports.value=[];pendingReports.value=[]
-  archivedReports.value=[];selectedPublication.value=null;selectedDocument.value=null;versionDocument.value=null;documentChunks.value=[];documentResults.value=[];documentReasons.value=[];source.value=null;newResearch()
+  threads.value=[];threadCursor.value='';runsCursor.value='';memories.value=[];publishedReports.value=[];pendingReports.value=[]
+  archivedReports.value=[];selectedPublication.value=null;source.value=null;newResearch()
   await safely(async()=>{await refreshThreads();await refreshStatus()})
 }
 function runSnapshot(id: string) {
@@ -456,7 +456,11 @@ async function recoverDeadLetter(item: any){
   })
 }
 async function resume(){if(selected.value)await safely(async()=>{const epoch=generation;const run=await api<Run>(`/api/research/runs/${selected.value!.id}/resume`,{method:'POST'});if(epoch===generation){updateRun(run);await selectRun(run)}})}
-async function navigate(next: View){view.value=next;navOpen.value=false;error.value='';await safely(async()=>{if(next==='reports')await refreshPublications();if(next==='documents')documents.value=await api('/api/documents');if(next==='memories')memories.value=await api('/api/memories');if(next==='settings'){await refreshStatus();metrics.value=await api('/api/metrics');await refreshWorkspace();await refreshMembers();deadLetters.value=workspace.value?.role==='admin'?await api(`/api/workspaces/${workspace.value.id}/dead-letters`):[]}})}
+async function navigate(next: View){
+  view.value=next;navOpen.value=false;error.value=''
+  if(next==='documents')return refreshDocuments()
+  await safely(async()=>{if(next==='reports')await refreshPublications();if(next==='memories')memories.value=await api('/api/memories');if(next==='settings'){await refreshStatus();metrics.value=await api('/api/metrics');await refreshWorkspace();await refreshMembers();deadLetters.value=workspace.value?.role==='admin'?await api(`/api/workspaces/${workspace.value.id}/dead-letters`):[]}})
+}
 async function saveMemory(){if(!preference.value.trim())return;await safely(async()=>{await api(editingMemory.value?`/api/memories/${editingMemory.value}`:'/api/memories',{method:editingMemory.value?'PUT':'POST',body:JSON.stringify({content:preference.value})});preference.value='';editingMemory.value='';memories.value=await api('/api/memories')})}
 async function deleteMemory(id: string){await safely(async()=>{await api(`/api/memories/${id}`,{method:'DELETE'});memories.value=await api('/api/memories')})}
 async function saveSettings(){await safely(async()=>{
@@ -523,7 +527,7 @@ onMounted(async()=>{
   })
   poll=setInterval(()=>{
     if(view.value==='settings'&&authenticated.value&&workspace.value?.role==='admin')void safely(async()=>{deadLetters.value=await api(`/api/workspaces/${workspace.value.id}/dead-letters`)})
-    if(view.value==='documents'&&documents.value.some(d=>['indexing','rebuilding'].includes(d.status)))void safely(async()=>{documents.value=await api('/api/documents')})
+    if(view.value==='documents'&&documents.value.some(d=>['indexing','rebuilding'].includes(d.status)))void refreshDocuments()
     const activeRuns = runs.value.filter(run=>!terminal(run.status))
     if(selected.value&&!terminal(selected.value.status)&&!activeRuns.some(run=>run.id===selected.value?.id))activeRuns.push(selected.value)
     for(const run of activeRuns)void pollActiveRun(run,generation).catch(()=>{})
@@ -736,7 +740,7 @@ onUnmounted(()=>{controller?.abort();generation++;clearInterval(poll);window.rem
           <button class="text-button" @click="returnToReport">返回待补查报告</button>
         </div>
         <DocumentCapacity :key="`capacity:${workspace?.id}:${documents.length}`"/>
-        <CollectionAccess v-if="authenticated" :key="workspace?.id" :admin="workspace?.role==='admin'" :documents="documents" @changed="safely(async()=>{documents=await api('/api/documents')})"/>
+        <CollectionAccess v-if="authenticated" :key="workspace?.id" :admin="workspace?.role==='admin'" :documents="documents" @changed="refreshDocuments"/>
         <input ref="uploadInput" type="file" accept=".txt,.md,.pdf,.docx,.jpg,.jpeg,.png,.gif,.webp" multiple hidden @change="upload">
         <input ref="replacementInput" type="file" accept=".txt,.md,.pdf,.docx,.jpg,.jpeg,.png,.gif,.webp" hidden @change="replaceDocument">
         <p v-if="!canWrite&&!serviceCapabilities?.read_only" class="muted">当前为只读角色，可以查看资料和正式报告，不能上传、替换或修改资料。</p><ResearchPreflight v-if="canWrite" :key="workspace?.id" policy="internal" document-library/><button v-if="canWrite" class="upload-zone" :disabled="uploadBusy" @click="uploadInput?.click()"><FolderOpen :size="32"/><strong>{{uploadBusy?'正在上传…':'选择本地资料'}}</strong><span>TXT / Markdown / DOCX / PDF / JPG / PNG / GIF / WebP · 每份不超过 10 MB</span><small>表格保留表头；扫描或复杂 PDF 页会尝试视觉解析，无法可靠识别时提示修复文件。</small></button>
