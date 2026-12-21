@@ -10,6 +10,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -46,11 +48,61 @@ def builder_command(artifact, output, *, hit):
     return command
 
 
+def stage_grafana_input(directory):
+    from scripts.retained_source_review_20261112 import SOURCE
+
+    # Build the original donor with its own dependency locks. Only the two
+    # transport clients need today's GitHub owner for live publication checks.
+    directory.mkdir()
+    with subprocess.Popen(['git', 'archive', SOURCE], cwd=ROOT, stdout=subprocess.PIPE) as process:
+        with tarfile.open(fileobj=process.stdout, mode='r|') as archive:
+            archive.extractall(directory, filter='data')
+        if process.wait():
+            raise ValueError('Cannot export the reviewed Grafana source')
+    for name in ('fetch_approved_image.py', 'fetch_grafana_candidate.py'):
+        shutil.copyfile(ROOT / 'scripts' / name, directory / 'scripts' / name)
+
+
+def use_retained_busybox(root):
+    # Alpine removed several locked APKs. Backend v0.1.4 shipped this exact
+    # binary and its corresponding source. Keep the original mode fixups,
+    # offline regression suite and the downstream full runtime comparison.
+    path = root / 'deployment/docker/Dockerfile.grafana-20261110'
+    recipe = path.read_text(encoding='utf-8')
+    start = recipe.index('FROM alpine:3.24.3@')
+    end = recipe.index('RUN find /out/licenses', start)
+    stage = """FROM ghcr.io/wangjinyangx/deepresearch-backend@sha256:ec7efa7d1207c848ba46cc35a91ae3bfc14df436570125093daaf0a7f6a786aa AS busybox-source
+FROM toolchain AS busybox-fix
+COPY deployment/vendors/grafana-20261110/busybox/regression.py /recipe/regression.py
+COPY --from=busybox-source /bin/busybox /out/busybox
+COPY --from=busybox-source /usr/share/deepresearch/backend-busybox/licenses/ /out/licenses/
+COPY --from=busybox-source /usr/share/deepresearch/backend-busybox/corresponding-source/ /out/corresponding-source/
+COPY --from=busybox-source /usr/share/deepresearch/backend-busybox/metadata/build.json /out/metadata/build.json
+RUN mv /out/corresponding-source/backend-integration /tmp/backend-integration
+RUN echo '68dba7ae251db2ecca77e6ef405bf781111dc41f87c93c30205745fdbe2c697e  /out/busybox' | sha256sum -c -
+"""
+    path.write_text(recipe[:start] + stage + recipe[end:], encoding='utf-8', newline='\n')
+
+
 def execute(artifact, output, archive, *, hit):
     if hit:
         if not archive.is_file() or archive.is_symlink():
             raise ValueError('An exact cache hit requires its regular image archive')
         subprocess.run(['docker', 'image', 'load', '--input', str(archive)], check=True)
+    elif artifact == 'grafana':
+        # The next builder verifies this donor's entire runtime and configuration.
+        with tempfile.TemporaryDirectory(dir=archive.parent) as staging:
+            root = Path(staging) / 'source'
+            stage_grafana_input(root)
+            use_retained_busybox(root)
+            try:
+                subprocess.run([sys.executable, '-B', 'scripts/build_grafana_source_20261110.py',
+                                '--prepare', '--output-dir', '.cache/donor'], cwd=root, check=True)
+            except subprocess.CalledProcessError:
+                output.mkdir(parents=True, exist_ok=True)
+                for log in (root / '.cache/donor').glob('*.log'):
+                    shutil.copyfile(log, output / ('donor-' + log.name))
+                raise
     # A corrupt cache or failed current profile is an error, never a cold fallback.
     subprocess.run(builder_command(artifact, output, hit=hit), cwd=ROOT, check=True)
     receipt = json.loads((output / 'build-receipt.json').read_bytes())
