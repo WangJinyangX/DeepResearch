@@ -30,6 +30,7 @@
 2. **身份与任务**　[ResearchController](../business-backend/src/main/java/com/deepresearch/business/api/ResearchController.java) 接收请求，通过 [WorkspaceAccess](../business-backend/src/main/java/com/deepresearch/business/security/WorkspaceAccess.java) 解析工作空间身份。[ResearchCommandService](../business-backend/src/main/java/com/deepresearch/business/service/ResearchCommandService.java) 创建任务，并写入 `research.schedule` 待发命令。
 3. **调度与执行**　[OutboxService](../business-backend/src/main/java/com/deepresearch/business/service/OutboxService.java) 投递命令，[Python 内部 API](../backend/api/app.py) 接受调度。[Worker](../backend/worker.py) 调用 [Runtime.execute_run](../backend/services/runtime.py) 执行[研究图](../backend/research/graph.py)。调整公开检索策略看 [search_policy.py](../backend/research/search_policy.py)，调整内部资料检索看 [documents.py](../backend/services/documents.py)。
 4. **进度与报告**　[前端 API](../frontend/src/api.ts) 按事件游标接收进度；工作台加载报告并处理引用点击，[ReportReader.vue](../frontend/src/ReportReader.vue) 负责报告阅读布局。
+5. **版本比较**　[发布服务](../business-backend/src/main/java/com/deepresearch/business/service/ReportPublicationService.java) 读取请求者可见的两份报告，核对同一系列后交给 [ReportVersionDiff](../business-backend/src/main/java/com/deepresearch/business/service/ReportVersionDiff.java) 比对正文与证据。旧报告缺少证据快照时按引用 ID 集合比较。
 
 ## 修改与测试入口
 
