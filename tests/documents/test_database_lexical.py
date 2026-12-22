@@ -26,7 +26,7 @@ async def seed(runtime, rows):
 
 
 async def test_database_bm25_matches_frozen_chinese_reference(runtime):
-    fixture = json.loads((Path(__file__).parents[1]/'eval/lexical/optimization-20261026.json').read_text(encoding='utf-8'))
+    fixture = json.loads((Path(__file__).parents[2]/'eval/lexical/optimization-20261026.json').read_text(encoding='utf-8'))
     await seed(runtime, fixture['documents'])
     await runtime.documents.lexical_index.ensure('alice')
     rows = [dict(row, locator='正文') for row in fixture['documents']]

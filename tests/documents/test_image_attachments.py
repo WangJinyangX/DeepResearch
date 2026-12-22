@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from backend.core.clamav import ScanUnavailable
 from backend.core.db import uid
 from backend.domain.models import RunRequest
-from backend.infrastructure.providers import ServiceError, SearchResults
+from backend.infrastructure.providers import ServiceError
 from backend.research.graph import ResearchGraph
 from backend.research.evidence_policy import validate_claim
 from backend.services.attachments import validate_image
@@ -118,19 +118,6 @@ async def test_visual_result_reused_after_downstream_failure(runtime):
         resumed = await finish(runtime, await runtime.resume(run["id"], "alice"))
         assert resumed["status"] in {"completed", "insufficient"}, resumed["error"]
         assert vision.call_count == 1
-
-
-@pytest.mark.parametrize("outcome,expected", [("empty", "insufficient"), ("error", "failed"), ("search_limit_reached", "insufficient")])
-async def test_retrieval_terminal_reasons(runtime, outcome, expected):
-    search = AsyncMock(side_effect=ServiceError("搜索不可用")) if outcome == "error" else AsyncMock(return_value=SearchResults(outcome=outcome))
-    with patch.object(runtime.providers, "search", search):
-        run = await finish(runtime, await runtime.create("alice", RunRequest(data_policy="public", topic="研究市场", mode="quick", client_request_id=uid())))
-    assert run["status"] == expected, run["error"]
-    assert outcome in run["validation"]["reasons"]
-    assert "检查博查" not in run["report"]
-    if outcome == "error":
-        retry = await finish(runtime, await runtime.resume(run["id"], "alice"))
-        assert retry["status"] == "completed", retry["error"]
 
 
 async def test_vision_failure_does_not_ignore_images(runtime):

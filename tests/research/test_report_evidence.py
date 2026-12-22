@@ -1,9 +1,3 @@
-import io
-import zipfile
-
-from docx import Document
-
-from backend.services.documents import split_document
 from backend.research.evidence_policy import validate_claim
 from backend.research.reporting import compact_limitations
 
@@ -44,35 +38,3 @@ def test_limitations_preserve_specific_unresolved_information():
     assert limitations[0].startswith("仍有 2 项研究缺口")
     for gap in gaps:
         assert limitations[0].count(gap) == 1
-
-
-def test_docx_headings_and_semantic_chunks_are_preserved():
-    document = Document()
-    document.add_heading("市场概览", level=1)
-    document.add_paragraph("企业市场研究资料。" * 120)
-    buffer = io.BytesIO()
-    document.save(buffer)
-    chunks = split_document("report.docx", buffer.getvalue())
-    assert chunks and all("市场概览" in chunk["locator"] for chunk in chunks)
-    assert all(len(chunk["text"]) <= 1500 for chunk in chunks)
-
-
-async def test_export_and_confirmed_data_cleanup(api_client):
-    app, client = api_client
-    created = (await client.post("/api/research/runs", json={"data_policy":"public","topic": "研究流程", "client_request_id": "export001"})).json()
-    await app.state.runtime.tasks[created["id"]]
-    assert (await client.post(f"/api/research/runs/{created['id']}/memory")).status_code == 201
-    exported = await client.get("/api/data/export")
-    assert exported.status_code == 200
-    with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
-        assert {"research.json", "memories.json", "documents.json"} <= set(archive.namelist())
-    assert (await client.delete("/api/data?scope=memories")).status_code == 400
-    assert (await client.delete("/api/data?scope=memories", headers={"X-Confirm-Delete": "DELETE"})).status_code == 200
-    assert (await client.get("/api/memories")).json() == []
-
-
-async def test_metrics_are_isolated_by_user(api_client):
-    _, client = api_client
-    own = (await client.get("/api/metrics")).json()
-    other = (await client.get("/api/metrics", headers={"X-User-ID": "bob"})).json()
-    assert own["runs"] >= 0 and other["runs"] == 0

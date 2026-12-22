@@ -1,6 +1,7 @@
 import asyncio
 import io
 import json
+import zipfile
 from unittest.mock import AsyncMock
 
 import httpx
@@ -218,3 +219,34 @@ async def test_alert_forwarding_is_disabled_without_webhook(settings):
                                          json={"alerts": [{"annotations": {"summary": "test"}}]})
     assert response.status_code == 200
     assert response.json() == {"delivered": False, "reason": "not_configured"}
+
+
+async def test_export_and_confirmed_data_cleanup(api_client):
+    app, client = api_client
+    created = (await client.post("/api/research/runs", json={"data_policy":"public","topic": "研究流程", "client_request_id": "export001"})).json()
+    await app.state.runtime.tasks[created["id"]]
+    assert (await client.post(f"/api/research/runs/{created['id']}/memory")).status_code == 201
+    exported = await client.get("/api/data/export")
+    assert exported.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
+        assert {"research.json", "memories.json", "documents.json"} <= set(archive.namelist())
+    assert (await client.delete("/api/data?scope=memories")).status_code == 400
+    assert (await client.delete("/api/data?scope=memories", headers={"X-Confirm-Delete": "DELETE"})).status_code == 200
+    assert (await client.get("/api/memories")).json() == []
+
+
+async def test_metrics_are_isolated_by_user(api_client):
+    app, client = api_client
+    created = await client.post(
+        "/api/research/runs",
+        json={"data_policy": "public", "topic": "研究流程", "client_request_id": uid()},
+    )
+    assert created.status_code == 202
+    task = app.state.runtime.tasks.get(created.json()["id"])
+    if task is not None:
+        await task
+    own = await client.get("/api/metrics")
+    other = await client.get("/api/metrics", headers={"X-User-ID": "bob"})
+    assert own.status_code == other.status_code == 200
+    assert own.json()["runs"] == 1
+    assert other.json()["runs"] == 0

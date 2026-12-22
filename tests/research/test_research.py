@@ -9,7 +9,7 @@ from backend.core.db import uid
 from backend.research.graph import ResearchGraph
 from backend.domain.models import Route, RunRequest
 from backend.core.observability import get_task_logger
-from backend.infrastructure.providers import ServiceError
+from backend.infrastructure.providers import ServiceError, SearchResults
 from backend.services.runtime import ConflictError, Runtime
 from tests.helpers import finish
 
@@ -468,3 +468,16 @@ async def test_stale_worker_run_is_interrupted_then_requeued(settings):
         assert scheduled["resume"] is True
     finally:
         await runtime.close()
+
+
+@pytest.mark.parametrize("outcome,expected", [("empty", "insufficient"), ("error", "failed"), ("search_limit_reached", "insufficient")])
+async def test_retrieval_terminal_reasons(runtime, outcome, expected):
+    search = AsyncMock(side_effect=ServiceError("搜索不可用")) if outcome == "error" else AsyncMock(return_value=SearchResults(outcome=outcome))
+    with patch.object(runtime.providers, "search", search):
+        run = await finish(runtime, await runtime.create("alice", RunRequest(data_policy="public", topic="研究市场", mode="quick", client_request_id=uid())))
+    assert run["status"] == expected, run["error"]
+    assert outcome in run["validation"]["reasons"]
+    assert "检查博查" not in run["report"]
+    if outcome == "error":
+        retry = await finish(runtime, await runtime.resume(run["id"], "alice"))
+        assert retry["status"] == "completed", retry["error"]
