@@ -1,21 +1,21 @@
 {
   "schema": "agent-exact-full-scope-profile-v1",
-  "name": "agent-worker-vector-20261222",
+  "name": "agent-meteorjson-20261222",
   "risk_acceptance": false,
   "architecture": "amd64",
   "os": "linux",
   "scanner": "0.75.0",
   "source_review_evidence": {
-    "path": "deployment/security/agent-worker-vector-20261222-evidence.json",
-    "sha256": "ac1a1f47539e7ab3ce58a5b8cb1c2ca38470094f01a1c3c4379dce9b2626972a"
+    "path": "deployment/security/agent-meteorjson-20261222-evidence.json",
+    "sha256": "978719bea8cfcfe91b27dadbe7dc45d8b698b867ea88cd896f2642acbdc87e69"
   },
   "native_elf_closure": {
     "files": 514,
-    "sha256": "d88c40ad54d44836f5e7e129adc71cd70c9bf7938180890d1dbb62b6f23b8ba3"
+    "sha256": "250250f448b3e6d4a1f156960a18239c103f8c3fee936241562da8cc9682d763"
   },
   "python_source_closure": {
-    "files": 5964,
-    "sha256": "9968046e18aef84b51297425228de994d23b4ed797adb15f419d05a000f8c130"
+    "files": 6403,
+    "sha256": "64cef034ef9fc6b27adb37e9ffc2ccf4a4f9a01255579e47fa701d4ebc4bb459"
   },
   "official_glibc_payload": [
     {
@@ -1847,7 +1847,7 @@
         "version": "2.43-7",
         "package_id": "libc-gconv-modules-extra@2.43-7",
         "purl": "pkg:deb/debian/libc-gconv-modules-extra@2.43-7?arch=amd64&distro=debian-13.7",
-        "severity": "MEDIUM",
+        "severity": "HIGH",
         "status": "affected",
         "data_source": {
           "ID": "debian",
@@ -2037,7 +2037,7 @@
         "version": "2.43-7",
         "package_id": "libc6@2.43-7",
         "purl": "pkg:deb/debian/libc6@2.43-7?arch=amd64&distro=debian-13.7",
-        "severity": "MEDIUM",
+        "severity": "HIGH",
         "status": "affected",
         "data_source": {
           "ID": "debian",
@@ -3414,6 +3414,25 @@
         }
       },
       "disposition": "FIXED_IN_VERIFIED_SOURCE"
+    },
+    {
+      "tuple": {
+        "class": "lang-pkgs",
+        "type": "python-pkg",
+        "id": "CVE-2026-137940",
+        "package": "pillow",
+        "version": "13.0.0",
+        "package_id": null,
+        "purl": "pkg:pypi/pillow@13.0.0",
+        "severity": "MEDIUM",
+        "status": "affected",
+        "data_source": {
+          "ID": "ghsa",
+          "Name": "GitHub Security Advisory pip",
+          "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Apip"
+        }
+      },
+      "disposition": "FIXED_BY_VERIFIED_IMAGEMATH_BACKPORT"
     }
   ],
   "review_scope": "Linux amd64 only. Exact OS and Python inventories, source backports and non-root runtime probes. No exclusion of unfixed findings.",
@@ -4120,12 +4139,12 @@
       "class": "lang-pkgs",
       "type": "python-pkg",
       "name": "langgraph-checkpoint-postgres",
-      "version": "3.2.0",
-      "purl": "pkg:pypi/langgraph-checkpoint-postgres@3.2.0",
+      "version": "3.3.0",
+      "purl": "pkg:pypi/langgraph-checkpoint-postgres@3.3.0",
       "architecture": null,
       "source": null,
       "source_version": null,
-      "file_path": "opt/venv/lib/python3.11/site-packages/langgraph_checkpoint_postgres-3.2.0.dist-info/METADATA"
+      "file_path": "opt/venv/lib/python3.11/site-packages/langgraph_checkpoint_postgres-3.3.0.dist-info/METADATA"
     },
     {
       "class": "lang-pkgs",
@@ -4153,23 +4172,23 @@
       "class": "lang-pkgs",
       "type": "python-pkg",
       "name": "langgraph-sdk",
-      "version": "0.4.10",
-      "purl": "pkg:pypi/langgraph-sdk@0.4.10",
+      "version": "0.4.17",
+      "purl": "pkg:pypi/langgraph-sdk@0.4.17",
       "architecture": null,
       "source": null,
       "source_version": null,
-      "file_path": "opt/venv/lib/python3.11/site-packages/langgraph_sdk-0.4.10.dist-info/METADATA"
+      "file_path": "opt/venv/lib/python3.11/site-packages/langgraph_sdk-0.4.17.dist-info/METADATA"
     },
     {
       "class": "lang-pkgs",
       "type": "python-pkg",
       "name": "langsmith",
-      "version": "0.12.1",
-      "purl": "pkg:pypi/langsmith@0.12.1",
+      "version": "0.18.2",
+      "purl": "pkg:pypi/langsmith@0.18.2",
       "architecture": null,
       "source": null,
       "source_version": null,
-      "file_path": "opt/venv/lib/python3.11/site-packages/langsmith-0.12.1.dist-info/METADATA"
+      "file_path": "opt/venv/lib/python3.11/site-packages/langsmith-0.18.2.dist-info/METADATA"
     },
     {
       "class": "lang-pkgs",
@@ -4328,17 +4347,6 @@
     {
       "class": "lang-pkgs",
       "type": "python-pkg",
-      "name": "orjson",
-      "version": "3.11.9",
-      "purl": "pkg:pypi/orjson@3.11.9",
-      "architecture": null,
-      "source": null,
-      "source_version": null,
-      "file_path": "opt/venv/lib/python3.11/site-packages/orjson-3.11.9.dist-info/METADATA"
-    },
-    {
-      "class": "lang-pkgs",
-      "type": "python-pkg",
       "name": "ormsgpack",
       "version": "1.12.2",
       "purl": "pkg:pypi/ormsgpack@1.12.2",
@@ -4483,12 +4491,12 @@
       "class": "lang-pkgs",
       "type": "python-pkg",
       "name": "pymilvus",
-      "version": "3.0.1",
-      "purl": "pkg:pypi/pymilvus@3.0.1",
+      "version": "3.0.5",
+      "purl": "pkg:pypi/pymilvus@3.0.5",
       "architecture": null,
       "source": null,
       "source_version": null,
-      "file_path": "opt/venv/lib/python3.11/site-packages/pymilvus-3.0.1.dist-info/METADATA"
+      "file_path": "opt/venv/lib/python3.11/site-packages/pymilvus-3.0.5.dist-info/METADATA"
     },
     {
       "class": "lang-pkgs",
@@ -4786,6 +4794,28 @@
       "source": null,
       "source_version": null,
       "file_path": "opt/venv/lib/python3.11/site-packages/zstandard-0.25.0.dist-info/METADATA"
+    },
+    {
+      "class": "lang-pkgs",
+      "type": "python-pkg",
+      "name": "dnspython",
+      "version": "2.9.2",
+      "purl": "pkg:pypi/dnspython@2.9.2",
+      "architecture": null,
+      "source": null,
+      "source_version": null,
+      "file_path": "opt/venv/lib/python3.11/site-packages/dnspython-2.9.2.dist-info/METADATA"
+    },
+    {
+      "class": "lang-pkgs",
+      "type": "python-pkg",
+      "name": "meteorjson",
+      "version": "3.13.0",
+      "purl": "pkg:pypi/meteorjson@3.13.0",
+      "architecture": null,
+      "source": null,
+      "source_version": null,
+      "file_path": "opt/venv/lib/python3.11/site-packages/meteorjson-3.13.0.dist-info/METADATA"
     }
   ]
 }
