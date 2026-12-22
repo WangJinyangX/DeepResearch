@@ -556,9 +556,11 @@ class Documents:
             try:
                 if not self.settings.demo_mode and not self.settings.allow_internal_model_processing:
                     raise ServiceError("内部查询未获准外发，使用关键词检索", code="embedding_policy_blocked", retryable=False)
-                async with deadline:
-                    embeddings = await self.providers.embed([query])
-                embed_ms = (time.monotonic() - embed_started) * 1000
+                try:
+                    async with deadline:
+                        embeddings = await self.providers.embed([query])
+                finally:
+                    embed_ms = (time.monotonic() - embed_started) * 1000
                 vector_started = time.monotonic()
                 try:
                     stage = "vector"
@@ -652,8 +654,6 @@ class Documents:
             finally:
                 reranker_ms = (time.monotonic() - rerank_started) * 1000
                 RAG_RETRIEVAL_SECONDS.labels(stage="rerank").observe(reranker_ms / 1000)
-        if not selected and any(failures & {"vector_unavailable", "invalid_records"} for _, _, failures, _, _ in results):
-            raise ServiceError("资料检索发生故障或返回无效字段，关键词检索也未找到证据，请重试或重建索引")
         RAG_RETRIEVAL_SECONDS.labels(stage="fusion").observe(time.monotonic() - fusion_started)
         RAG_RETRIEVAL_SECONDS.labels(stage="total").observe(time.monotonic() - started)
         # Never cache a degraded response: a repaired service must be retried on the next request.
@@ -672,6 +672,8 @@ class Documents:
             "candidates": len(ranked), "selected": len(selected), "reasons": sorted(reasons),
             "vector_failures": vector_failures,
             "vector_candidates": {key:sum(item[key] for item in vector_observations) for key in ("requested","received","valid","invalid","refills")}})
+        if not selected and any(failures & {"vector_unavailable", "invalid_records"} for _, _, failures, _, _ in results):
+            raise ServiceError("资料检索发生故障或返回无效字段，关键词检索也未找到证据，请重试或重建索引")
         await self.check_corpus(user, corpus_hash)
         context_rows = await self.lexical_index.neighbors(user, selected) if indexed else all_chunks
         selected = self.with_context(selected, context_rows)

@@ -246,7 +246,7 @@
     },
     {
       "path": "backend/services/documents.py",
-      "sha256": "3409f2b749601f94d2264c041adef475c54af0c8a7dce3a02d40cd478717be08"
+      "sha256": "2c8400b4a7c0be3b26e9dda507298db5e523a3f02724e2afa3f926924e92d1a1"
     },
     {
       "path": "backend/services/embedding_migration.py",
@@ -591,7 +591,7 @@
   },
   "python_source_closure": {
     "files": 6403,
-    "sha256": "64cef034ef9fc6b27adb37e9ffc2ccf4a4f9a01255579e47fa701d4ebc4bb459"
+    "sha256": "85e2dbb104f96a10e6d439b0183539460623a429ca3db978b4a7495b0091297f"
   },
   "prior_scan": {
     "run": 51071367305,
@@ -624,6 +624,6 @@
     "CVE-2026-137940": "Bound the complete source recipe and the original wheel selection. The production CPython 3.11 extension matches the independently compiled ImageMath source from python-pillow/Pillow@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08 (sha256:4bf90bef91efc0379bc57f6b2690a058a414a9b97124aba610330f6d0f582b36). Both Agent and verification imports match the updated RECORD. Other native codecs are byte-identical and the original license is retained. The package still reports affected at MEDIUM. The disposition is limited to the exact replacement extension and is not applicable to registry wheels.",
     "report_reference": "Compared the raw package finding tuples from runs 51008356699 and 51035128948. The three orjson records belong to the removed distribution. The current profile rejects any orjson package and requires a fresh complete report from the actual rebuilt image.",
     "report-gaps": "The validator renders analysis gaps without counting free-form review notes from current or saved graph state. Warnings, conflicts, citation checks, partial results and quality decisions remain separate. Regression cases exercise both complete and partial reports.",
-    "worker-vector": "Loading the installed SDK does not connect to Milvus. An SDK preload failure emits a fixed warning and preserves on-demand retrieval. The original shared embedding and vector timeout remains in force. Diagnostic events exclude query text and exception messages. Degraded responses remain uncached. Tests cover expiry of the local timeout and errors returned before the deadline."
+    "worker-vector": "Loading the installed SDK does not connect to Milvus. An SDK preload failure emits a fixed warning and preserves on-demand retrieval. The original shared embedding and vector timeout remains in force. Diagnostic events exclude query text and exception messages. Degraded responses remain uncached. Tests cover expiry of the local timeout and errors returned before the deadline. The retrieval event records elapsed embedding time on timeout, including failed searches with no keyword matches. Such failures still raise and cannot populate the result cache."
   }
 }
