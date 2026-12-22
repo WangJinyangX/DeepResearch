@@ -14,6 +14,7 @@ from pydantic import BaseModel, ValidationError
 
 from ..core.config import Settings, endpoint
 from ..core.db import Database
+from ..core.embedding_contract import check_embedding_barrier
 from ..core.metrics import LLM_CALLS, SEARCHES, TOKENS
 from ..core.observability import error_category, get_task_logger, run_label, tracer
 from ..core.reliability import ServiceError, execution, check_execution, fingerprint, estimate_tokens
@@ -458,7 +459,6 @@ class Providers:
     async def embed(self, texts: list[str], *, retries=2) -> list[list[float]]:
         if not texts:
             return []
-        from ..services.embedding_migration import check_embedding_barrier
         await check_embedding_barrier(self.db)
         if self.settings.demo_mode:
             from .demo import embed

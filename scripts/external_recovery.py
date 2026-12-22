@@ -23,6 +23,7 @@ import asyncpg
 import httpx
 
 from backend.core.config import Settings
+from backend.core.embedding_contract import embedding_fingerprint
 from backend.infrastructure.object_store import ObjectStore
 from backend.infrastructure.vectors import VectorIndex
 from backend.core.postgres import PostgresDatabase
@@ -110,8 +111,7 @@ async def open_index(settings, *, readonly=False):
     index = VectorIndex(settings, database)
     try:
         if readonly:
-            expected = hashlib.sha256(json.dumps([settings.embedding_model, settings.embedding_base_url,
-                settings.embedding_dimension, settings.demo_mode]).encode()).hexdigest()
+            expected = embedding_fingerprint(settings)
             stored = await database.one("SELECT value FROM metadata WHERE key='embedding_fingerprint'")
             if not stored or stored['value'] != expected:
                 raise ValueError('Snapshot requires an existing matching embedding fingerprint')

@@ -4,7 +4,7 @@ from hashlib import sha256
 
 from ..core.reliability import ServiceError
 from ..research.coverage import claim_links, text_id
-from ..research.graph import md_text
+from ..research.reporting import md_text
 from ..research.source_comparisons import comparison_key
 from ..research.source_validity import validate_sources
 from ..research.verification_contract import CURRENT_VERIFICATION

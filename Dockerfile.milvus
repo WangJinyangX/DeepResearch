@@ -24,7 +24,12 @@ RUN printf '%s\n' 'fc6135983776ecffb8736d5ce5036dafc5695265cbcd870e87a4c3635d27b
     && patch --batch --forward --fuzz=0 -p1 < /tmp/avro-bounded-default.patch \
     && echo 'ad67707177e50ccac97bcb8c8a000043797f9556212e585371e5de8507d1ec05  internal/snapshotio/snapshot.go' | sha256sum -c -
 COPY deployment/vendors/milvus/modules/ /source/
-RUN --mount=type=cache,target=/go/pkg/mod,id=dr-vendor-go-mod-20261026 --mount=type=cache,target=/root/.cache/go-build,id=dr-vendor-go-build-20261026 go build -p=2 -mod=readonly -buildvcs=false -buildmode=c-shared -o /out/libmilvus-planparser.so ./internal/parser/planparserv2/cwrapper \
+COPY deployment/vendors/grpc-gateway/ /gateway/
+# The parser, TLS check and main program use the same private module extraction.
+ENV GOMODCACHE=/tmp/build-modules GOPROXY="file:///go/pkg/mod/cache/download|${GOPROXY}"
+RUN --mount=type=cache,target=/go/pkg/mod,id=dr-vendor-go-mod-20261026,ro --mount=type=cache,target=/root/.cache/go-build,id=dr-vendor-go-build-20261026 \
+    sh /gateway/prepare.sh \
+    && go build -p=2 -mod=readonly -buildvcs=false -buildmode=c-shared -o /out/libmilvus-planparser.so ./internal/parser/planparserv2/cwrapper \
     && mkdir -p /out/go-context \
     && go list -mod=readonly -buildvcs=false -deps -json ./internal/parser/planparserv2/cwrapper > /out/go-context/milvus_parser.json \
     && gzip -n /out/go-context/milvus_parser.json
@@ -37,12 +42,13 @@ RUN mkdir -p /source/c-api-headers/librdkafka && cp /source/c-api-headers/rdkafk
 COPY deployment/vendors/milvus/rdkafka_mock.h /source/c-api-headers/librdkafka/rdkafka_mock.h
 RUN echo '2d4d52168b669257fbe936554af6af543fa0fa4f2cccc5a201a2c7d301dad500  /source/c-api-headers/librdkafka/rdkafka_mock.h' | sha256sum -c -
 ENV PKG_CONFIG_PATH=/source/pkgconfig LIBRARY_PATH=/milvus/lib LD_LIBRARY_PATH=/milvus/lib
-RUN --mount=type=cache,target=/go/pkg/mod,id=dr-vendor-go-mod-20261026 --mount=type=cache,target=/root/.cache/go-build,id=dr-vendor-go-build-20261026 go test -v -p=2 -mod=readonly -tags=dynamic,sonic,with_jemalloc,bytedance_tango -ldflags='-checklinkname=0 -r /milvus/lib' ./internal/distributed/utils -run '^TestInternalTLSCredentials' -count=1
-RUN --mount=type=cache,target=/go/pkg/mod,id=dr-vendor-go-mod-20261026 --mount=type=cache,target=/root/.cache/go-build,id=dr-vendor-go-build-20261026 go build -p=2 -mod=readonly -buildvcs=false -pgo=/source/configs/pgo/default.pgo -tags=dynamic,sonic,with_jemalloc,bytedance_tango -ldflags='-checklinkname=0 -r /milvus/lib -X github.com/milvus-io/milvus/cmd/milvus.GitCommit=328df0cd2f323c2d3c50cef91bfc9f2c412bcb09-security-rebuild -X github.com/milvus-io/milvus/cmd/milvus.GoVersion=go1.26.12 -X github.com/milvus-io/milvus/cmd/milvus.MilvusVersion=3.0.3' -o /out/milvus ./cmd/main.go \
+RUN --mount=type=cache,target=/go/pkg/mod,id=dr-vendor-go-mod-20261026,ro --mount=type=cache,target=/root/.cache/go-build,id=dr-vendor-go-build-20261026 go test -v -p=2 -mod=readonly -tags=dynamic,sonic,with_jemalloc,bytedance_tango -ldflags='-checklinkname=0 -r /milvus/lib' ./internal/distributed/utils -run '^TestInternalTLSCredentials' -count=1
+RUN --mount=type=cache,target=/go/pkg/mod,id=dr-vendor-go-mod-20261026,ro --mount=type=cache,target=/root/.cache/go-build,id=dr-vendor-go-build-20261026 go build -p=2 -mod=readonly -buildvcs=false -pgo=/source/configs/pgo/default.pgo -tags=dynamic,sonic,with_jemalloc,bytedance_tango -ldflags='-checklinkname=0 -r /milvus/lib -X github.com/milvus-io/milvus/cmd/milvus.GitCommit=328df0cd2f323c2d3c50cef91bfc9f2c412bcb09-security-rebuild -X github.com/milvus-io/milvus/cmd/milvus.GoVersion=go1.26.12 -X github.com/milvus-io/milvus/cmd/milvus.MilvusVersion=3.0.3' -o /out/milvus ./cmd/main.go \
     && go list -mod=readonly -buildvcs=false -deps -json -tags=dynamic,sonic,with_jemalloc,bytedance_tango ./cmd/main.go > /out/go-context/milvus_main.json \
     && gzip -n /out/go-context/milvus_main.json \
     && sha256sum client/go.mod client/go.sum examples/telemetry_demo/go.mod examples/telemetry_demo/go.sum examples/telemetry_e2e_test/go.mod examples/telemetry_e2e_test/go.sum go.mod go.sum pkg/go.mod pkg/go.sum tests/go_client/go.mod tests/go_client/go.sum > /out/go-context/source-locks.sha256 \
-    && (cd /out && sha256sum milvus libmilvus-planparser.so go-context/milvus_main.json.gz go-context/milvus_parser.json.gz > go-context/payload.sha256)
+    && (cd /out && sha256sum milvus libmilvus-planparser.so go-context/milvus_main.json.gz go-context/milvus_parser.json.gz > go-context/payload.sha256) \
+    && cat /tmp/gateway.sha256 >> /out/go-context/payload.sha256
 # Keep the 2.6.1 C ABI while replacing its vulnerable embedded Cyrus plugin
 # with the system SASL core; the system DIGEST-MD5 plugin is absent.
 FROM build AS rdkafka-build

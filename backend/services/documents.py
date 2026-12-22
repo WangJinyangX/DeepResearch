@@ -21,7 +21,7 @@ from .document_parsing import (IMAGE_SUFFIXES as IMAGE_SUFFIXES, IMAGE_MEDIA_TYP
 from .retrieval_contract import RetrievalResults, valid_chunk, normalize_hits, score
 from .evidence_lifecycle import EvidenceLifecycle
 from .document_access import access_sql, access_args, register_owner, require_document
-from .lexical_retrieval import LexicalRetrieval, CONTRACT as LEXICAL_CONTRACT
+from .lexical_retrieval import LexicalRetrieval, ranking_text, CONTRACT as LEXICAL_CONTRACT
 
 
 
@@ -52,9 +52,16 @@ class Documents:
         future.add_done_callback(lambda _: self.lexical_gate.release())
         return await asyncio.shield(future)
 
+    async def _corpus_snapshot(self, user):
+        documents = await self.db.rows(f"""SELECT d.id,d.hash,d.index_version FROM documents d
+            WHERE d.user_id=? AND d.status IN ('ready','rebuilding') AND {access_sql()} ORDER BY d.id""",
+            (user, *access_args(user)))
+        # Preserve the existing cache key across fresh searches and the final access check.
+        versions = "|".join(f"{r['id']}:{r['hash']}:{r['index_version']}" for r in documents)
+        return len(documents), hashlib.sha256(("rag-v4|" + versions).encode()).hexdigest()
+
     async def check_corpus(self, user, expected):
-        rows = await self.db.rows(f"SELECT d.id,d.hash,d.index_version FROM documents d WHERE d.user_id=? AND d.status IN ('ready','rebuilding') AND {access_sql()} ORDER BY d.id", (user, *access_args(user)))
-        current = hashlib.sha256(("rag-v4|" + "|".join(f"{r['id']}:{r['hash']}:{r['index_version']}" for r in rows)).encode()).hexdigest()
+        _, current = await self._corpus_snapshot(user)
         if current != expected:
             raise ServiceError("检索期间资料发生变化，请重新检索", code="source_changed")
 
@@ -426,9 +433,7 @@ class Documents:
         if not queries:
             return RetrievalResults()
         reasons = set()
-        documents = await self.db.rows(f"SELECT d.id,d.hash,d.index_version FROM documents d WHERE d.user_id=? AND d.status IN ('ready','rebuilding') AND {access_sql()} ORDER BY d.id", (user, *access_args(user)))
-        # Invalidate old cache entries when extraction/ranking contracts change.
-        corpus_hash = hashlib.sha256(("rag-v4|" + "|".join(f"{r['id']}:{r['hash']}:{r['index_version']}" for r in documents)).encode()).hexdigest()
+        document_count, corpus_hash = await self._corpus_snapshot(user)
         original_query = rerank_query.strip() or queries[0]
         ranking_contract = self.reranker.contract_key if self.reranker else "fusion-v1"
         query_hash = hashlib.sha256(json.dumps({"queries": queries, "rerank_query": original_query,
@@ -453,7 +458,7 @@ class Documents:
                 WHERE c.user_id=? AND d.user_id=? AND d.status IN ('ready','rebuilding') AND {access_sql()} LIMIT ?""", (user, user, *access_args(user), self.settings.rag_max_corpus_chunks + 1))
             if len(raw) > self.settings.rag_max_corpus_chunks:
                 raise ServiceError("工作空间资料超过安全检索容量，请归档资料或联系管理员", code="corpus_capacity", retryable=False)
-            all_chunks = [{**row,"ranking_text": self.ranking_text(row)} for row in raw if valid_chunk(row, user)]
+            all_chunks = [{**row,"ranking_text": ranking_text(row)} for row in raw if valid_chunk(row, user)]
             if len(all_chunks) != len(raw):
                 reasons.add("invalid_records")
             if raw and not all_chunks:
@@ -509,7 +514,7 @@ class Documents:
                 if indexed:
                     RAG_RETRIEVAL_SECONDS.labels(stage="corpus_load").observe(corpus_ms / 1000)
                 await self.record_retrieval(run_id, {"cache_hit": True, "queries": len(queries),
-                    "corpus_documents": len(documents), "corpus_chunks": corpus_count, "cache_ms": cache_ms,
+                    "corpus_documents": document_count, "corpus_chunks": corpus_count, "cache_ms": cache_ms,
                     "total_ms": round((time.monotonic() - started) * 1000, 2)})
                 RAG_RETRIEVAL_SECONDS.labels(stage="total").observe(time.monotonic() - started)
                 await self.check_corpus(user, corpus_hash)
@@ -648,7 +653,7 @@ class Documents:
                 (*cache_key, json.dumps([{k: row.get(k) for k in ("id", "score", "vector_score", "bm25_score",
                     "rerank_score", "ranking_stage")} for row in selected]), now()))
         await self.record_retrieval(run_id, {"cache_hit": False, "corpus_cache_hit": corpus_cache_hit,
-            "queries": len(queries), "corpus_documents": len(documents), "corpus_chunks": corpus_count,
+            "queries": len(queries), "corpus_documents": document_count, "corpus_chunks": corpus_count,
             "hydrated_chunks": len(all_chunks), "lexical_backend": "database" if indexed else "small_corpus_bm25",
             "cache_ms": cache_ms, "corpus_ms": corpus_ms, "embedding_ms": round(embed_ms, 2),
             "vector_ms": round(vector_ms, 2), "reranker_ms": round(reranker_ms, 2),
@@ -660,12 +665,6 @@ class Documents:
         context_rows = await self.lexical_index.neighbors(user, selected) if indexed else all_chunks
         selected = self.with_context(selected, context_rows)
         return RetrievalResults(selected, reasons=reasons)
-
-    @staticmethod
-    def ranking_text(row):
-        # Metadata helps rank identical clauses from different documents. It is not
-        # substituted for original evidence and does not require rewriting vectors.
-        return f"标题：{str(row.get('title',''))[:160]}\n定位：{str(row.get('locator',''))[:400]}\n原文：{row['text'][:12000]}"
 
     @staticmethod
     def with_context(selected, all_chunks):

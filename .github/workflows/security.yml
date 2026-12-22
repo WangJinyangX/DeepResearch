@@ -415,7 +415,7 @@ jobs:
         if: matrix.name == 'agent'
         run: >-
           python scripts/check_agent_full_scope.py --image deepresearch-scan-agent:ci
-          --report application-image.json --review-profile agent-sqlite355-20261221
+          --report application-image.json --review-profile agent-json-runtime-20261222
           --output .cache/eval/agent-native/verdict.json
       - name: Preserve complete fresh Tempo findings for exact technical review
         if: matrix.name == 'tempo'

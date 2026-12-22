@@ -9,7 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY_RECIPE_SHA256 = 'a2576e0e32d2823d90247ffc375197d5a5f7db6b5fcc7817ca422be079e44eff'
+LEGACY_RECIPE_SHA256 = '5f2f080c248e2fdb14c0e5da5ec8662376d87d2b25c407c9260643284d2e62bb'
 SOURCE_LOCK = ROOT / 'deployment/vendors/milvus/source.lock.json'
 NATIVE_LOCK = ROOT / 'deployment/vendors/milvus/runtime-20261205/source.lock.json'
 NATIVE_RECIPE = ROOT / 'deployment/docker/Dockerfile.milvus-native-20261205'

@@ -53,7 +53,8 @@ def test_explicit_verified_native_inputs_reach_only_minio_original_builder(tmp_p
     assert '--input-dir' not in cache.builder_command('grafana', tmp_path / 'build', hit=False)
 
 
-def test_hit_runs_current_builder_before_accepting_receipt_and_preserves_old_source_label(tmp_path, monkeypatch):
+@pytest.mark.parametrize('artifact', ['minio', 'grafana'])
+def test_hit_runs_current_builder_before_accepting_receipt_and_preserves_old_source_label(tmp_path, monkeypatch, artifact):
     archive = tmp_path / 'image.tar.gz'
     archive.write_bytes(b'restored-archive')
     output = tmp_path / 'new-build'
@@ -73,8 +74,8 @@ def test_hit_runs_current_builder_before_accepting_receipt_and_preserves_old_sou
 
     monkeypatch.setattr(cache.subprocess, 'run', run)
     monkeypatch.setattr(cache, 'source_inputs', lambda artifact: inputs)
-    cache.execute('minio', output, archive, hit=True)
-    assert calls[1] == cache.builder_command('minio', output, hit=True)
+    cache.execute(artifact, output, archive, hit=True)
+    assert calls[1] == cache.builder_command(artifact, output, hit=True)
     result = json.loads((tmp_path / 'new-build-cache.json').read_bytes())
     assert result['source_revision_label_preserved'] == 'original-source'
     assert result['new_native_compilation_claimed'] is False
@@ -119,6 +120,7 @@ def test_grafana_donor_runs_only_on_cache_miss_and_failure_stops_build(tmp_path,
         raise subprocess.CalledProcessError(1, command)
 
     monkeypatch.setattr(cache.subprocess, 'run', run)
+    monkeypatch.setattr(cache, 'prefetch_grafana_source', lambda staging: staging / 'source.git')
     monkeypatch.setattr(cache, 'stage_grafana_input', lambda root: root.mkdir())
     monkeypatch.setattr(cache, 'use_retained_busybox', lambda root: None)
     with pytest.raises(subprocess.CalledProcessError):
@@ -129,6 +131,72 @@ def test_grafana_donor_runs_only_on_cache_miss_and_failure_stops_build(tmp_path,
     else:
         assert 'scripts/build_grafana_source_20261110.py' in calls[0]
         assert '--prepare' in calls[0]
+
+
+def test_cold_grafana_retries_missing_objects_then_shares_the_checked_repository(tmp_path, monkeypatch):
+    attempts = []
+    builders = []
+    original = sys.argv
+    output = tmp_path / 'output'
+
+    def fetch(script, run_name):
+        assert run_name == '__main__' and sys.argv[0] == script
+        repo = Path(sys.argv[sys.argv.index('--output') + 1])
+        evidence = Path(sys.argv[sys.argv.index('--evidence') + 1])
+        evidence.mkdir()
+        attempts.append(repo)
+        if len(attempts) == 1:
+            repo.mkdir()
+            raise subprocess.TimeoutExpired(['git', '--git-dir', str(repo), 'fetch', 'origin', '--stdin'], 90)
+        assert repo.is_dir()
+
+    def run(command, *, cwd, check):
+        assert check and sys.argv is original
+        assert Path(command[command.index('--source-repository') + 1]) == attempts[0]
+        assert attempts[0].is_dir()
+        builders.append(command)
+        if len(builders) == 2:
+            raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(cache.runpy, 'run_path', fetch)
+    monkeypatch.setattr(cache.subprocess, 'run', run)
+    monkeypatch.setattr(cache, 'stage_grafana_input', lambda root: root.mkdir())
+    monkeypatch.setattr(cache, 'use_retained_busybox', lambda root: None)
+    with pytest.raises(subprocess.CalledProcessError):
+        cache.execute('grafana', output, tmp_path / 'archive', hit=False)
+    assert len(attempts) == 2 and attempts[0] == attempts[1] and not attempts[0].exists()
+    assert len(builders) == 2 and '--prepare' in builders[0]
+    assert builders[1] == cache.builder_command('grafana', output, hit=False) + ['--source-repository', str(attempts[0])]
+
+
+@pytest.mark.parametrize('failure, count', [
+    (subprocess.TimeoutExpired(['git', 'fetch', 'origin', '--stdin'], 90), 2),
+    (subprocess.TimeoutExpired(['git', 'fetch', 'origin', 'tag'], 90), 1),
+    (subprocess.CalledProcessError(1, ['git', 'fetch', 'origin', '--stdin']), 1),
+    (ValueError('Fixed upstream tree identity changed'), 1),
+])
+def test_failed_prefetch_stops_before_grafana_build(tmp_path, monkeypatch, failure, count):
+    attempts = []
+    original = sys.argv
+
+    def fail(script, run_name):
+        attempts.append(script)
+        raise failure
+
+    monkeypatch.setattr(cache.runpy, 'run_path', fail)
+    monkeypatch.setattr(cache, 'stage_grafana_input', lambda root: pytest.fail('Donor must not start'))
+    with pytest.raises(type(failure)) as error:
+        cache.execute('grafana', tmp_path / 'output', tmp_path / 'archive', hit=False)
+    assert error.value is failure and len(attempts) == count
+    assert sys.argv is original
+
+
+def test_frozen_grafana_prefetch_still_rejects_other_upstream(tmp_path):
+    repo = tmp_path / 'upstream.git'
+    subprocess.run(['git', 'init', '--bare', str(repo)], check=True)
+    subprocess.run(['git', '--git-dir', str(repo), 'remote', 'add', 'origin', str(tmp_path)], check=True)
+    with pytest.raises(ValueError, match='fixed official upstream'):
+        cache.prefetch_grafana_source(tmp_path)
 
 
 def test_grafana_historical_inputs_accept_only_current_release_metadata(tmp_path):
