@@ -415,6 +415,20 @@ def test_agent_requires_review_when_a_fixed_release_becomes_available(reviewed_i
         decide(reviewed_inputs)
 
 
+@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("previous", [
+    # Earlier application builds with the same native libraries and Python dependencies.
+    "1d2cd9b3c4b48815dd2f328fa945317984af84a6f57c82f67d9fecc19bb75c16",
+    "a340f3c11cc68ec74436d4610c14b9ee9242ef471bf0a4d2684d569c918b86ae",
+    "64cef034ef9fc6b27adb37e9ffc2ccf4a4f9a01255579e47fa701d4ebc4bb459",
+    "85e2dbb104f96a10e6d439b0183539460623a429ca3db978b4a7495b0091297f",
+])
+def test_rejects_previous_application_with_current_dependencies(reviewed_inputs, previous):
+    reviewed_inputs[2]["python_source_closure"] = {**reviewed_inputs[2]["python_source_closure"], "sha256": previous}
+    with pytest.raises(ValueError, match="application/Python source closure changed"):
+        decide(reviewed_inputs)
+
+
 def test_profile_is_explicit_and_source_evidence_is_pinned(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="Unknown"):
         gate.load_profile("arbitrary-waiver")

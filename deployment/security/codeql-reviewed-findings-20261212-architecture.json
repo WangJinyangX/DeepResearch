@@ -207,7 +207,7 @@
         "deployment/security/grafana-source-20261112-evidence/review-source-python-root.json": "67c0e73730a3ad240c468fdaafb23999505b934c1c9f9fb49512401fc698046b",
         "deployment/security/grafana-source-20261112-evidence/review-source-python-provenance.json": "0a1fbfa289d989305a02eae702cc9859fea2379d9ef93174124a5432135320f7",
         "deployment/vendors/keycloak/zlib/source.lock.json": "9d29ef22e0467c8a8b8fd2df9f4c33ebe6bba110809f91745027105637999558",
-        "backend/research/graph.py": "52eaed44860d6947e5106cdf0a5885f714d64ad3e752d2d87f89a51be092f614",
+        "backend/research/graph.py": "10f9b9b0a97508f5e17ef92a2cafe6f9ddbdc7f29fad10964a35c7fef0afc6b9",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/application-path-review.json": "aaf84140866eb35cd32517397ed67bfcb6caa0f38b4e6d336e24190eebeb1368",
         "backend/api/source_rechecks.py": "09532b8abceb6e7b80102383e1974729dc357ecc0aeb8b81ecaed5dab3faeeab",
         "deployment/vendors/keycloak/zlib/normal_roundtrip.c": "e9e10511efa936bbcfde310c03e2f2f7de09653abb5c9d29c9754745fa8fb09e",
@@ -220,7 +220,7 @@
         "deployment/security/grafana-source-20261112-evidence/historical-source-bridge-20261113.json": "144ae827c66236a369b7b7b7f64875f8698f8ecce0ccb08c1e9fb586b8aba877",
         "deployment/security/grafana-source-20261112-evidence/source-python-scope-20261113.json": "34acad929e59d408d97e5fc9686aa497a53936984655ef548e55001649f936f3",
         "deployment/security/minio-os-20261113-evidence/review-advisory-provenance.json": "7a8bf1d7f18776704b9938e4440acb960b980d46634495fa4305ce1cd331da00",
-        "scripts/check_agent_full_scope.py": "3689535e13042df7719368fb9dff91879759270f8d2e624d66d86f2784590fdd",
+        "scripts/check_agent_full_scope.py": "19b6f2afeb7d17cfe6dc79e4f53029db4a7bd89eb3e0d39268f27f4ac658281c",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/actual-source-import-scope.json": "d79549662b069559d287d9d2e564750e5e72dd2a48252f5dc0b2ff437f11345e",
         "deployment/security/agent-soupsieve-paths-evidence-20261113.json": "2b2dd46f4d9ea2480ce627b83ae04202c67209e9a4f35ea697da0b4fb0d1e228",
         "deployment/security/agent-soupsieve-paths-profile-20261113.json": "b4fb5109ddaaa15acd93ea9cbcd5c4003a6c4d95c3f478371cd928f2d7574e6b",
@@ -430,7 +430,7 @@
         "deployment/security/agent-gap-coverage-20261115-profile.json": "022d9d00981867e926fd6212eb6b59277c0a0147c78b05f4adf7080960b3098c",
         "deployment/security/agent-gap-coverage-20261115-review.json": "aae1fae2fd66dfc2418e5163eab7e0e4501cc0409317ca0ef69c1943a08c01cf",
         "tests/test_agent_gap_coverage_continuation.py": "b8e5180346008467c38e147ed3a64759c1ae85055a67f68d26009703fa609839",
-        "tests/test_research_gap_coverage.py": "568b4a1cc198e23da4129f99a296410c08511f6217e788f80a23e3308dc68fff",
+        "tests/test_research_gap_coverage.py": "baa65b6268865df4cbd3efc892c0975c3a5407f12f299f418340b94bb12a0bdb",
         "tests/conftest.py": "d08a85eb0a20bb03b3f7bd13d029bc92ae9bc6dfde20ae8d54b1cb4346bd9ef0",
         "scripts/check_ci_evaluation_budget.py": "2196747cbc4fd914d5db977049cd5ed7031c29f42e26f45667489da3c9478211",
         "scripts/build_ci_budget_prompt_basis_20261115.py": "7ae0f9bc50b3e0b9f6b4523b3c2001360b3d35129c2c12d56cdb4816b05e3fa4",
@@ -1497,6 +1497,41 @@
       }
     },
     "scope": "Bound the complete Cargo and uv manifests and the reviewed Pillow build recipe. The Agent adds a stricter locale condition and a new ImageMath payload check through its exact inventory. Reviewed the selector, full finding identities and unchanged isolation of the archived SQLite documentation. No new web assets or routes."
+  },
+  "report_gaps_20261222": {
+    "changes": {
+      "scripts/check_agent_full_scope.py": {
+        "before": "3689535e13042df7719368fb9dff91879759270f8d2e624d66d86f2784590fdd",
+        "after": "06bda920826ab20486c8984674dec201360c5a7d10b2ee1931e52f1beb5036b5"
+      },
+      "backend/research/graph.py": {
+        "before": "52eaed44860d6947e5106cdf0a5885f714d64ad3e752d2d87f89a51be092f614",
+        "after": "10f9b9b0a97508f5e17ef92a2cafe6f9ddbdc7f29fad10964a35c7fef0afc6b9"
+      },
+      "tests/test_research_gap_coverage.py": {
+        "before": "568b4a1cc198e23da4129f99a296410c08511f6217e788f80a23e3308dc68fff",
+        "after": "baa65b6268865df4cbd3efc892c0975c3a5407f12f299f418340b94bb12a0bdb"
+      }
+    },
+    "scope": "Updated the verified application closure for report-gaps. Retained the exact native, dependency and runtime checks. No change to reviewed finding identities."
+  },
+  "worker_vector_20261222": {
+    "changes": {
+      "scripts/check_agent_full_scope.py": {
+        "before": "06bda920826ab20486c8984674dec201360c5a7d10b2ee1931e52f1beb5036b5",
+        "after": "a92b8e4c6eabfdbaa3b316744e49bbe75d0cc0975ab95eb946a583b9c6e9af1a"
+      }
+    },
+    "scope": "Reverified the Agent application closure. Package, native, locale and upstream-fix requirements are unchanged."
+  },
+  "attachment_parser_20261222": {
+    "changes": {
+      "scripts/check_agent_full_scope.py": {
+        "before": "a92b8e4c6eabfdbaa3b316744e49bbe75d0cc0975ab95eb946a583b9c6e9af1a",
+        "after": "19b6f2afeb7d17cfe6dc79e4f53029db4a7bd89eb3e0d39268f27f4ac658281c"
+      }
+    },
+    "scope": "Reverified the Agent application closure. Package, native, locale and upstream-fix requirements are unchanged."
   },
   "deployment_layout_20261222": {
     "changes": {

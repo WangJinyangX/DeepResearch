@@ -1,6 +1,6 @@
 import pytest
 
-from backend.services.documents import split_document
+from backend.services.document_parsing import split_document
 from backend.research.graph import merge_evidence, sanitize_claims, supported_indices
 from backend.domain.models import ClaimCheck, ReportDraft, Verification
 from backend.infrastructure.providers import ServiceError
