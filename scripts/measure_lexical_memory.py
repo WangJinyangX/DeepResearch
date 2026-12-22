@@ -40,13 +40,18 @@ def peak_rss():
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == 'darwin' else 1024)
 
 
+def fixture_settings(directory):
+    return Settings(_env_file=None, demo_mode=True, auth_mode='development', queue_backend='local',
+                    database_url='', object_store_backend='filesystem', document_scan_mode='disabled',
+                    data_dir=directory, reranker_enabled=False)
+
+
 async def main(args):
     directory = Path(args.data_dir).resolve()
     existing = (directory/'research.sqlite3').exists()
     if existing and not args.reuse_fixture:
         raise ValueError('Use a new fixture directory; existing data is never overwritten')
-    runtime = await Runtime(Settings(_env_file=None, demo_mode=True, auth_mode='development', queue_backend='local',
-        document_scan_mode='disabled', data_dir=directory, reranker_enabled=False)).start()
+    runtime = await Runtime(fixture_settings(directory)).start()
     try:
         body = ('普通资料背景说明，研究制度需要完整证据和安全处理。'*500)[:10000]
         stamp = now()
