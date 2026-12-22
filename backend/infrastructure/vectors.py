@@ -5,6 +5,7 @@ import threading
 
 from ..core.config import Settings
 from ..core.db import Database
+from ..core.embedding_contract import check_embedding_barrier, embedding_fingerprint
 from .providers import ServiceError
 
 
@@ -17,9 +18,7 @@ class VectorIndex:
         self._active_prefix = settings.vector_collection_prefix
 
     async def fingerprint(self):
-        config = json.dumps([self.settings.embedding_model, self.settings.embedding_base_url,
-                             self.settings.embedding_dimension, self.settings.demo_mode])
-        value = hashlib.sha256(config.encode()).hexdigest()
+        value = embedding_fingerprint(self.settings)
         await self.db.execute("INSERT OR IGNORE INTO metadata(key,value) VALUES('embedding_fingerprint',?)", (value,))
         existing = await self.db.one("SELECT value FROM metadata WHERE key='embedding_fingerprint'")
         if existing["value"] != value:
@@ -69,7 +68,6 @@ class VectorIndex:
     async def upsert(self, kind: str, records: list[dict]):
         if not records:
             return
-        from ..services.embedding_migration import check_embedding_barrier
         await check_embedding_barrier(self.db)
         await self.fingerprint()
         if self.settings.demo_mode:
@@ -117,7 +115,6 @@ class VectorIndex:
     async def delete(self, kind: str, user: str, field: str, value: str):
         if self.settings.demo_mode:
             return
-        from ..services.embedding_migration import check_embedding_barrier
         await check_embedding_barrier(self.db)
         await self.fingerprint()
         assert field in {"id", "document_id"}
@@ -133,7 +130,6 @@ class VectorIndex:
     async def delete_document_version(self, user, document_id, version):
         if self.settings.demo_mode:
             return
-        from ..services.embedding_migration import check_embedding_barrier
         await check_embedding_barrier(self.db)
         await self.fingerprint()
         def operation():

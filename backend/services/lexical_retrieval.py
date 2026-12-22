@@ -13,6 +13,7 @@ CONTRACT = 'sql-bm25plus-delta0-deduplicated-v2'
 
 
 def ranking_text(row):
+    """Rank by metadata and content in both BM25 paths without changing cited text."""
     return f"标题：{str(row.get('title',''))[:160]}\n定位：{str(row.get('locator',''))[:400]}\n原文：{row['text'][:12000]}"
 
 

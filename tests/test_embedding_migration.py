@@ -8,10 +8,11 @@ from pydantic import SecretStr
 
 from backend.core.config import Settings
 from backend.core.db import Database, now
+from backend.core.embedding_contract import check_embedding_barrier, embedding_fingerprint
 from backend.core.reliability import ServiceError
 from backend.infrastructure.providers import Providers
 from backend.infrastructure.vectors import VectorIndex
-from backend.services.embedding_migration import EmbeddingMigration, check_embedding_barrier, embedding_fingerprint
+from backend.services.embedding_migration import EmbeddingMigration
 
 
 class MilvusFixture:
@@ -266,3 +267,27 @@ async def test_migration_requires_existing_internal_model_processing_consent(mig
     with pytest.raises(ServiceError) as denied:
         await tool.run(ident, subject='operator', max_requests=2, max_reserved_tokens=100000, allow_paid=True)
     assert denied.value.code == 'egress_denied' and not calls
+
+
+async def test_preexisting_index_identity_survives_contract_move(migration):
+    _, db, source, _, _, _ = migration
+    settings = source.model_copy(update={"embedding_model": "fixture-中", "embedding_base_url": "https://embed.test/v1",
+                                         "embedding_dimension": 3, "demo_mode": False})
+    # Frozen pre-migration digest. An accidental compact JSON serializer or UTF-8 literal changes it.
+    expected = "7606bc25963904164993c1ad3d01714e930cf50f6e34461648c64e80e8bd80f2"
+    await db.execute("UPDATE metadata SET value=? WHERE key='embedding_fingerprint'", (expected,))
+    await VectorIndex(settings, db).fingerprint()
+    assert embedding_fingerprint(settings) == expected
+    assert (await db.one("SELECT value FROM metadata WHERE key='embedding_fingerprint'"))["value"] == expected
+
+
+async def test_migration_barrier_blocks_normal_adapter_calls_before_outbound_work(migration):
+    tool, _, _, _, calls, vectors = migration
+    await tool.prepare(maintenance_acknowledged=True)
+    with pytest.raises(ServiceError) as model:
+        await tool.providers.embed(["ordinary query"])
+    assert model.value.code == "embedding_migration_active"
+    with pytest.raises(ServiceError) as index:
+        await vectors.upsert("documents", [{"id": "chunk", "vector": [1.0, 0.0, 0.0]}])
+    assert index.value.code == "embedding_migration_active"
+    assert not calls and not vectors._client.collections

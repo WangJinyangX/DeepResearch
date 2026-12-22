@@ -112,23 +112,31 @@ async def test_heartbeat_does_not_cancel_terminal_attempt_cleanup(runtime, monke
         await asyncio.gather(owner, return_exceptions=True)
 
 
-async def test_heartbeat_allows_completion_between_ownership_check_and_update(runtime, monkeypatch):
+@pytest.mark.parametrize(("status", "attempt", "revoked"), [
+    ("completed", 1, False), ("completed", 1, True), ("cancelled", 1, True), ("running", 2, True),
+])
+async def test_heartbeat_rechecks_ownership_after_concurrent_update(runtime, monkeypatch, status, attempt, revoked):
     import backend.services.runtime as module
     monkeypatch.setattr(module, 'RUN_HEARTBEAT_SECONDS', 0)
     run = await held_run(runtime, monkeypatch)
     await runtime.db.execute("UPDATE runs SET status='running',attempt_count=1 WHERE id=?", (run['id'],))
     check = module.Execution.check
 
-    async def completed_after_check(execution):
+    async def update_after_check(execution):
         row = await check(execution)
-        await runtime.db.execute("UPDATE runs SET status='completed' WHERE id=?", (run['id'],))
+        await runtime.db.execute("UPDATE runs SET status=?,attempt_count=? WHERE id=?", (status, attempt, run["id"]))
+        if revoked:
+            raise module.ServiceError("permission revoked", code="permission_revoked")
         return row
 
-    monkeypatch.setattr(module.Execution, 'check', completed_after_check)
+    monkeypatch.setattr(module.Execution, 'check', update_after_check)
     owner = asyncio.create_task(asyncio.Event().wait())
     try:
         await asyncio.wait_for(runtime.heartbeat(run['id'], 1, owner), 2)
-        assert not owner.cancelling()
+        assert bool(owner.cancelling()) == (status != "completed")
+        state = await runtime.db.one("SELECT status,attempt_count FROM runs WHERE id=?", (run["id"],))
+        assert state == {"status": status, "attempt_count": attempt}
+        assert not await runtime.db.one("SELECT run_id FROM dead_letter_runs WHERE run_id=?", (run["id"],))
     finally:
         owner.cancel()
         await asyncio.gather(owner, return_exceptions=True)
@@ -446,3 +454,17 @@ async def test_cleanup_reads_only_committed_intents_and_protects_live_run(runtim
     result=await runtime.cleanup_runs()
     assert result.live_run_deferred==1 and result.cleaned==result.failed==0
     delete.assert_not_awaited()
+
+
+async def test_dead_letter_and_failure_event_commit_together(runtime, monkeypatch):
+    import sqlite3
+
+    run = await held_run(runtime, monkeypatch)
+    run_id = run["id"]
+    owner = await runtime.claim_run(run_id, expected_attempt=0)
+    await runtime.db.execute("""CREATE TRIGGER reject_dead_letter BEFORE INSERT ON dead_letter_runs
+        BEGIN SELECT RAISE(ABORT, 'fixture dead letter unavailable'); END""")
+    with pytest.raises(sqlite3.IntegrityError, match="fixture dead letter unavailable"):
+        await runtime.fail(run_id, "provider error", attempt=owner["attempt_count"])
+    assert await runtime.db.one("SELECT * FROM runs WHERE id=?", (run_id,)) == owner
+    assert not await runtime.db.one("SELECT id FROM events WHERE run_id=? AND type='error'", (run_id,))

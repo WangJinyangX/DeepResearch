@@ -172,7 +172,7 @@
         "deployment/security/codeql-backend-busybox-addendum-20261113.json": "ca5e0acfd4223d764f934be226a5e5de8e6ebb36efaae3cdafd1a087e3ffa396",
         ".github/workflows/ci.yml": "efe0111a79d0bbf22a518469a2cd04ca716dd28fdd9da96e31688c0c99f19f94",
         ".github/workflows/rag-quality.yml": "496970161c53fdbac3bf2f0c44f8992862a3f6a29a4e51e79802d96d78d6b090",
-        ".github/workflows/security.yml": "3df938dbd0de023d10dfd6ec1dd794f27e9c7ae709fcbdddf70243f1816e01e4",
+        ".github/workflows/security.yml": "7a7582cd2b1eb513ecf45b584943b4d79857fc84e15c3d15650e8790b2eeda32",
         "deployment/compose/compose.cloud.backend-build.yaml": "712ddd2d0a6c7d7e719e5f1ebfba99cec1d0d6250eaadde6aef9bf250ada5a9e",
         "deployment/compose/compose.cloud.yaml": "0f663a370db403e9262320dc0e63482036657d91b34e77cc6a2f51f64b6b3543",
         "deployment/compose/compose.verify.yaml": "7294a5f8a4c2cc97976ce3cfad79905a469dcce64483119b70e1025c4b6206aa",
@@ -208,7 +208,7 @@
         "deployment/security/grafana-source-20261112-evidence/review-source-python-root.json": "67c0e73730a3ad240c468fdaafb23999505b934c1c9f9fb49512401fc698046b",
         "deployment/security/grafana-source-20261112-evidence/review-source-python-provenance.json": "0a1fbfa289d989305a02eae702cc9859fea2379d9ef93174124a5432135320f7",
         "deployment/vendors/keycloak/zlib/source.lock.json": "9d29ef22e0467c8a8b8fd2df9f4c33ebe6bba110809f91745027105637999558",
-        "backend/research/graph.py": "d04ba176fc5c194fa2efcd0982b6e31b14981dcdf9cbe74807d58f78f2ed0ba4",
+        "backend/research/graph.py": "52eaed44860d6947e5106cdf0a5885f714d64ad3e752d2d87f89a51be092f614",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/application-path-review.json": "aaf84140866eb35cd32517397ed67bfcb6caa0f38b4e6d336e24190eebeb1368",
         "backend/api/source_rechecks.py": "09532b8abceb6e7b80102383e1974729dc357ecc0aeb8b81ecaed5dab3faeeab",
         "deployment/vendors/keycloak/zlib/normal_roundtrip.c": "e9e10511efa936bbcfde310c03e2f2f7de09653abb5c9d29c9754745fa8fb09e",
@@ -221,7 +221,7 @@
         "deployment/security/grafana-source-20261112-evidence/historical-source-bridge-20261113.json": "144ae827c66236a369b7b7b7f64875f8698f8ecce0ccb08c1e9fb586b8aba877",
         "deployment/security/grafana-source-20261112-evidence/source-python-scope-20261113.json": "34acad929e59d408d97e5fc9686aa497a53936984655ef548e55001649f936f3",
         "deployment/security/minio-os-20261113-evidence/review-advisory-provenance.json": "7a8bf1d7f18776704b9938e4440acb960b980d46634495fa4305ce1cd331da00",
-        "scripts/check_agent_full_scope.py": "2433386128e5f3f8768f3a2932a75da80b0286a0f231ba3843586a8a3bf8b6f3",
+        "scripts/check_agent_full_scope.py": "6119761f8fc05ade63090e2fa6d3c629779087394fdfe16b8b3c8551f51c3ac8",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/actual-source-import-scope.json": "d79549662b069559d287d9d2e564750e5e72dd2a48252f5dc0b2ff437f11345e",
         "deployment/security/agent-soupsieve-paths-evidence-20261113.json": "2b2dd46f4d9ea2480ce627b83ae04202c67209e9a4f35ea697da0b4fb0d1e228",
         "deployment/security/agent-soupsieve-paths-profile-20261113.json": "b4fb5109ddaaa15acd93ea9cbcd5c4003a6c4d95c3f478371cd928f2d7574e6b",
@@ -432,7 +432,7 @@
         "deployment/security/agent-gap-coverage-20261115-review.json": "aae1fae2fd66dfc2418e5163eab7e0e4501cc0409317ca0ef69c1943a08c01cf",
         "tests/test_agent_gap_coverage_continuation.py": "b8e5180346008467c38e147ed3a64759c1ae85055a67f68d26009703fa609839",
         "tests/test_research_gap_coverage.py": "568b4a1cc198e23da4129f99a296410c08511f6217e788f80a23e3308dc68fff",
-        "tests/conftest.py": "ab3ca1f43a2b09278334cb8a37138dfe71b19390e26d144107c9d455700eb19c",
+        "tests/conftest.py": "d08a85eb0a20bb03b3f7bd13d029bc92ae9bc6dfde20ae8d54b1cb4346bd9ef0",
         "scripts/check_ci_evaluation_budget.py": "2196747cbc4fd914d5db977049cd5ed7031c29f42e26f45667489da3c9478211",
         "scripts/build_ci_budget_prompt_basis_20261115.py": "7ae0f9bc50b3e0b9f6b4523b3c2001360b3d35129c2c12d56cdb4816b05e3fa4",
         "eval/ci-budget-source-basis-20261115-prompts.json": "438dfd060b64266cb9106f5476261c1ec4f9bda81f21c1f298c841d6a20e3a00",
@@ -469,7 +469,7 @@
         "backend/research/evidence_policy.py": "f5e53c73c17744986fe89fe28df8a6162f0885e3b80482af9f105cdbed0e3e62",
         "backend/core/provider_keys.py": "68fae2ecf1e4e65fbd4ba345dd2f9965b9dfa8b2a5097497e3a756d8e19989ac",
         "deployment/security/codeql-reviewed-findings-20261205-collector-crypto.json": "14d44b22f1be10e6d52369aea6779f868c391954f244baa01d360b9ee5a9656c",
-        ".github/actions/milvus-native/action.yml": "45dccd2e76a667fa40753219e4db0908963fddb9e4cd18a0b0ff8795cb493081"
+        ".github/actions/milvus-native/action.yml": "7b8f291ba0950ccf5b9f53cc2459dd3676f1e493f593d63281a12986863686fb"
       }
     }
   ],
@@ -1156,6 +1156,23 @@
     },
     "scope": "Only the native consumer digest changes. It records and checks the pinned Grype import client independently of the published database schema. No change to finding classification, the SQLite evidence file, browser build boundaries or Java behavior."
   },
+  "research_contracts_20261221": {
+    "changes": {
+      "scripts/check_agent_full_scope.py": {
+        "before": "2433386128e5f3f8768f3a2932a75da80b0286a0f231ba3843586a8a3bf8b6f3",
+        "after": "6119761f8fc05ade63090e2fa6d3c629779087394fdfe16b8b3c8551f51c3ac8"
+      },
+      ".github/workflows/security.yml": {
+        "before": "3df938dbd0de023d10dfd6ec1dd794f27e9c7ae709fcbdddf70243f1816e01e4",
+        "after": "7a7582cd2b1eb513ecf45b584943b4d79857fc84e15c3d15650e8790b2eeda32"
+      },
+      "backend/research/graph.py": {
+        "before": "d04ba176fc5c194fa2efcd0982b6e31b14981dcdf9cbe74807d58f78f2ed0ba4",
+        "after": "52eaed44860d6947e5106cdf0a5885f714d64ad3e752d2d87f89a51be092f614"
+      }
+    },
+    "scope": "Reviewed the report helper extraction and the explicitly pinned research application profile. The graph still escapes report text through the same helpers. Offline HTML evidence remains out of the web build and runtime. Neither the result identities nor the existing adjudication logic changed."
+  },
   "milvus_legacy_pin_20261217": {
     "source_run": 49203778507,
     "previous_fingerprint": "937fe8e646db9da7f7b52c0d6c14f0076c4f2b5f65cda2c995e5ccce5ad7cdc5",
@@ -1275,6 +1292,15 @@
     },
     "scope": "Updated Agent SQLite build, evidence selector and line endings. No change to web routes, build inputs or the offline SQLite HTML. The bound document still has no element with id mtimelink. Finding identities and decisions are unchanged."
   },
+  "offline_settings_20261221": {
+    "changes": {
+      "tests/conftest.py": {
+        "before": "ab3ca1f43a2b09278334cb8a37138dfe71b19390e26d144107c9d455700eb19c",
+        "after": "d08a85eb0a20bb03b3f7bd13d029bc92ae9bc6dfde20ae8d54b1cb4346bd9ef0"
+      }
+    },
+    "scope": "The offline pytest fixture now selects local database and file storage explicitly. It neither serves nor imports the bound SQLite release note. Reparsed the original HTML and verified there is no element with id mtimelink. The Web image still ships only the Vite output and Nginx configuration, outside the evidence directory. No finding identity or review decision changed."
+  },
   "grafana_transport_20261221": {
     "changes": {
       "scripts/ci_reviewed_image_cache.py": {
@@ -1283,5 +1309,14 @@
       }
     },
     "scope": "On a Grafana cache miss, prepare the retained input with current GitHub transport clients. Reuse the byte-identical BusyBox payload from the pinned Backend v0.1.4 image. The existing builder checks the full payload and runtime configuration. No change to the offline SQLite reference, web inputs, finding identities or decisions."
+  },
+  "milvus_cache_handoff_20261221": {
+    "changes": {
+      ".github/actions/milvus-native/action.yml": {
+        "before": "45dccd2e76a667fa40753219e4db0908963fddb9e4cd18a0b0ff8795cb493081",
+        "after": "7b8f291ba0950ccf5b9f53cc2459dd3676f1e493f593d63281a12986863686fb"
+      }
+    },
+    "scope": "Use the cache key already matched and digest-checked for Milvus native libraries. Save only on a miss. No new cache inputs, web code, routes or changes to the offline SQLite document."
   }
 }

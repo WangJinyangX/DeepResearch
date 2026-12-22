@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { requireCompleteAnswer } from './liveValidation'
 
 const username = process.env.E2E_USERNAME
 const password = process.env.E2E_PASSWORD
@@ -22,6 +23,15 @@ for (const item of liveCases) {
   test(`live research workflow: ${item.id}`, async ({ page }) => {
     test.skip(process.env.E2E_LIVE !== '1', 'Explicit paid-model acceptance only')
     test.setTimeout(720_000)
+    // Keep the case filenames expected by evaluate_research.py --external-results.
+    const round = process.env.E2E_LIVE_ROUND
+    if (round !== undefined && !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(round)) {
+      throw new Error('Use a single alphanumeric, dash or underscore name for E2E_LIVE_ROUND')
+    }
+    const output = resolve('../.cache/eval/live-browser', round ?? '')
+    const resultFile = resolve(output, `${item.id}.json`)
+    if (existsSync(resultFile)) throw new Error(`${item.id} already has a result. Select a new E2E_LIVE_ROUND.`)
+    mkdirSync(output, { recursive: true })
     await page.goto('/')
     await page.getByRole('button', { name: '登录并开始研究' }).click()
     await page.locator('#username').fill(username!)
@@ -58,16 +68,15 @@ for (const item of liveCases) {
         const response = await page.request.get(`/api/research/runs/${run.id}`, { headers: await currentHeaders() })
         expect(response.status()).toBe(200)
         result = await response.json()
-        if (result.status === 'completed') break
-        if (['failed', 'cancelled', 'insufficient', 'interrupted'].includes(result.status)) {
-          const output = resolve('../.cache/eval/live-browser')
-          mkdirSync(output, { recursive: true })
-          writeFileSync(resolve(output, `${item.id}-failed.json`), JSON.stringify(result))
-          throw new Error(`Research terminated as ${result.status}; reasons=${JSON.stringify(result.validation?.reasons || [])}`)
-        }
+        if (['completed', 'failed', 'cancelled', 'insufficient', 'interrupted'].includes(result.status)) break
         await page.waitForTimeout(2000)
       }
-      expect(result.status).toBe('completed')
+      try {
+        requireCompleteAnswer(result)
+      } catch (error) {
+        writeFileSync(resolve(output, `${item.id}-${Date.now()}-failed.json`), JSON.stringify(result), { flag: 'wx' })
+        throw error
+      }
       const stream = await page.request.get(`/api/research/runs/${run.id}/events`, { headers: await currentHeaders() })
       const events = (await stream.text()).split('\n').filter(line => /^data:\s*\{/.test(line))
         .map(line => JSON.parse(line.slice(5).trim())).filter(event => event.type)
@@ -77,11 +86,8 @@ for (const item of liveCases) {
       expect((await page.request.get(`/api/research/runs/${run.id}/report`, { headers: await currentHeaders() })).ok()).toBeTruthy()
       await page.reload()
       await expect(page.locator('.report-card').first()).toBeVisible({ timeout: 15000 })
-      const output = resolve('../.cache/eval/live-browser')
-      mkdirSync(output, { recursive: true })
-      writeFileSync(resolve(output, `${item.id}.json`), JSON.stringify({ ...result,
-        nodes: events.filter(e => e.type === 'node_end').map(e => e.data.node) }))
-      expect(result.sources.some((s: any) => s.kind === 'web' && s.access === 'fulltext')).toBeTruthy()
+      writeFileSync(resultFile, JSON.stringify({ ...result,
+        nodes: events.filter(e => e.type === 'node_end').map(e => e.data.node) }), { flag: 'wx' })
     } finally {
       if (threadId) {
         expect((await page.request.delete(`/api/threads/${threadId}`, { headers: await currentHeaders() })).ok()).toBeTruthy()

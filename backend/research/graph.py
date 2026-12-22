@@ -17,7 +17,7 @@ from ..domain.models import (Analysis, ChatAnswer, Evidence, Judgment, Plan, Ref
 from ..core.metrics import NODE_SECONDS, RETRIEVAL_OUTCOMES
 from ..core.observability import error_category, get_task_logger, run_label, tracer
 from ..infrastructure.providers import ServiceError, StructuredResponseError
-from .reporting import assemble_report, quoted_facts
+from .reporting import assemble_report, compact_limitations, md_text, quoted_facts
 from .routing import decide
 from .coverage import claim_links, coverage_items, text_id
 from .agents import AgentRuntime
@@ -197,32 +197,6 @@ def apply_report_repair(draft: ReportDraft, approved: set[int], repair: ReportRe
                     excluded.add(index)
             index += 1
     return result, excluded
-
-
-def md_text(text: str) -> str:
-    return re.sub(r"([\\`*_{}\[\]<>()#!|])", r"\\\1", text.replace("\n", " "))
-
-
-def compact_limitations(gaps: list[str], conflicts: list[str], warnings: list[str], *,
-                        removed_claims: bool, uses_summary: bool) -> list[str]:
-    """Turn noisy node output into a short, actionable report caveat list."""
-    items = []
-    clean_gaps = unique([item.strip() for item in gaps if item and item.strip()])
-    clean_conflicts = unique([item.strip() for item in conflicts if item and item.strip()])
-    clean_warnings = unique([item.strip() for item in warnings if item and item.strip()])
-    if clean_gaps:
-        items.append(f"仍有 {len(clean_gaps)} 项研究缺口；待确认事项：" + "；".join(clean_gaps))
-    if clean_conflicts:
-        items.append(f"存在 {len(clean_conflicts)} 项信息口径冲突；仅保留通过引用核查的差异，不据此选择单一真值。")
-    if clean_warnings:
-        preview = "；".join(clean_warnings[:1])
-        suffix = "等" if len(clean_warnings) > 1 else ""
-        items.append(f"检索或访问受到限制：{preview}{suffix}")
-    if removed_claims:
-        items.append("部分草稿结论未通过证据校验，已从正文删除。")
-    if uses_summary:
-        items.append("部分引用仅取得搜索摘要，未核查完整正文。")
-    return items[:4] or ["未发现影响当前结论的额外研究局限；重要结论仍建议核查原文。"]
 
 
 HELP_REPORT = """# DeepResearch 可以做什么
