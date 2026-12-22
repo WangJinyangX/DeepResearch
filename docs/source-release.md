@@ -52,7 +52,7 @@ python scripts/local.py init
 
 ## 运行依赖如何获取
 
-`v1.0.1` 的源码启动器使用 `scripts/build_minio_alpine_20261121.py` 准备 `deepresearch-minio-alpine:20261121`，用 `scripts/build_milvus_legacy.py` 从固定 Ubuntu 快照取得三个原版 Jammy SASL 构建包并构建 `deepresearch-milvus-legacy:20261122`，并从固定的 Milvus 与 GCC 源码构建 `deepresearch-milvus-native:20261205`。Compose 使用两份本地输入组装 Milvus。编译器签名、补丁和依赖归档摘要见[原生构建锁定清单](../deployment/vendors/milvus/runtime-20261205/source.lock.json)。启用观测并构建时，启动器还会依次执行 `scripts/build_go_otel_security_20261114.py --artifact grafana` 和 `scripts/build_grafana_20261211.py`，按固定的 Grafana 13.2.8 源码和同版前端构建。使用公开应用镜像时，按 [v1.0.1 核心栈快速上手](../README.md#v101-快速上手)准备运行依赖。
+`v1.0.1` 的源码启动器使用 `scripts/build_minio_alpine_20261121.py` 准备 `deepresearch-minio-alpine:20261121`，用 `scripts/build_milvus_legacy.py` 从固定 Ubuntu 快照取得三个原版 Jammy SASL 构建包并构建 `deepresearch-milvus-legacy:20261122`，并从固定的 Milvus 与 GCC 源码构建 `deepresearch-milvus-native:20261205`。Compose 使用两份本地输入组装 Milvus。编译器签名、补丁和依赖归档摘要见[原生构建锁定清单](../deployment/vendors/milvus/runtime-20261205/source.lock.json)。启用观测并构建时，启动器先通过 `scripts/ci_reviewed_image_cache.py run --artifact grafana` 在独立目录准备和核验历史构建输入，再运行 `scripts/build_grafana_20261211.py` 构建 Grafana 13.2.8。请保留完整 Git 历史，冷构建需要读取历史提交及按摘要固定的上游镜像。`--no-build` 跳过这条构建链，仍会核验现有运行镜像。使用公开应用镜像时，按 [v1.0.1 核心栈快速上手](../README.md#v101-快速上手)准备运行依赖。
 
 ### v0.1.4 及更早版本的依赖记录
 
@@ -98,7 +98,7 @@ Temurin JRE、签名／SBOM 和 Prometheus／Alertmanager UI 从固定官方 Rel
 1. 检查本次差异、许可证和待发布源码内容，不携带 `.env`、业务数据、恢复包或本地证据。源码与第三方镜像分别按实际分发内容核查。
 2. 提交并推送；等待该提交的 CI、Security 和适用的观测规则检查完成。CI 的源码归档检查不等同于镜像许可检查。
 3. 从最终提交的干净副本执行 `init`、`check`、构建启动和核心回归，记录复用的 Docker 缓存、外部镜像和未运行项目。停止隔离测试栈；不要操作既有业务卷。
-4. 对最终提交运行 `python scripts/verify_source_release.py --ref HEAD --output .cache/source-release`。它核对 Git 归档内的必要文件、私密路径和符号链接，并输出源码逐文件摘要。另行检查内容中的真实凭据，路径检查不能代替秘密扫描。
+4. 对最终提交运行 `python scripts/verify_source_release.py --ref HEAD --output .cache/source-release`。它核对 Git 归档内的必要文件、私密路径和符号链接，并输出源码逐文件摘要。仓库根目录的 `AGENTS.md` 与 `.env.example` 随源码交付，其他目录下的同名文件和私有环境配置会被拒绝。另行检查内容中的真实凭据，路径检查不能代替秘密扫描。
 5. 为应用发布准备目标版本时，在最终提交执行 `python scripts/check_release_startup.py <版本标签>`，例如 `python scripts/check_release_startup.py v1.0.1`。检查通过后打 Tag 并准备 Release 草稿。该命令核对 README 的检出标签和显式镜像版本，并核对文档列出的 Compose 文件在默认和显式设置下都解析出该版本的应用镜像。不为同一版本的重测或文档更新新建标签，也不覆盖历史标签。源码归档使用 GitHub 自动生成入口；镜像、许可和对应源码按实际制品另行交付，`.cache/source-release` 只作本地核对材料。
 
 现有常规 CI 只构建和验证，不因应用标签或 Release 自动推送镜像或部署生产。应用容器由[显式 Packages 工作流](../.github/workflows/publish-application-packages.yml)校验已验收制品后推送；Grafana 也保留独立手动工作流。Maven 用于源码编译与测试，不发布 Maven 应用包。纯文档或测试变更不要求重建镜像；构建输入改变时重新验证受影响制品，不能把旧镜像的来源标签改成新提交。

@@ -134,14 +134,14 @@ Manifest digest 用于 `docker pull ghcr.io/wangjinyangx/deepresearch-<service>@
 
 ### 完整观测栈
 
-以下命令用于全新安装预构建应用镜像。完成快速上手前两步并设置同一版本变量后，用下列命令替换第 3 步的其余命令。直接使用 Compose 时，省略 `compose.core.yaml` 即可启用观测服务。`--observability` 是 `scripts/local.py` 的选项。
+以下命令用于全新安装预构建应用镜像。Grafana 构建需要从完整 Git 历史读取已核验的旧版本输入，请使用快速上手中的完整克隆，并为每次构建使用新的输出目录。完成快速上手前两步并设置同一版本变量后，用下列命令替换第 3 步的其余命令。直接使用 Compose 时，省略 `compose.core.yaml` 即可启用观测服务。`--observability` 是 `scripts/local.py` 的选项。
 
 ```powershell
 $composeFiles = @('-f', 'compose.yaml', '-f', 'deployment/compose/compose.packages.yaml')
 python scripts/local.py check --observability --compose-file deployment/compose/compose.packages.yaml
 uv run --frozen --no-dev python scripts/build_minio_alpine_20261121.py
 python scripts/build_milvus_legacy.py
-uv run --frozen --no-dev python scripts/build_go_otel_security_20261114.py --artifact grafana
+uv run --frozen --no-dev python scripts/ci_reviewed_image_cache.py run --artifact grafana --output-dir ".cache/local-grafana/$([guid]::NewGuid().ToString('N'))"
 uv run --frozen --no-dev python scripts/build_grafana_20261211.py
 docker compose --parallel 1 @composeFiles build postgres keycloak-postgres etcd milvus keycloak redis storage-init clamav alert-token-init otel-collector tempo loki alertmanager prometheus
 docker compose @composeFiles pull agent backend web

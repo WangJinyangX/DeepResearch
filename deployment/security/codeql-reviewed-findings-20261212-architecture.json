@@ -195,7 +195,7 @@
         "scripts/build_minio_os_20261113.py": "28700eed440f39872674c80dfb55b7bbe298375be628ecd9c2eb2401a6178b54",
         "scripts/check_production_config.py": "22068428043a16b1d92daefd611aa853b680eeecaf6e651ba2afc0668cddda8e",
         "scripts/collect_minio_os_native_20261113.py": "1adfa20b2ca496dc19117808cfbb136051ec99e5aa74cb03e69da4bb0bad8076",
-        "scripts/local.py": "3b9d99b0b02841731489419c4e97e8b10799fd329030ffecdbd8532e6e529b50",
+        "scripts/local.py": "d2f1ce96d7c18cb2150ed87d8a0d6af2117813bfed1dfa49104cc7c0b91bda57",
         "scripts/minio_rpm_facts_20261113.py": "23e7fd3ef3666e212bc1f3eb49704e9d6ee6b260e90b3b82e55d45162e293d3e",
         "scripts/prefetch_go_security_modules_20261112.py": "2b6864129c0f8e1d2b555cd135eef9f1aba90a0146af06f22bd7d21b15bad391",
         "scripts/prefetch_minio_os_inputs_20261113.py": "2cb68b0a148f496c37aa42cd066d9e62702ebfff1d5d3a4daad33c6e6d6fac34",
@@ -1117,6 +1117,19 @@
       }
     },
     "scope": "Only owner segments changed in a static GitHub example link, a test asset URL, the MinIO OCI label and the retained backend image reference. The original backend digest resolves under the new GHCR owner. The frontend build still copies only its own context and serves the built dist directory. The pinned SQLite note remains outside this context and has no mtimelink element. No finding identity or Java request or authentication path changed."
+  },
+  "verification_inputs_20261221": {
+    "changes": {
+      "scripts/local.py": {
+        "before": "3b9d99b0b02841731489419c4e97e8b10799fd329030ffecdbd8532e6e529b50",
+        "after": "d2f1ce96d7c18cb2150ed87d8a0d6af2117813bfed1dfa49104cc7c0b91bda57"
+      },
+      "deployment/compose/compose.verify.yaml": {
+        "before": "f3b0cc478b147373fb9b43f56d113edb4d9865bda6b3036c2a851f22cc43a50d",
+        "after": "63652b872bb0724fd354078cb95b856366b92b4f7092f4e5e1e921e1ccf7ed7f"
+      }
+    },
+    "scope": "Local observability uses the verified Grafana preparation entry point. The component stack now uses the same etcd tag and build recipe as the daily stack. Neither path adds the historical offline HTML evidence to the web runtime. Finding identities and existing checks are unchanged."
   },
   "build_inputs_20261217": {
     "base": "1e82c7d",

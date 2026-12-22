@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -103,8 +104,10 @@ def main(argv: list[str] | None = None) -> int:
         builders.append([sys.executable, str(ROOT / 'scripts/build_milvus_legacy.py')])
     if args.observability:
         if not args.no_build:
-            builders.append([sys.executable, str(ROOT / 'scripts/build_go_otel_security_20261114.py'),
-                             '--artifact', 'grafana'])
+            # The original builder needs a historical Grafana base with retired download inputs.
+            output = ROOT / '.cache' / 'local-grafana' / uuid.uuid4().hex
+            builders.append([sys.executable, str(ROOT / 'scripts/ci_reviewed_image_cache.py'),
+                             'run', '--artifact', 'grafana', '--output-dir', str(output)])
         builders.append([sys.executable, str(ROOT / 'scripts/build_grafana_20261211.py')])
     for candidate in builders:
         if args.no_build:
