@@ -5,7 +5,7 @@ import { Counter, Trend } from 'k6/metrics';
 
 const tokens = JSON.parse(open('/load/tokens.json'));
 const target = __ENV.PERFORMANCE_URL || 'http://edge';
-if (target !== 'http://edge' || tokens.length < 32) throw new Error('Use the isolated edge and at least 32 fixture users');
+if (target !== 'http://edge' || !Array.isArray(tokens) || tokens.length < 32) throw new Error('Use the isolated edge and at least 32 fixture users');
 const rates = {qps200: 200, qps250: 250, qps300: 300};
 const stages = Object.keys(rates);
 const ok = Object.fromEntries(stages.map(stage => [stage, new Counter(`steady_ok_${stage}`)]));
@@ -17,7 +17,13 @@ function scenario(rate, startTime, execName) {
   return {executor: 'constant-arrival-rate', rate, timeUnit: '1s', duration: '30s', startTime,
     preAllocatedVUs: 150, maxVUs: 512, exec: execName};
 }
-export const options = {scenarios: {
+// Admission control (429/503) is expected. An entirely rejected stage is not a usable sample.
+const thresholds = {};
+for (const stage of stages) {
+  thresholds[`steady_ok_${stage}`] = ['count>0'];
+  thresholds[`steady_other_${stage}`] = ['count==0'];
+}
+export const options = {thresholds, scenarios: {
   qps200: scenario(200, '0s', 'run200'),
   qps250: scenario(250, '32s', 'run250'),
   qps300: scenario(300, '64s', 'run300'),
@@ -37,7 +43,7 @@ export function run250() { hit('qps250'); }
 export function run300() { hit('qps300'); }
 
 export function handleSummary(data) {
-  const result = {scope: 'isolated Docker, 64+ disposable OIDC users, GET /api/threads, 30s stages',
+  const result = {scope: 'isolated Docker, GET /api/threads, 30s stages', fixture_users: tokens.length,
     dropped_iterations: data.metrics.dropped_iterations?.values?.count || 0, stages: {}};
   for (const stage of stages) {
     const success = data.metrics[`steady_ok_${stage}`]?.values?.count || 0;
