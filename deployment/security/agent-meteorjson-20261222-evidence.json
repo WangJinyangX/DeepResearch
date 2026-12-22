@@ -202,7 +202,7 @@
     },
     {
       "path": "backend/research/graph.py",
-      "sha256": "52eaed44860d6947e5106cdf0a5885f714d64ad3e752d2d87f89a51be092f614"
+      "sha256": "10f9b9b0a97508f5e17ef92a2cafe6f9ddbdc7f29fad10964a35c7fef0afc6b9"
     },
     {
       "path": "backend/research/reporting.py",
@@ -591,19 +591,19 @@
   },
   "python_source_closure": {
     "files": 6403,
-    "sha256": "1d2cd9b3c4b48815dd2f328fa945317984af84a6f57c82f67d9fecc19bb75c16"
+    "sha256": "a340f3c11cc68ec74436d4610c14b9ee9242ef471bf0a4d2684d569c918b86ae"
   },
   "prior_scan": {
-    "run": 50756569162,
-    "sha256": "d4f75c45f811e6bbaff7e6822e1215344a819304ba86eca53710ad686e7211d8",
-    "scope": "Prior raw Trivy report for comparison only. CI must scan the new image, including all severities and secrets."
+    "run": 51071367305,
+    "sha256": "3c4de9fc5e4f291a25465823960415e6be796c1db7e0a24879e4e01909c7bbdc",
+    "scope": "Verified comparison for the same native and dependency builds. A fresh full report for this application is required."
   },
   "review": {
     "SQLite": "Debian sqlite3 3.55.0-1 source and packaging from snapshot.debian.org. Build the shared library with Debian patches and flags, then check the patched FTS5 inputs and stripped library by SHA256. The Debian package supplies metadata and copyright, not the final library bytes.",
     "CVE-2026-119586": "https://github.com/sqlite/sqlite/commit/ccfe1dfde637fcb4da93ad07dbd213f83606bde0 (ext/recover/sqlite3recover.c only). The optional recovery tool is not shipped.",
     "CVE-2026-152923": "https://github.com/sqlite/sqlite/commit/3504ed01978e059f6cdc1610d91e6ce77b59cd2b (ext/fts5/fts5_main.c only). FTS5 is enabled. The 2026-12-22 scanner database now assigns MEDIUM. Rechecked the upstream production change, pinned patch and loaded SQLite library. No change to disposition.",
     "CVE-2026-148716": "GLIBC-SA-2026-0037. Local source correction in glibc-res-noaaaa.patch against Debian glibc 2.43-7, not an upstream release. The resolver now writes a defined result on every handled branch, preserving nonpositive transport results and rejecting untranslated responses. Both package records refer to the same glibc source; resolver code resides in libc.so.6.",
-    "probe": "The isolated non-root probe retained 512 of 514 ELF paths and digests. The only native changes are the replacement JSON extension and Pillow ImageMath. Compared all 103 installed distribution names, versions and METADATA paths against the lock and preceding environment. SQLite, glibc, locale, runtime configuration and all application modules are unchanged. The Python closure includes the updated consumers.",
+    "probe": "The dependency review replaced the JSON and ImageMath extensions. Each subsequent application probe matched the complete reviewed ELF, SQLite, glibc and locale inventories. Only the Python source closure changed.",
     "CVE-2026-146837": "GLIBC-SA-2026-0035. The pinned glibc-catalog-locale.patch rejects unsafe catalog locale names. The probe confirms the same rebuilt libc as in the preceding review. Both package records now report MEDIUM.",
     "CVE-2026-146838": "GLIBC-SA-2026-0036. Both Debian 2.43-7 records remain affected, now HIGH. The CP1255 and CP1258 converter modules remain installed. The required locale data is absent. Require no locale trees, archives or LC_CTYPE data files, C/POSIX LC_CTYPE with ANSI_X3.4-1968 and no LOCPATH. The glibc payload and reviewed charmap patch are unchanged. External locale mounts are outside this assessment.",
     "CVE-2026-154739": "https://github.com/sqlite/sqlite/commit/2f98790dd224128726c92a5771334d50fbab5f3a (FTS5 page and position-list bounds).",
@@ -622,6 +622,7 @@
     "application": "Verified interrupt and resume and observed native serialization in LangSmith and decoding in the LangGraph SDK. Updated langgraph-checkpoint-postgres, langgraph-sdk, langsmith and pymilvus together to remove their orjson requirements. PyMilvus now also installs dnspython.",
     "meteorjson": "The bound notice archive identifies the upstream source, modified files, commit digests and Rust components. The source archive contains the corresponding modified source. No version alias or registry fallback. Reviewed the installed Linux CPython 3.11 extension (sha256:52d8cc383c5afc1f209b492c4c4107bb4f428c76182c674cb8f88e3ce8e782e3) and the bundled CycloneDX component set. A fresh full scan and exact inventory match remain mandatory.",
     "CVE-2026-137940": "Bound the complete source recipe and the original wheel selection. The production CPython 3.11 extension matches the independently compiled ImageMath source from python-pillow/Pillow@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08 (sha256:4bf90bef91efc0379bc57f6b2690a058a414a9b97124aba610330f6d0f582b36). Both Agent and verification imports match the updated RECORD. Other native codecs are byte-identical and the original license is retained. The package still reports affected at MEDIUM. The disposition is limited to the exact replacement extension and is not applicable to registry wheels.",
-    "report_reference": "Compared the raw package finding tuples from runs 51008356699 and 51035128948. The three orjson records belong to the removed distribution. The current profile rejects any orjson package and requires a fresh complete report from the actual rebuilt image."
+    "report_reference": "Compared the raw package finding tuples from runs 51008356699 and 51035128948. The three orjson records belong to the removed distribution. The current profile rejects any orjson package and requires a fresh complete report from the actual rebuilt image.",
+    "report-gaps": "The validator renders analysis gaps without counting free-form review notes from current or saved graph state. Warnings, conflicts, citation checks, partial results and quality decisions remain separate. Regression cases exercise both complete and partial reports."
   }
 }
