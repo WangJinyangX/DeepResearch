@@ -13,7 +13,7 @@
 | `scripts/` | 开发、运维、备份恢复、验证与评测工具；按需阅读，不批量运行 |
 | `tests/` | Python 回归测试；运行前区分离线、组件与外部服务场景 |
 | `eval/` | 固定评测集、来源、策略、评分与历史验证证据 |
-| `examples/` | 示例材料；核对文档和测试引用后再调整 |
+| `docs/examples/` | 单份研究资料和多文档对照示例 |
 | `deployment/compose/` | 开发、资源受限、验收、组件验证、性能与告警测试编排 |
 | `deployment/cloud.env.example`、`deployment/postgres/`、`deployment/nginx/` | 外部服务配置模板、专用云数据库初始化与 TLS 入口示例；按[接入指南](production-readiness.md)使用 |
 | `deployment/kubernetes/` | [应用层清单和迁移作业](../deployment/kubernetes/README.md)，通过生成器维护 |
@@ -73,13 +73,18 @@ uv run --frozen python scripts/verify-authenticated-load.py --project-name dr-lo
 
 退出时按本轮用户 ID 从已核实的 PostgreSQL 容器清理测试记录，再核对 Keycloak 目标并移除临时身份。若中断或清理报错，检查该隔离栈的残留再复用。结果保存在 `.cache/verification/authenticated-load.txt`，只反映认证读取负载。
 
+## 示例与运维配置
+
+- [单份研究资料](examples/research-notes.md)可用于首次上传，[多份资料](examples/paperbridge/)用于对照来源。
+- [备份调度示例](../deployment/backup-schedule.example.json)默认禁用。按[部署手册](deployment-security-operations.md)在私有位置配置调度。
+
 ## 根目录入口
 
 - `pyproject.toml` 与 `uv.lock` 分别声明和锁定 Python 依赖，应配套保留。
 - `main.py` 是 Python 入口；`alembic.ini` 配合 `migrations/` 使用。
-- `compose.yaml` 是默认部署编排；`compose.production.yaml` 用于生产覆盖。变更路径前核实已有容器的配置引用和恢复入口。
+- `compose.yaml` 是默认部署编排；`deployment/compose/compose.production.yaml` 用于生产覆盖。变更路径前核实已有容器的配置引用和恢复入口。
 - `deployment/compose/` 按运行场景保存覆盖配置和独立编排。覆盖文件以根目录 `compose.yaml` 为第一份配置；`compose.cloud.yaml` 是独立的外部服务应用编排，不叠加根目录配置。单独使用独立编排时，显式指定 `--project-directory .`，保持构建上下文和挂载路径以仓库根目录为基准。
-- `Dockerfile` 是应用构建入口；`Dockerfile.minio`、`Dockerfile.grafana` 和 `Dockerfile.milvus` 按原路径及文件哈希参与安全证据绑定，原位保留。`Dockerfile.postgres` 保留既有数据库构建入口。
+- `Dockerfile` 是应用构建入口；`Dockerfile.minio`、`Dockerfile.grafana` 和 `Dockerfile.milvus` 按原路径及文件哈希参与安全证据绑定，原位保留。`deployment/docker/Dockerfile.postgres` 由业务数据库和身份数据库共用，两个数据库各自持久化。
 - 组件配方按服务命名，例如 `deployment/docker/Dockerfile.tempo`，可从相应 Compose 服务的 build 配置追到配方；构建上下文仍是仓库根目录。
 - `.env.example`、`.dockerignore`、`.gitattributes`、`.gitignore` 保留在根目录。
 - Java 的 `pom.xml` 在 `business-backend/`；前端的 `package.json` 和 `package-lock.json` 在 `frontend/`，不移动到根目录或删除锁文件。

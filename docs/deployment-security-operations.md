@@ -139,9 +139,11 @@ docker run --rm --network none -v "${PWD}:/workspace" -w /workspace python:3.13-
 
 ## 配置档与资源边界
 
+升级前将启动命令、调度任务和私有 COMPOSE_FILE 中的根级 compose.production.yaml 改为 deployment/compose/compose.production.yaml，文件顺序不变。显式构建数据库镜像时使用仓库根上下文和 deployment/docker/Dockerfile.postgres。回退旧版本时同步恢复旧路径。已冻结的历史配置、恢复清单和校验材料按原版保留。
+
 ```powershell
 # 完整单机环境，含可观测组件
-docker compose -f compose.yaml -f compose.production.yaml config --quiet
+docker compose -f compose.yaml -f deployment/compose/compose.production.yaml config --quiet
 # 本地开发源代码挂载，保留 OIDC、扫描、额度和服务角色
 docker compose -f compose.yaml -f deployment/compose/compose.development.yaml config --quiet
 # 显式不运行可选的完整观测栈
@@ -162,7 +164,7 @@ docker compose -f compose.yaml -f deployment/compose/compose.core.yaml config --
 
 现有 `scripts/recovery.py` 继续负责完整冷备和独立项目恢复，备份包含私密数据库、配置、认证材料及镜像。新增调度入口复用该机制，不用只导出一个表的“备份”替代它。
 
-1. 将 `examples/backup-schedule.example.json` 复制到被忽略的私密维护位置，核对备份目录、实际 Compose 覆盖文件、磁盘路径和维护时段。
+1. 将 `deployment/backup-schedule.example.json` 复制到被忽略的私密维护位置，将示例中的绝对路径换成本机备份目录、状态文件和磁盘位置，核对实际 Compose 覆盖顺序与维护时段。
 2. 只有明确启用 `enabled` 和 `maintenance_window_acknowledged` 才允许调度执行。冷备会短暂停止当前服务，检测到活跃研究/索引时拒绝执行；不会为赶上计划强制清空任务。
 3. 指定 `remote_target` 时，管理员必须确认它确实位于另一主机，且已落实访问控制和静态加密。复制对整个版本3嵌套清单逐文件核对，不覆盖已有目标。工具无法仅凭盘符证明异机或验证底层加密，这些保留为外部证据。
 4. 在已选定维护时段安装任务：
@@ -195,7 +197,7 @@ Unregister-ScheduledTask -TaskName DeepResearch-Host-Probe -Confirm:$false
 `ops-exporter` 使用列级只读监控角色读取数据库体积、连接占用和资料积压；不读 Docker socket、用户正文或私密备份目录。宿主机通过下列命令生成脱敏容量与完整备份校验时点：
 
 ```powershell
-.venv/Scripts/pythonw.exe scripts/ops_probe.py --backup-root .cache/backup --disk workspace=E:/project/DeepResearch --disk docker_storage=E:/Docker
+.venv/Scripts/pythonw.exe scripts/ops_probe.py --backup-root .cache/backup --disk workspace=C:/apps/deepresearch --disk docker_storage=D:/docker-data
 ```
 
 上述备份安装器同时准备 `DeepResearch-Host-Probe`，默认每5分钟运行一次只读容量采样。快速采样保留最近一次完整备份校验时点，不重新散列所有镜像归档，也不把当前采样时间当成新的备份成功；从未完整校验时保留 0。新鲜度告警需先启用有效的备份规则。每日冷备完成或上面的完整探针命令才逐文件校验恢复包。两种写入使用同一状态锁，避免快速采样覆盖刚完成的备份结果。安装器会拒绝覆盖执行入口不属于本仓库的同名任务。

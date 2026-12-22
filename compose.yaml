@@ -331,7 +331,7 @@ services:
     networks: [index-store, retrieval]
   keycloak:
     <<: *service-defaults
-    image: dr-vendor-keycloak:26.8.1-temurin21.0.13-ubi-20261222
+    image: dr-vendor-keycloak:26.8.1-temurin21.0.13-jre-20261222
     platform: linux/amd64
     build:
       context: .
@@ -452,7 +452,7 @@ services:
     platform: linux/amd64
     build:
       context: .
-      dockerfile: Dockerfile.postgres
+      dockerfile: deployment/docker/Dockerfile.postgres
     environment:
       POSTGRES_DB: deepresearch
       POSTGRES_USER: deepresearch
@@ -473,7 +473,7 @@ services:
     platform: linux/amd64
     build:
       context: .
-      dockerfile: Dockerfile.postgres
+      dockerfile: deployment/docker/Dockerfile.postgres
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
