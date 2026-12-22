@@ -4,7 +4,7 @@
 
 ## 克隆后启动
 
-需要 Git、Python 3.11.5 至 3.13、uv 和 Linux/amd64 Docker Engine（含 Compose v2）。Windows 使用 Docker Desktop 的 Linux 容器。Java、Node.js 与应用依赖由 Docker 构建；首次构建仍需下载上游镜像、源码和依赖，不能视为离线安装。
+需要 Git、Python 3.11.5 至 3.13、uv 和 Linux/amd64 Docker Engine（含 Compose v2）。Windows 使用 Docker Desktop 的 Linux 容器。Java、Node.js 和容器内的应用依赖由 Docker 构建。首次构建需要联网下载上游镜像、源码和依赖。宿主机还会运行 `uv run`，请先检查[原生依赖](#原生依赖)。
 
 ```powershell
 git clone --config core.autocrlf=false --branch v1.0.1 https://github.com/WangJinyangX/DeepResearch.git
@@ -32,6 +32,12 @@ python scripts/local.py stop
 完整观测栈使用 `start --observability`，停止时同样加 `--observability`。`v1.0.1` 会先准备 MinIO 和 Milvus，观测模式再准备 Grafana，具体入口见下文。`--project-name`、`--env-file` 和重复的 `--compose-file` 用于明确指定项目与覆盖配置，启动和停止须使用同一套参数。已有日常部署应沿用原项目名、端口覆盖和 Compose 文件。
 
 `check` 只核对必需配置、Docker 平台、Compose 解析及所选 profile，不验证 API Key 是否有效，也不发出模型请求或构建镜像。`start` 默认构建；`--no-build` 仅用于已有匹配镜像的环境，不代表本次重新构建过。完整观测栈的 `--no-build` 还会检查固定依赖的实际镜像和构建收据，缺失或不符时启动失败。
+
+## 原生依赖
+
+即使使用预构建应用镜像，宿主机上的 `uv run` 也会同步 Python 环境。首次安装或依赖变化时，编译 `meteorjson` 需要 Rust 1.95 或更高版本、Cargo、兼容的 C 编译器与链接器，以及对应的 Python 开发文件。请保留 [uv.lock](../uv.lock) 和[随仓库提供的回移源码](../deployment/vendors/meteorjson-3.13.0/meteorjson-3.13.0.tar.gz)。PyPI 上同为 `3.13.0` 的发行包不含这组改动。
+
+[Rust 官方](https://rust-lang.github.io/rustup/installation/windows.html)建议大多数 Windows 用户选择 MSVC，所需组件见[构建工具和 Windows SDK 安装说明](https://rust-lang.github.io/rustup/installation/windows-msvc.html)。本项目在 Windows x64 上用 Rust GNU 和 LLVM-MinGW 验证了 CPython 3.11、3.12、3.13 的隔离安装与原生调用，尚未实测 MSVC。
 
 ## 安装 v1.0.0
 

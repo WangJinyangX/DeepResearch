@@ -89,7 +89,7 @@
         "compose.yaml": "36805bb740a36f2d1e54826f7f52e1303da588d28a43676c0a6eee85d7c1c0f7",
         "frontend/Dockerfile": "8715f9ee403d18ebc23640fd590570654043f99f89a021194a6f35cd341c802e",
         "frontend/nginx.conf": "9dfa67b7fe4d3159b2dabf772c51a82e625b3757de35ca37bd36db297c15ccb2",
-        "Dockerfile": "cb31e954b0fcc28875511b82d03182284bbe8059ba23970ef4184b6df8815d2d",
+        "Dockerfile": "6dcc75cfe7603ae6db21f152c7701fa8739935d7069362909d0c3d4a86605e7f",
         "deployment/security/codeql-continuation-review-20261111.json": "ab47a6c04b523a9f45396a04cc0199ddb83f21b07ad5677030ce1e4441488e4f",
         "deployment/security/codeql-continuation-review-20261112.json": "25a5f0bde760347ea4367d0dfaf0df3ebe1b53a12607d484a85e1a876121bb82",
         "deployment/docker/Dockerfile.minio-20261112": "aa37214feaadb223f727c83bbf42726a887800ce37f89e5e5f741877c1f36635",
@@ -172,7 +172,7 @@
         "deployment/security/codeql-backend-busybox-addendum-20261113.json": "ca5e0acfd4223d764f934be226a5e5de8e6ebb36efaae3cdafd1a087e3ffa396",
         ".github/workflows/ci.yml": "efe0111a79d0bbf22a518469a2cd04ca716dd28fdd9da96e31688c0c99f19f94",
         ".github/workflows/rag-quality.yml": "496970161c53fdbac3bf2f0c44f8992862a3f6a29a4e51e79802d96d78d6b090",
-        ".github/workflows/security.yml": "c3e8be6ce44be94551256f84d67f06fd045b4bdf15a8a1cc7d69c8e387eb4f63",
+        ".github/workflows/security.yml": "51c2bfad9bc1f3d23aed9fa089bdd5d5c8f15607a2bac5d6aabdc5ab2656fb05",
         "deployment/compose/compose.cloud.backend-build.yaml": "712ddd2d0a6c7d7e719e5f1ebfba99cec1d0d6250eaadde6aef9bf250ada5a9e",
         "deployment/compose/compose.cloud.yaml": "19f2b6248cb0fa7615491879363f8e6ef788e44e9f48c8ca2c317f90817a7cd0",
         "deployment/compose/compose.verify.yaml": "673a57a0a1c2341a39ee1cd82a5b677992f14388004cd6be27f1df135e49e124",
@@ -221,14 +221,14 @@
         "deployment/security/grafana-source-20261112-evidence/historical-source-bridge-20261113.json": "144ae827c66236a369b7b7b7f64875f8698f8ecce0ccb08c1e9fb586b8aba877",
         "deployment/security/grafana-source-20261112-evidence/source-python-scope-20261113.json": "34acad929e59d408d97e5fc9686aa497a53936984655ef548e55001649f936f3",
         "deployment/security/minio-os-20261113-evidence/review-advisory-provenance.json": "7a8bf1d7f18776704b9938e4440acb960b980d46634495fa4305ce1cd331da00",
-        "scripts/check_agent_full_scope.py": "56fb73deae25b63f8b12d9e4fe3cc4117b8b80e710613c3139331dfc27918540",
+        "scripts/check_agent_full_scope.py": "10ea0deba5e5084b1d87e08ba6377da021f0ae2abd3bd1403cf386f2ae4b7646",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/actual-source-import-scope.json": "d79549662b069559d287d9d2e564750e5e72dd2a48252f5dc0b2ff437f11345e",
         "deployment/security/agent-soupsieve-paths-evidence-20261113.json": "2b2dd46f4d9ea2480ce627b83ae04202c67209e9a4f35ea697da0b4fb0d1e228",
         "deployment/security/agent-soupsieve-paths-profile-20261113.json": "b4fb5109ddaaa15acd93ea9cbcd5c4003a6c4d95c3f478371cd928f2d7574e6b",
         "deployment/security/minio-os-20261113-evidence/review-advisory-root.json": "90c7567f681de443311b119bd7341f68515dd335cafd4bbdc27c1a9a783f9d5b",
         "deployment/security/minio-os-source-20261113-profile.json": "91eb135d5d78dfa9e32b5a0a65a6a4b0c1e015d61d92699d5ec2fbc8316383b1",
         "scripts/check_minio_os_20261113.py": "6423f6ed690c964d3c19bdbfd38d9c4d4e11b3d6ac545f0b9f8fdcb7323e1113",
-        "uv.lock": "61f2a129cedc297df513afc0666f632c732f776bbcb5935bbb05ec749c5ebe18",
+        "uv.lock": "8d2c080b27ff25d703219fa758c25581c0cf6f0925edecfbeb61ea5e8e855f24",
         "deployment/docker/Dockerfile.keycloak": "78abfa7348db716077039a4c1c34be009471a20564728eb37ef6dcf1ee4e2e1d",
         "deployment/security/minio-os-20261113-evidence/orchestration-amendment-20261113.json": "0352d7934fcf35923b8aacea5a38aa6d3f0664a79eea8adf70e76bfbc74e3ca4",
         "backend/core/security.py": "a3e78789f9a7daf40c4414e0cf02cb8ffebee6b57a2704713459a1e953a65acf",
@@ -411,7 +411,7 @@
         "tests/test_ci_compose_build.py": "0ba51e48b7e423702f383f1acf2471c6ca09c2e219c581b08aa7a3d4605e2999",
         "tests/test_fs_workflow_gate.py": "13e71e151d03e2afb9c81e05a9aad7ce9483fafd6643c5d7655b1bc513bc654a",
         "scripts/build_codeql_ci_disk_review_20261114.py": "c3957cb702e9d93b1d0b276277c71d21b95266daa7bd7dab9acd4926879379a7",
-        ".gitattributes": "b50ddd98d14f6360dffdf8e7d0a1a114e4e99e2e7b8a4b572ea6e9f711fd54d5",
+        ".gitattributes": "30629998df35492dcf938820c02a8c908727a328ae3b44946e49a34656d3992a",
         "deployment/security/codeql-reviewed-findings-20261113-exact-image-cache.json": "1648a79bd36430717a266da278afe733711d28ec183893335d01f140cc4bdb78",
         "deployment/security/codeql-ci-disk-addendum-20261114.json": "f6bab1cb29d50ce0e664bd39960aeb7ee9c9f012fc1574f72722f871a04b7aee",
         "scripts/.gitattributes": "f7a9218293e8ad763661f4bf871725525c05760a303036345bc6bd5b63227d26",
@@ -1424,5 +1424,30 @@
       }
     },
     "scope": "Checked the Agent workflow selector and profile registration against the updated partial-report recovery sources. LF rules cover only the three Agent review pairs. No Java endpoint, web asset, route or archived SQLite document changed. The original finding identities and evidence outside these paths are retained."
+  },
+  "meteorjson_20261222": {
+    "changes": {
+      ".gitattributes": {
+        "before": "b50ddd98d14f6360dffdf8e7d0a1a114e4e99e2e7b8a4b572ea6e9f711fd54d5",
+        "after": "30629998df35492dcf938820c02a8c908727a328ae3b44946e49a34656d3992a"
+      },
+      "Dockerfile": {
+        "before": "cb31e954b0fcc28875511b82d03182284bbe8059ba23970ef4184b6df8815d2d",
+        "after": "6dcc75cfe7603ae6db21f152c7701fa8739935d7069362909d0c3d4a86605e7f"
+      },
+      "uv.lock": {
+        "before": "61f2a129cedc297df513afc0666f632c732f776bbcb5935bbb05ec749c5ebe18",
+        "after": "8d2c080b27ff25d703219fa758c25581c0cf6f0925edecfbeb61ea5e8e855f24"
+      },
+      ".github/workflows/security.yml": {
+        "before": "c3e8be6ce44be94551256f84d67f06fd045b4bdf15a8a1cc7d69c8e387eb4f63",
+        "after": "51c2bfad9bc1f3d23aed9fa089bdd5d5c8f15607a2bac5d6aabdc5ab2656fb05"
+      },
+      "scripts/check_agent_full_scope.py": {
+        "before": "56fb73deae25b63f8b12d9e4fe3cc4117b8b80e710613c3139331dfc27918540",
+        "after": "10ea0deba5e5084b1d87e08ba6377da021f0ae2abd3bd1403cf386f2ae4b7646"
+      }
+    },
+    "scope": "The native JSON source and its attribution archive go only to the Python Agent. The Rust toolchain and compiler wrapper stay in the dependency stage. Neither the web build context, static routing, original SQLite evidence, nor any finding identity changes. This review does not authorize any dependency or container finding. Verified the updated exact Agent selector and profile registry. Neither changes the CodeQL analysis or the reviewed web paths."
   }
 }

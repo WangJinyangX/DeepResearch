@@ -6,6 +6,8 @@
 
 Python 使用 3.11.5 至 3.13 和 `uv`，Java 使用 JDK 21 与 Maven，前端使用与 [CI](.github/workflows/ci.yml) 一致的 Node.js 22。运行集成测试需要 Docker Linux 容器环境。测试使用独立项目和 Testcontainers 依赖。
 
+同步 Python 环境前准备 Rust 1.95 或更高版本、Cargo 和兼容的 C 编译工具链。项目通过 [uv 配置](pyproject.toml) 固定构建工具 `maturin==1.16.0` 和仓内的 `meteorjson` 回移源码，勿用 PyPI 同版本包替代。Windows 工具链与验证范围见[原生依赖](docs/source-release.md#原生依赖)。
+
 ```powershell
 uv sync --all-groups --frozen
 npm ci --prefix frontend
@@ -31,6 +33,8 @@ python scripts/local.py stop --project-name deepresearch-dev --compose-file depl
 前端联调时先启动独立开发栈，再执行 `npm run dev --prefix frontend`，使用 `http://localhost:5173` 登录。Vite 默认通过 `http://127.0.0.1:8080` 访问 Java 业务入口。网关使用其他端口时，在运行前将环境变量 `DEEPRESEARCH_DEV_PROXY_TARGET` 设为网关的 HTTP(S) 源地址。直接连接 Python 会缺少研究预检、成员管理和审核接口。不要将开发进程指向日常数据库。
 
 本地凭据使用 Git 忽略的私密配置。提交日志、截图或复现材料前移除访问令牌、密钥、真实资料与账号信息。新增依赖应说明官方来源、许可、维护情况和集成成本；第三方源码与资产保留原版权及许可证。
+
+Trail of Bits 承诺将 [meteorjson 的安全维护](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/)持续到 2027-05-31。请在此之前复核维护状态与替代方案。更新回移包时同步核对[对应源码和许可](THIRD_PARTY_NOTICES.md#meteorjson-回移构建)，并运行 `uv run --frozen pytest -q tests/test_meteorjson_distribution.py`。
 
 ## 修改与验证
 

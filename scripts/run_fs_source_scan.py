@@ -20,7 +20,8 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[1]
 SCOPE = 'deployment/security/grafana-source2-technical-scope.json'
 SEVERITIES = ['UNKNOWN', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
-MANIFESTS = {'go.mod': 'gomod', 'pom.xml': 'pom', 'package-lock.json': 'npm', 'uv.lock': 'uv'}
+MANIFESTS = {'go.mod': 'gomod', 'pom.xml': 'pom', 'package-lock.json': 'npm', 'uv.lock': 'uv',
+             'Cargo.lock': 'cargo'}
 MAX_REPORT_BYTES = 128 * 1024**2
 EMPTY_SHA256 = hashlib.sha256(b'').hexdigest()
 

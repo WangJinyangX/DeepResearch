@@ -167,3 +167,6 @@ deployment/security/agent-sqlite355-20261221-*.json text eol=lf
 deployment/security/agent-research-contracts-20261221-*.json text eol=lf
 deployment/security/agent-json-runtime-20261222-*.json text eol=lf
 deployment/security/agent-partial-sources-20261222-*.json text eol=lf
+deployment/security/agent-meteorjson-20261222-*.json text eol=lf
+deployment/vendors/meteorjson-3.13.0/Cargo.lock text eol=lf
+deployment/vendors/meteorjson-3.13.0/rustc-wrapper.sh text eol=lf
