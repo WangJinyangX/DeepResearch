@@ -47,6 +47,30 @@ for (const stage of ['intakes','runs']) {
   })
 }
 
+test('switching workspace discards delayed research memories', async ({ page }) => {
+  await workspace(page)
+  let resume!: () => void
+  const paused = new Promise<void>(resolve => { resume = resolve })
+  await page.route('**/api/memories', async route => {
+    const id = route.request().headers()['x-workspace-id']
+    if (id === 'first') await paused
+    await route.fulfill({ json: [{ id, kind: 'semantic', content: id + ' summary', created_at: '2026-01-01T00:00:00Z' }] })
+  })
+  const open = page.getByRole('button', { name: '研究记忆', exact: true })
+  const first = page.waitForRequest('**/api/memories')
+  await open.click()
+  expect((await first).headers()['x-workspace-id']).toBe('first')
+  await page.getByLabel('切换工作空间').selectOption('second')
+  await open.click()
+  const summaries = page.locator('.memory-card p')
+  await expect(summaries).toHaveText(['second summary'])
+  const delayed = page.waitForResponse('**/api/memories')
+  resume()
+  await (await delayed).finished()
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  await expect(summaries).toHaveText(['second summary'])
+})
+
 test('workspace is tab-local and IME confirmation does not submit', async ({page,context})=>{
   await workspace(page)
   const other = await context.newPage()
