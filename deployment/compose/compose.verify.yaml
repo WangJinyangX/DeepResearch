@@ -41,6 +41,7 @@ services:
       retries: 120
       start_period: 30s
   migrate:
+    healthcheck: { disable: true }
     image: deepresearch-verify
     command: alembic upgrade head
     environment: {DATABASE_URL: 'postgresql+asyncpg://deepresearch:verification-only@postgres:5432/deepresearch'}
@@ -88,6 +89,7 @@ services:
     depends_on: {api: {condition: service_healthy}}
     healthcheck: {test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8001')"], interval: 5s, timeout: 5s, retries: 30}
   tests:
+    healthcheck: { disable: true }
     image: deepresearch-verify
     command: python -m pytest tests/integration -q -p no:cacheprovider --basetemp=/tmp/dr-tests
     environment: *env

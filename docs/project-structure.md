@@ -60,25 +60,19 @@
 
 - `pyproject.toml` 与 `uv.lock` 分别声明和锁定 Python 依赖，应配套保留。
 - `main.py` 是 Python 入口；`alembic.ini` 配合 `migrations/` 使用。
-- `compose.yaml` 是默认部署编排；`compose.production.yaml` 与当前本机覆盖文件的路径已记录在现有容器中，因此保留在根目录，保证停止环境仍可按原入口恢复。
+- `compose.yaml` 是默认部署编排；`compose.production.yaml` 用于生产覆盖。变更路径前核实已有容器的配置引用和恢复入口。
 - `deployment/compose/` 按运行场景保存覆盖配置和独立编排。覆盖文件以根目录 `compose.yaml` 为第一份配置；`compose.cloud.yaml` 是独立的外部服务应用编排，不叠加根目录配置。单独使用独立编排时，显式指定 `--project-directory .`，保持构建上下文和挂载路径以仓库根目录为基准。
 - `Dockerfile` 是应用构建入口；`Dockerfile.minio`、`Dockerfile.grafana` 和 `Dockerfile.milvus` 按原路径及文件哈希参与安全证据绑定，原位保留。`Dockerfile.postgres` 保留既有数据库构建入口。
 - 组件配方按服务命名，例如 `deployment/docker/Dockerfile.tempo`，可从相应 Compose 服务的 build 配置追到配方；构建上下文仍是仓库根目录。
 - `.env.example`、`.dockerignore`、`.gitattributes`、`.gitignore` 保留在根目录。
 - Java 的 `pom.xml` 在 `business-backend/`；前端的 `package.json` 和 `package-lock.json` 在 `frontend/`，不移动到根目录或删除锁文件。
 
-## 本机文件
+## 公开指引与本机文件
 
-| 路径 | 整理原则 |
-| --- | --- |
-| `.env`、`.env.local-nginx.conf`、`.env.local-ports.compose.yaml`、`.env.local-networks.compose.yaml` | 本机私密或端口／代理配置，保持 Git 忽略；当前部署依赖这些路径，原位保留 |
-| `.local/personal/` | 私人学习与求职资料，整组保留；Git 与 Docker 构建上下文均忽略此目录，本地恢复映射与 SHA-256 清单也在其中 |
-| `data/` | 本机运行数据、资料与索引；不作为缓存批量清理 |
-| `.cache/` | 可能包含评测账本、备份、回滚包及验收证据；不能整目录删除 |
-| `.taste-skill/`、`.idea/` | 本机设计与 IDE 资料，保持本地忽略 |
-| `.venv/`、`node_modules/`、`target/`、`dist/`、各类工具缓存 | 可生成但可能仍被任务使用；结构整理不默认清空 |
+根目录 [AGENTS.md](../AGENTS.md) 随源码分发。仅供本机使用的配置、维护记录和恢复材料应留在 Git 忽略范围。构建镜像使用独立干净检出，Git 忽略规则不会自动过滤 Docker 上下文。
 
-个人资料整组移动时保留文件内容及互相引用。资料内写明的源码路径和命令仍以仓库根目录为基准，不代表程序需要这些私人文件。
+- 保留实际部署使用的环境文件、端口和网络覆盖配置。迁移前核对容器的实际挂载和数据库。
+- 运行数据、研究资料和索引需按恢复职责保护。清理构建输出前检查是否仍有评测账本、扫描证据或回退输入依赖它们。
 
 ## 编排命令
 

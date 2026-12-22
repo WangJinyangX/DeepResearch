@@ -14,7 +14,7 @@ import os
 import shutil
 import gzip
 import tarfile
-from pathlib import PurePosixPath
+from pathlib import PurePosixPath, PureWindowsPath
 from urllib.parse import quote
 import re
 import sys
@@ -144,36 +144,85 @@ def freeze_binds(config, destination):
     return mounts
 
 
+def bind_identity(source):
+    # Docker Desktop can report a Windows bind as its Linux VM mount path.
+    desktop = re.fullmatch(r'/run/desktop/mnt/host/([a-zA-Z])/(.*)', source)
+    if desktop:
+        source = f'{desktop[1]}:/{desktop[2]}'
+    if PureWindowsPath(source).drive:
+        return PureWindowsPath(source)
+    return PurePosixPath(source)
+
+
+def reconcile_mounts(service, definition, mounts, volumes):
+    """Bind each persistent target to the storage that is actually mounted."""
+    configured = {item['target']: item for item in definition.get('volumes', [])}
+    tmpfs = {item.partition(':')[0] for item in definition.get('tmpfs', [])}
+    for mount in mounts:
+        target = mount['Destination']
+        expected = configured.pop(target, None)
+        if expected is not None:
+            if mount['Type'] != expected['type']:
+                raise ValueError(f'Mount type differs from deployment for {service}')
+            if mount['Type'] == 'tmpfs':
+                continue
+            if mount['RW'] != (not expected.get('read_only', False)):
+                raise ValueError(f'Mount access differs from deployment for {service}')
+            if mount['Type'] == 'bind':
+                if bind_identity(mount['Source']) != bind_identity(expected['source']):
+                    raise ValueError(f'Bind source differs from deployment for {service}')
+                continue
+            if mount['Type'] == 'volume' and expected.get('source'):
+                if volumes[expected['source']] != mount['Name']:
+                    raise ValueError(f'Volume identity differs from deployment for {service}')
+                continue
+        elif target in tmpfs and mount['Type'] == 'tmpfs':
+            continue
+        if mount['Type'] != 'volume' or target in tmpfs:
+            raise ValueError(f'Unexpected runtime mount for {service}')
+        # Image VOLUME directives and source-less Compose mounts allocate anonymous
+        # volumes. Never treat a differently configured named store as one.
+        name = mount['Name']
+        labels = json.loads(run(['docker', 'volume', 'inspect', '--format', '{{json .Labels}}', name]))
+        if 'com.docker.volume.anonymous' not in (labels or {}):
+            raise ValueError(f'Unexpected named volume for {service}')
+        key = 'runtime-' + service + '-' + hashlib.sha256(target.encode()).hexdigest()[:12]
+        if key in volumes or name in volumes.values():
+            raise ValueError(f'Ambiguous anonymous volume for {service}')
+        volumes[key] = name
+        if expected is None:
+            expected = {'type': 'volume', 'target': target, 'read_only': not mount['RW']}
+            definition.setdefault('volumes', []).append(expected)
+        expected['source'] = key
+    # Service tmpfs mounts may appear only in HostConfig and have no data to archive.
+    if any(item['type'] != 'tmpfs' for item in configured.values()):
+        raise ValueError(f'Missing runtime mount for {service}')
+
+
 def materialize_runtime_storage(config, source_compose):
     """Include actual anonymous volumes and known required container-layer data."""
     volumes = {key: value['name'] for key, value in config['volumes'].items()}
-    by_name = {name: key for key, name in volumes.items()}
     assets = []
     for service, definition in config['services'].items():
         containers = source_compose('ps', '-aq', service).decode().split()
         if not containers:
             if service == 'clamav':
                 raise ValueError('ClamAV has no existing container/database to snapshot')
+            if any(item['type'] != 'tmpfs' for item in definition.get('volumes', [])):
+                raise ValueError(f'Cannot verify storage without a container for {service}')
             continue
+        if len(containers) != 1:
+            raise ValueError(f'Cannot snapshot multiple containers for {service}')
         mounts = json.loads(run(['docker', 'inspect', '--format', '{{json .Mounts}}', containers[0]]))
-        configured_targets = {mount['target'] for mount in definition.get('volumes', [])}
-        for mount in mounts:
-            if mount['Destination'] in configured_targets:
-                continue
-            if mount['Type'] != 'volume':
-                raise ValueError('Runtime bind mount is absent from its deployment snapshot')
-            name = mount['Name']
-            key = by_name.get(name) or 'runtime-' + service + '-' + hashlib.sha256(mount['Destination'].encode()).hexdigest()[:12]
-            by_name[name], volumes[key] = key, name
-            config['volumes'][key] = {'name': name}
-            definition.setdefault('volumes', []).append({'type': 'volume', 'source': key, 'target': mount['Destination'],
-                                                       'read_only': not mount.get('RW', True)})
+        reconcile_mounts(service, definition, mounts, volumes)
         database_mounted = any(PurePosixPath('/var/lib/clamav').is_relative_to(PurePosixPath(mount['Destination'])) for mount in mounts)
         if service == 'clamav' and not database_mounted:
             key = 'runtime-clamav-database'
             config['volumes'][key] = {'name': config['name'] + '_' + key}
             definition.setdefault('volumes', []).append({'type': 'volume', 'source': key, 'target': '/var/lib/clamav'})
             assets.append({'volume': key, 'service': service, 'container': containers[0], 'path': '/var/lib/clamav'})
+    for key, name in volumes.items():
+        config['volumes'].setdefault(key, {'name': name})
     return volumes, assets
 
 
@@ -367,6 +416,30 @@ def load_archive(source):
     return manifest, config
 
 
+def isolated_deployment(config, source, project, targets, network_name):
+    """Render the verified archive for an isolated project without changing the snapshot."""
+    config = copy.deepcopy(config)
+    config['name'] = project
+    config['volumes'] = {key: {'name': name, 'external': True} for key, name in targets.items()}
+    config['networks'] = {'recovery': {'name': network_name, 'external': True}}
+    for name, service in config['services'].items():
+        for key in ('ports', 'build', 'container_name', 'network_mode', 'external_links'):
+            service.pop(key, None)
+        service['networks'] = {'recovery': {}}
+        for mount in service.get('volumes', []):
+            if mount.get('type') == 'bind':
+                mount['source'] = str(source / mount['source'].removeprefix('backup:'))
+        if name == 'clamav':
+            service.setdefault('environment', {})['CLAMAV_NO_FRESHCLAMD'] = 'true'
+        environment = service.get('environment', {})
+        for key in ('LLM_API_KEY', 'EMBEDDING_API_KEY', 'BOCHA_API_KEY', 'RERANKER_API_KEY', 'FEISHU_WEBHOOK_URL'):
+            if key in environment:
+                environment[key] = ''
+        if 'ALLOW_INTERNAL_MODEL_PROCESSING' in environment:
+            environment['ALLOW_INTERNAL_MODEL_PROCESSING'] = 'false'
+    return config
+
+
 def restore(source, project, subnet='10.254.245.0/24', retain_temporary_resources=False):
     started = time.monotonic()
     import re
@@ -392,32 +465,10 @@ def restore(source, project, subnet='10.254.245.0/24', retain_temporary_resource
         raise ValueError('Target volumes already exist; refusing to overwrite')
     if run(['docker', 'ps', '-aq', '--filter', f'label=com.docker.compose.project={project}']).strip():
         raise ValueError('Target project already exists')
-    config['name'] = project
-    for key, name in targets.items():
-        config['volumes'][key] = {'name': name, 'external': True}
     network_name = project + '_isolated'
     if network_name in run(['docker', 'network', 'ls', '--format', '{{.Name}}']).decode().splitlines():
         raise ValueError('Recovery network already exists')
-    config['networks'] = {'recovery': {'name': network_name, 'external': True}}
-    for name, service in config['services'].items():
-        service.pop('ports', None)
-        service.pop('build', None)
-        service.pop('container_name', None)
-        service.pop('network_mode', None)
-        service.pop('external_links', None)
-        service['networks'] = {'recovery': {}}
-        for mount in service.get('volumes', []):
-            if mount.get('type') == 'bind':
-                mount['source'] = str(source / mount['source'].removeprefix('backup:'))
-        service['image'] = manifest['images'][name]
-        if name == 'clamav':
-            service.setdefault('environment', {})['CLAMAV_NO_FRESHCLAMD'] = 'true'
-        if name in {'agent', 'worker', 'document-worker', 'alert-relay'}:
-            service['environment']['FEISHU_WEBHOOK_URL'] = ''
-            service['environment']['LLM_API_KEY'] = ''
-            service['environment']['EMBEDDING_API_KEY'] = ''
-            service['environment']['BOCHA_API_KEY'] = ''
-            service['environment']['ALLOW_INTERNAL_MODEL_PROCESSING'] = 'false'
+    config = isolated_deployment(config, source, project, targets, network_name)
     # Use stdin configuration; expanded credentials are never written to disk.
     encoded = json.dumps(config).encode()
 
