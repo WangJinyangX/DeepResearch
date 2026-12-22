@@ -164,3 +164,6 @@ deployment/security/agent-sqlite-20261218-*.json text eol=lf
 deployment/security/agent-fts5-20261220-*.json text eol=lf
 deployment/vendors/sqlite-3.55.0/*.patch -text -whitespace
 deployment/security/agent-sqlite355-20261221-*.json text eol=lf
+deployment/security/agent-research-contracts-20261221-*.json text eol=lf
+deployment/security/agent-json-runtime-20261222-*.json text eol=lf
+deployment/security/agent-partial-sources-20261222-*.json text eol=lf
