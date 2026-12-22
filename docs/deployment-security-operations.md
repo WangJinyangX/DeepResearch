@@ -72,12 +72,26 @@ python scripts/recovery.py restore --path .cache/pre-upgrade-backup --project dr
 
 ### 更新应用与复验
 
-从 v1.0.0 升级至 v1.0.1 时，除了三个应用镜像，还需更新本地构建的 etcd、Milvus 和 Keycloak。服务版本和卷路径保持不变。新构建更新了两个 Go 服务共用的网关依赖和身份服务的系统库。准备好[首次安装](../README.md)所用的构建工具、上游输入与 MinIO 构建镜像，保留原镜像 ID 和配置用于回退。使用下方第 1 步的 `$deployment` 参数，在第 2 步前执行 `python scripts/build_milvus_legacy.py` 和 `docker compose @deployment --parallel 1 build etcd milvus keycloak`，检查原覆盖文件没有把新标签改回旧镜像。仅拉取应用镜像或直接使用 `--no-build` 无法完成依赖更新。在隔离副本验证 etcd 键空间、Milvus 集合和索引、Keycloak 身份库及原有角色映射，并确认旧镜像能读取演练后的数据。
+从 v1.0.0 升级至 v1.0.1 时，准备好[首次安装](../README.md)所用的工具和依赖构建输入。除三个应用镜像外，需要核对以下五个本地依赖。服务版本和卷路径保持不变。
+
+| 依赖 | 核对项 |
+| --- | --- |
+| MinIO 和 Redis | 沿用了原标签。MinIO 更新了 Silo 的 Go 依赖和 BusyBox r35 构建，Redis 的 BusyBox、busybox-binsh 和 ssl_client 更新至 1.37.0-r24。仅当实际镜像与本版构建记录和运行包清单一致时才可复用。 |
+| etcd、Milvus 和 Keycloak | 两个 Go 服务更新了共用的网关依赖，身份服务更新了系统库。检查原覆盖文件没有把新标签改回旧镜像。 |
 
 1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v101-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
-2. 确认依赖镜像就绪，执行 `docker compose @deployment config --quiet` 和 `docker compose @deployment pull agent backend web`，核对拉取的镜像与目标摘要。执行 `docker compose @deployment up -d --no-build --pull never --wait --wait-timeout 600`，再以 `docker compose @deployment ps -a` 检查一次性作业和常驻服务。
-3. 对照升级前的业务库与身份库，核实研究任务及状态、报告和引用、成员关系、授权、资料与向量索引、身份账号及角色映射。区分迁移、会话、审计及新业务引起的变化。无法解释的差异先保留证据并暂停开放写入。
-4. 使用隔离合成数据检查登录、权限、索引、检索、研究与报告。真实服务调用另按授权验证，分别记录调用、缓存、降级、费用和回答质量。`partial` 只计为部分回答。保留维护窗口需要的恢复材料，清理后复核服务可以独立启动，恢复约定的启停状态。
+2. 根据升级前各容器的实际镜像 ID 为旧镜像保留独立的本机回退标签，保存旧标签与 ID 的对照。尤其要在构建前保护 MinIO 和 Redis 同名标签指向的旧内容。核实 MinIO 的业务挂载和镜像声明的 `/data` 卷，记录并保留原匿名卷的实际名称。依赖没有匹配的构建记录时，按下列顺序准备，Milvus 构建会用到 MinIO 镜像。
+
+   ```powershell
+   uv run --frozen --no-dev python scripts/build_minio_alpine_20261121.py
+   python scripts/build_milvus_legacy.py
+   docker compose --parallel 1 @deployment build redis etcd milvus keycloak
+   ```
+
+3. 在隔离副本上确认 Redis 持久数据、队列、对象存储、etcd 键空间、Milvus 集合和索引、Keycloak 身份库和原有角色映射，验证旧镜像能读取演练后的数据。单独核对过期键与服务运行产生的元数据。
+4. 确认依赖镜像就绪，执行 `docker compose @deployment config --quiet` 和 `docker compose @deployment pull agent backend web`，核对拉取的镜像与目标摘要。执行 `docker compose @deployment up -d --no-build --pull never --wait --wait-timeout 600`，再以 `docker compose @deployment ps -a` 检查一次性作业和常驻服务。
+5. 对照升级前的业务库与身份库，核实研究任务及状态、报告和引用、成员关系、授权、资料与向量索引、身份账号及角色映射。区分迁移、会话、审计及新业务引起的变化。无法解释的差异先保留证据并暂停开放写入。
+6. 使用隔离合成数据检查登录、权限、索引、检索、研究与报告。真实服务调用另按授权验证，分别记录调用、缓存、降级、费用和回答质量。`partial` 只计为部分回答。保留维护窗口需要的恢复材料，清理后复核服务可以独立启动，恢复约定的启停状态。
 
 ### 旧版服务凭据迁移
 
@@ -237,6 +251,8 @@ python scripts/migrate_monitoring_storage.py apply --container deepresearch-aler
 迁移凭据、旧匿名卷名、原容器和冻结旧配置必须保留到窗口验收与回滚责任人明确放行；后续重建旧容器的替换安排由窗口统一执行。Prometheus 查询历史、Alertmanager silence状态、Grafana dashboard/datasource和只读角色分别核对，不能只用“容器健康”代替数据完整性。两个新命名卷也必须纳入新版冷备。已完成的隔离 synthetic fixture覆盖匿名卷和容器可写层、运行源拒绝、错误 project拒绝、文件一致性和65534读写；这不代表日常迁移已经执行。
 
 ## 回滚
+
+回退前用升级前的记录逐一核对旧镜像 ID。对 MinIO 和 Redis 等复用标签的服务，使用独立回退标签作镜像覆盖，按原部署顺序加载，核对最终挂载、配置和镜像，使用 `--no-build --pull never` 防止再次替换。仅检出旧标签不能恢复相同名称下的旧镜像。
 
 先暂停写入并保护升级后的数据，核对旧应用能否读取现有数据库结构及新增字段。兼容时，沿用原项目、挂载、私密配置和已核实的旧镜像，按原角色成组回切。保留新增字段与权限元数据，避免自动执行破坏性 schema downgrade。旧版本如仍依赖旧超级用户，仅在受控回滚窗口使用原私密配置。
 
