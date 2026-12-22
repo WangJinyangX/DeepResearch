@@ -11,7 +11,8 @@ from typing import TypedDict
 from urllib.parse import quote
 from unittest.mock import AsyncMock
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from scripts.verification.output import require_new_path  # noqa:E402
 from langgraph.graph import StateGraph, END  # noqa:E402
 from backend.core.config import Settings  # noqa:E402
 from backend.core.db import uid,now  # noqa:E402
@@ -157,13 +158,16 @@ async def verify():
             await runtime.close()
 
 
-if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output',type=Path)
-    parser.add_argument('--initialize',action='store_true')
-    args=parser.parse_args()
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, help='New JSON report path (default: stdout only)')
+    parser.add_argument('--initialize', action='store_true', help='Initialize the isolated schema and checkpoints')
+    args = parser.parse_args()
     if os.environ.get('ISOLATED_RELIABILITY_PROBE')!='dr-opt-acceptance':
         raise SystemExit('Explicit isolated marker required')
+    if args.output is not None:
+        require_new_path(args.output)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
     os.environ['DATABASE_URL']='postgresql://deepresearch:'+quote(os.environ['POSTGRES_PASSWORD'],safe='')+'@postgres:5432/dr_opt_reliability'
     if args.initialize:
         migration_env={**os.environ,'DATABASE_URL':os.environ['DATABASE_URL'].replace('postgresql://','postgresql+psycopg://',1)}
@@ -178,8 +182,13 @@ if __name__=='__main__':
             async with AsyncPostgresSaver.from_conn_string(os.environ['DATABASE_URL']) as saver:
                 await saver.setup()
         asyncio.run(checkpoints())
-    report=asyncio.run(verify())
-    if args.output:
-        args.output.parent.mkdir(parents=True,exist_ok=True)
-        args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    print(json.dumps(report,ensure_ascii=False))
+    report = asyncio.run(verify())
+    if args.output is not None:
+        with args.output.open('x', encoding='utf-8') as stream:
+            json.dump(report, stream, ensure_ascii=False, indent=2)
+            stream.write('\n')
+    print(json.dumps(report, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

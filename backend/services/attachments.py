@@ -1,41 +1,13 @@
 """Private staged images, task ownership, and durable cleanup."""
-import io
-import warnings
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-
-from PIL import Image
 
 from ..core.clamav import scan
 from ..core.db import now, uid
 from ..infrastructure.providers import ServiceError
-from .documents import validate_upload, IMAGE_SUFFIXES, IMAGE_MEDIA_TYPES
+from .document_parsing import IMAGE_MEDIA_TYPES, IMAGE_SUFFIXES, validate_upload
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
-
-
-def validate_image(name, content):
-    if len(content) > MAX_IMAGE_BYTES:
-        raise ServiceError("图片超过 10 MB 限制")
-    suffix = validate_upload(name, content)
-    if suffix not in IMAGE_SUFFIXES:
-        raise ServiceError("附件仅支持 JPEG、PNG、WebP 和静态 GIF 图片")
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(content)) as image:
-                if image.width * image.height > 40_000_000:
-                    raise ServiceError("图片像素超过 4000 万限制，请缩小后上传")
-                if getattr(image, "n_frames", 1) != 1:
-                    raise ServiceError("暂不支持动画图片，请上传静态图片")
-                image.verify()
-            with Image.open(io.BytesIO(content)) as image:
-                image.load()
-    except ServiceError:
-        raise
-    except Exception:
-        raise ServiceError("图片损坏或无法解码，请重新导出后上传") from None
-    return IMAGE_MEDIA_TYPES[suffix]
 
 
 class Attachments:

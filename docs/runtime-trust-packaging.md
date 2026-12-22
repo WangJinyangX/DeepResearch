@@ -1,17 +1,17 @@
 # 运行时与信任数据打包
 
-当前Python镜像从签名的CPython 3.11.18源码构建，使用固定摘要的Debian 13 distroless运行层。构建阶段按锁定SHA安装SQLite与zlib包，并把真实库文件和包记录带入运行层；`uv 0.13.6` 用于安装依赖，导出镜像前移除。实现见[Dockerfile](../Dockerfile)与[运行层整理工具](../scripts/prepare_python_runtime.py)。
+Python 镜像从签名的 CPython 3.11.18 源码构建，使用固定摘要的 Debian 13 distroless 基础镜像。构建阶段校验 SQLite 和 zlib 的 Debian 包摘要，保留包记录和动态链接。构建过程还会为 SQLite 3.55.0 应用 FTS5 补丁，重新编译共享库并核对 SHA-256。最终镜像用这份共享库替换发行包中的库。`uv 0.13.6` 仅用于构建阶段安装依赖。详见[应用配方](../Dockerfile)和[运行层整理工具](../scripts/prepare_python_runtime.py)。
 
 ## CA与时区
 
-[信任数据工具](../scripts/prepare_runtime_trust.py)按[runtime-packages.lock.json](../deployment/runtime-packages.lock.json)核对官方包，替换完整CA目录、bundle、OpenSSL别名、配置及真实包记录，再展开为最终运行层。完整替换使旧目录中的证书不会因层叠加而残留。
+应用和 etcd 各自在构建配方中校验包摘要。[信任数据工具](../scripts/prepare_runtime_trust.py)核对包名、版本及证书指纹，替换完整 CA 目录、bundle、OpenSSL 别名、配置和包记录，再展开为最终运行层。完整替换可避免旧证书因层叠加而残留。[历史审查记录](../deployment/runtime-packages.lock.json)保留了当时的依赖和工具版本。核对现行构建输入时请直接查阅配方和脚本。
 
 包来自Debian签名仓库并核对独立SHA256，版本记录直接来自实际安装包。`SSL_CERT_FILE` 指向有效bundle，Python还核对锁定的certifi数据。测试覆盖已移除根证书的DER指纹、所有可读PEM文件、默认HTTPX信任上下文和过期CAPATH。
 
-etcd构建固定Go 1.27.3与etcd 3.5.34的三个静态目标，使用固定摘要的distroless static Debian 13运行层，并安装同样锁定的CA与时区数据。实际入口、用户、工作目录和端口在[配方](../deployment/docker/Dockerfile.etcd)中声明。
+[etcd 配方](../deployment/docker/Dockerfile.etcd)使用 Go 1.27.5 构建 etcd 3.5.34 的服务端、etcdctl 和 etcdutl，使用固定摘要的 distroless static Debian 13 基础镜像。构建时校验 CA 包以及仓库提供的 `tzdata` 和 `tzdata-legacy` 包。实际入口、用户、工作目录和端口均在配方中声明。
 
 ## 验证入口
 
 单元测试覆盖整树替换、包身份、路径约束与包记录一致性；需要符号链接的用例使用Linux夹具。镜像验证检查真实信任路径与数据摘要、TLS握手、移除根证书的负例、时区文件、etcd读写和Milvus查询。
 
-当前源码的[Security工作流](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035403)已通过完整镜像与原生运行时检查。2026-10-26的隔离验证保留在[历史窗口记录](evidence/optimization-20261026/runtime-trust-window-closure.json)中，使用其当时的镜像与包版本。
+核验新版本时，请检查目标提交的 [Security 工作流](../.github/workflows/security.yml)和对应镜像的原始报告。[历史运行](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035403)和 [2026-10-26 隔离验证](evidence/optimization-20261026/runtime-trust-window-closure.json)仅对应各自当时的镜像与包版本。

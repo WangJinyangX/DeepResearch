@@ -90,7 +90,7 @@ GitHub 的最终工作流状态以本轮提交 SHA 为准；本地记录不替�
 
 仅调整 Vue 模板中的排版、文案和可访问性标记、CSS、字体及页面元信息。`App.vue` 的 `<script setup>` 与修改前逐字一致；API、业务规则、角色、资料范围策略、模型配置、数据库及后端依赖未改。
 
-README 参考旅行规划项目的功能、界面、技术栈、启动与边界组织方式；旧交付记录保存至 [delivery-history.md](delivery-history.md)。截图为本轮本机 Docker 部署的真实浏览器画面，使用临时账号与确定性测试资料。它们证明页面展示和对应流程，不证明模型研究准确率。
+README 参考旅行规划项目的功能、界面、技术栈、启动与边界组织方式；旧交付记录保存至 [delivery-history.md](../../delivery-history.md)。截图为本轮本机 Docker 部署的真实浏览器画面，使用临时账号与确定性测试资料。它们证明页面展示和对应流程，不证明模型研究准确率。
 
 ## 设计与视觉检查
 
@@ -134,7 +134,7 @@ npm run build
 $env:E2E_BASE_URL='http://localhost:8380'
 $env:E2E_KEYCLOAK_BASE_URL='http://localhost:8480'
 $env:E2E_DOCUMENTS='1'
-$env:E2E_SCREENSHOT_DIR='E:\project\DeepResearch\.cache\ui-review\screenshots'
+$env:E2E_SCREENSHOT_DIR=Join-Path (Split-Path -Parent $PWD.Path) '.cache/ui-review/screenshots'
 npm run test:e2e:enterprise
 ```
 

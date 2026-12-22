@@ -1,11 +1,12 @@
 """Linux candidate-only check of real parser limits, timeout reaping and reuse."""
+import argparse
 import asyncio
 import json
 import os
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from backend.core.config import Settings  # noqa: E402
 from backend.core.reliability import ServiceError  # noqa: E402
 from backend.services.parser_process import parse_document  # noqa: E402
@@ -60,4 +61,5 @@ async def main():
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
     asyncio.run(main())

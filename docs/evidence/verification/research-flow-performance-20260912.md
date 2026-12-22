@@ -47,7 +47,7 @@
 
 ## 可复核材料
 
-本次可提交的脱敏汇总见 [eval/research-flow-performance-20260912.json](../eval/research-flow-performance-20260912.json)，包含三次运行的时间、阶段耗时、用量、核验计数与聚焦评估汇总，不包含令牌、用户资料或抓取正文。
+本次可提交的脱敏汇总见 [eval/evidence/research-flow-performance-20260912.json](../../../eval/evidence/research-flow-performance-20260912.json)，包含三次运行的时间、阶段耗时、用量、核验计数与聚焦评估汇总，不包含令牌、用户资料或抓取正文。
 
 本机完整证据保留在 `.cache/verification/real-chain-20260912/` 和 `.cache/verification/flow-performance/`，包括逐节点事件、任务快照、日志和实际报告；这些目录被 Git 忽略，不随提交发布。回归入口为 `tests/research/test_research_performance.py`、`tests/test_providers.py`、`frontend/src/auth.test.ts`。真实聚焦评估复现命令：
 
