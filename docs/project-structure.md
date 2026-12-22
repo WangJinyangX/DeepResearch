@@ -39,7 +39,7 @@
 - 数据库迁移和历史数据升级见 [migrations](../migrations/README.md)。真实组件测试位于 [tests/integration](../tests/integration)，使用独立环境。
 - Python 核心层依赖约束见 [test_core_dependencies.py](../tests/test_core_dependencies.py)。安全证据回放与当前候选的扫描分别执行，旧证据不能给新镜像放行。
 - [索引契约](../backend/core/embedding_contract.py) 统一模型配置指纹和迁移期间的调用限制。检索与恢复沿用原有指纹，修改时同时验证旧索引可读、访问权变化和缓存失效。
-- [Worker 运行时](../backend/services/runtime.py) 负责领取、取消与恢复，执行异常只允许更新该 Worker 已领取的执行代次。[核验契约](../backend/research/verification_contract.py) 筛选有完整来源记录的已核验结论，运行时复查当前权限，再用[报告模块](../backend/research/reporting.py) 输出。部分结果不算完整报告。
+- [Worker 运行时](../backend/services/runtime.py) 负责领取、取消与恢复，执行异常只允许更新该 Worker 已领取的执行代次。[核验契约](../backend/research/verification_contract.py) 筛选有完整来源记录的已核验结论，运行时复查当前权限，再用[报告模块](../backend/research/reporting.py) 输出。恢复部分报告时，同一来源 ID 的核验快照若不一致，排除引用它的结论，只列出保留结论实际引用的来源。部分结果不算完整报告。
 
 ## 常用脚本
 

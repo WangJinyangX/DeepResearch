@@ -1,3 +1,5 @@
+import pytest
+
 from backend.domain.models import Analysis, Evidence, Verification
 from backend.research.graph import ResearchGraph
 from backend.research.evidence_policy import validate_claim
@@ -355,7 +357,8 @@ async def test_partial_recovery_ignores_legacy_contract_even_when_verdict_would_
     assert '旧结论' in report and len(sources) == 1
 
 
-async def test_failure_recovers_only_claims_with_intact_source_bindings(runtime, monkeypatch):
+@pytest.mark.parametrize("reverse", [False, True])
+async def test_failure_recovers_only_claims_with_intact_source_bindings(runtime, monkeypatch, reverse):
     import json
     from backend.domain.models import RunRequest
     from backend.research.verification_contract import VERIFICATION_CONTRACT, VERIFICATION_WIRE
@@ -367,7 +370,7 @@ async def test_failure_recovers_only_claims_with_intact_source_bindings(runtime,
     run = await runtime.create("alice", RunRequest(topic="partial report", client_request_id="partial-bindings"))
     current = await runtime.claim_run(run["id"], expected_attempt=0)
 
-    async def save(text, ids, sources):
+    async def save(text, ids, sources, *, cache_key=None):
         data = {
             "contract_version": VERIFICATION_CONTRACT, "wire_version": VERIFICATION_WIRE,
             "verdict": {"checks": [{"index": 0, "supported": True, "reason": "matched",
@@ -375,9 +378,9 @@ async def test_failure_recovers_only_claims_with_intact_source_bindings(runtime,
             "input": {"claims": [{"index": 0, "text": text, "source_ids": ids}], "sources": sources},
         }
         await runtime.db.execute("INSERT INTO verified_claims(run_id,cache_key,result) VALUES(?,?,?)",
-                                 (run["id"], text, json.dumps(data)))
+                                 (run["id"], cache_key or text, json.dumps(data)))
 
-    valid = {"id": "W-1", "kind": "web", "text": "保留结论"}
+    valid = {"id": "W-1", "kind": "web", "text": "保留结论。再次核验。"}
     await save("缺失的来源", ["W-1", "W-2"], {"W-1": valid})
     await save("空引用", [], {})
     await save("来源错配", ["W-2"], {"W-2": valid})
@@ -389,10 +392,21 @@ async def test_failure_recovers_only_claims_with_intact_source_bindings(runtime,
     assert await runtime.partial_report(run["id"]) == ("", [])
     await save("保留结论", ["W-1"], {"W-1": valid})
 
+    await save("再次核验", ["W-1"], {"W-1": valid})
+    other = {"id": "W-other", "kind": "web", "text": "仅与冲突来源一起引用"}
+    # A new query for the same URL may select a different passage from the page.
+    shared = {"id": "W-page", "kind": "web", "url": "https://example.org/study"}
+    snapshots = [("甲结论", {"W-page": {**shared, "text": "甲结论"}, "W-other": other}),
+                 ("乙结论", {"W-page": {**shared, "text": "乙结论"}})]
+    for index, (text, items) in enumerate(reversed(snapshots) if reverse else snapshots):
+        await save(text, list(items), items, cache_key=f"page-{index}")
+
     await runtime.fail(run["id"], "provider stopped", attempt=current["attempt_count"])
     result = await runtime.db.owned_run(run["id"], "alice")
     assert result["status"] == "failed"
     assert result["validation"]["quality"] == "partial" and result["validation"]["verification_pending"]
+    assert "甲结论" not in result["report"] and "乙结论" not in result["report"]
+    assert "再次核验 [W-1]" in result["report"]
     assert result["sources"] == [valid]
     assert "保留结论 [W-1]" in result["report"]
     assert all(text not in result["report"] for text in ("缺失的来源", "空引用", "来源错配", "损坏引用"))

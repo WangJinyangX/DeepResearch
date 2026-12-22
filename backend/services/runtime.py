@@ -24,7 +24,7 @@ from ..core.postgres import PostgresDatabase
 from .documents import Documents
 from .attachments import Attachments
 from ..research.graph import ResearchGraph
-from ..research.verification_contract import CURRENT_VERIFICATION, recover_verified_claims
+from ..research.verification_contract import CURRENT_VERIFICATION, consistent_partial_claims, recover_verified_claims
 from ..research.reporting import md_text
 from ..core.observability import configure_task_logger, error_category, inject_trace_context, run_label
 from ..core.metrics import DLQ_DEPTH, DLQ_EVENTS, FAILURES, QUEUE_DEPTH, RUNS, RUN_SECONDS, FALLBACKS
@@ -692,21 +692,21 @@ class Runtime:
         run = await self.db.one("SELECT * FROM runs WHERE id=?", (run_id,))
         if not run:
             return "", []
-        claims, sources = {}, {}
-        for row in await self.db.rows("SELECT result FROM verified_claims WHERE run_id=?", (run_id,)):
+        candidates = []
+        for row in await self.db.rows("SELECT result FROM verified_claims WHERE run_id=? ORDER BY cache_key", (run_id,)):
             for text, cited in recover_verified_claims(row["result"]):
                 try:
                     if not self.settings.demo_mode:
                         await validate_sources(self.db, run["user_id"], cited)
                 except ServiceError:
                     continue
-                claims[text] = [item["id"] for item in cited]
-                sources.update({item["id"]: item for item in cited})
+                candidates.append((text, cited))
+        claims, sources = consistent_partial_claims(candidates)
         if not claims:
             return "", []
         report = "# 已核验的部分结果\n\n其余内容尚未完成核验；以下不构成完整研究报告。\n\n"
         report += "\n\n".join(md_text(text) + " " + " ".join(f"[{key}]" for key in ids) for text, ids in claims.items())
-        return report, list(sources.values())
+        return report, sources
 
     async def dead_letters(self, user):
         rows = await self.db.rows("""SELECT d.run_id,d.category,d.message,d.failed_at,d.recovered_at,r.status

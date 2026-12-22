@@ -226,3 +226,22 @@ def _matches_snapshot(item, key):
     else:
         return False
     return all(isinstance(item.get(field), str) and item[field].strip() for field in fields)
+
+
+def consistent_partial_claims(candidates):
+    """Exclude claims whose references cannot share a single source list."""
+    snapshots, conflicts = {}, set()
+    for _, cited in candidates:
+        for item in cited:
+            key = item["id"]
+            # Web IDs identify URLs. Separate queries may have verified different passages.
+            if snapshots.setdefault(key, item) != item:
+                conflicts.add(key)
+
+    claims = {}
+    for text, cited in candidates:
+        ids = [item["id"] for item in cited]
+        if conflicts.isdisjoint(ids):
+            claims[text] = ids
+    sources = {key: snapshots[key] for ids in claims.values() for key in ids}
+    return claims, list(sources.values())
