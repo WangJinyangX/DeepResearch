@@ -3,7 +3,7 @@ services:
   postgres:
     image: dr-vendor-postgres:17.12-gosu-go1.27.5-r32
     platform: linux/amd64
-    build: {context: ., dockerfile: Dockerfile.postgres}
+    build: {context: ., dockerfile: deployment/docker/Dockerfile.postgres}
     environment: {POSTGRES_USER: deepresearch, POSTGRES_PASSWORD: verification-only, POSTGRES_DB: deepresearch}
     healthcheck: {test: [CMD-SHELL, "pg_isready -U deepresearch"], interval: 3s, timeout: 3s, retries: 30}
   redis:

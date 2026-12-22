@@ -136,7 +136,7 @@ services:
   backend:
     <<: *defaults
     deploy: {replicas: 2}
-    build: {context: ./business-backend}
+    build: {context: ., dockerfile: business-backend/Dockerfile}
     mem_limit: 1g
     cpus: 1
     tmpfs: [/tmp:size=128m]
