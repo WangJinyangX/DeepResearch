@@ -15,9 +15,7 @@ from ..core.db import Database, now, uid
 from ..core.metrics import RAG_RETRIEVAL_SECONDS, RAG_VECTOR_CANDIDATES, RAG_VECTOR_REFILLS
 from ..infrastructure.providers import ServiceError
 from ..infrastructure.object_store import ObjectStore
-from .document_parsing import (IMAGE_SUFFIXES as IMAGE_SUFFIXES, IMAGE_MEDIA_TYPES as IMAGE_MEDIA_TYPES,
-                               validate_upload as validate_upload, semantic_chunks as semantic_chunks,
-                               split_document as split_document, tokens)
+from .document_parsing import semantic_chunks, tokens, validate_upload
 from .retrieval_contract import RetrievalResults, valid_chunk, normalize_hits, score
 from .evidence_lifecycle import EvidenceLifecycle
 from .document_access import access_sql, access_args, register_owner, require_document

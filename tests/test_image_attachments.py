@@ -13,7 +13,6 @@ from backend.domain.models import RunRequest
 from backend.infrastructure.providers import ServiceError, SearchResults
 from backend.research.graph import ResearchGraph
 from backend.research.evidence_policy import validate_claim
-from backend.services.attachments import validate_image
 from backend.services.runtime import ConflictError
 from backend.services.runtime import Runtime
 from tests.helpers import finish
@@ -34,20 +33,57 @@ def picture(format="PNG"):
     return data.getvalue()
 
 
-@pytest.mark.parametrize("format,name", [("PNG", "x.png"), ("JPEG", "x.jpg"), ("WEBP", "x.webp"), ("GIF", "x.gif")])
-def test_valid_images(format, name):
-    assert validate_image(name, picture(format)).startswith("image/")
+@pytest.mark.parametrize("format,name,media_type", [
+    ("PNG", "x.png", "image/png"),
+    ("JPEG", "x.jpg", "image/jpeg"),
+    ("JPEG", "x.jpeg", "image/jpeg"),
+    ("WEBP", "x.webp", "image/webp"),
+    ("GIF", "x.gif", "image/gif"),
+])
+async def test_valid_images(runtime, format, name, media_type):
+    data = picture(format)
+    image = await runtime.attachments.add("alice", "alice", name, data)
+    assert image["status"] == "ready"
+    assert image["media_type"] == media_type
+    assert await runtime.attachments.store.get("uploads", image["id"]) == data
+    assert not await runtime.attachments.store.exists("quarantine", image["id"])
 
 
-def test_invalid_images_and_requests():
-    for name, data in [("x.png", b"\x89PNG\r\n\x1a\nbroken"), ("x.jpg", picture()), ("x.txt", b"text"), ("x.png", b"x" * (10*1024*1024+1))]:
-        with pytest.raises(ServiceError):
-            validate_image(name, data)
-    stream = io.BytesIO()
-    Image.new("RGB", (10, 10), "white").save(stream, format="GIF", save_all=True,
-                                             append_images=[Image.new("RGB", (10, 10), "black")])
-    with pytest.raises(ServiceError, match="动画"):
-        validate_image("animated.gif", stream.getvalue())
+async def test_invalid_attachment_metadata_leaves_no_rows_or_files(runtime):
+    for name, data, reason in [
+        ("x.jpg", picture(), "签名"),
+        ("x.txt", b"text", "附件仅支持"),
+        ("x.png", picture().ljust(10 * 1024 * 1024 + 1), "10 MB"),
+    ]:
+        with pytest.raises(ServiceError, match=reason):
+            await runtime.attachments.add("alice", "alice", name, data)
+    assert not await runtime.db.rows("SELECT id FROM attachments")
+    for area in ("uploads", "quarantine"):
+        assert not any((runtime.settings.data_dir / area).iterdir())
+
+
+@pytest.mark.parametrize("name,reason", [("incomplete.png", "损坏"), ("animated.gif", "动画")])
+async def test_parser_rejected_image_stays_quarantined(runtime, name, reason):
+    if name == "animated.gif":
+        stream = io.BytesIO()
+        Image.new("RGB", (10, 10), "white").save(
+            stream, format="GIF", save_all=True, append_images=[Image.new("RGB", (10, 10), "black")]
+        )
+        data = stream.getvalue()
+    else:
+        data = picture()[:8]  # Keep the PNG signature so decoding happens in the parser process.
+    with pytest.raises(ServiceError, match=reason) as error:
+        await runtime.attachments.add("alice", "alice", name, data)
+    assert error.value.code == "parse_rejected"
+    row, = await runtime.db.rows("SELECT id, status FROM attachments")
+    assert row["status"] == "quarantined"
+    assert await runtime.attachments.store.get("quarantine", row["id"]) == data
+    assert not await runtime.attachments.store.exists("uploads", row["id"])
+    with pytest.raises(LookupError):
+        await runtime.attachments.visible(row["id"], "alice", "alice")
+
+
+def test_attachment_ids_and_default_topic():
     for payload in ({}, {"attachment_ids": ["a"]*2}, {"attachment_ids": list("abcde")}):
         with pytest.raises(ValidationError):
             RunRequest(client_request_id=uid(), **payload)
