@@ -13,7 +13,7 @@ data
 test-results
 **/test-results
 **/playwright-report
-.local/personal
+**/.local
 AGENTS.md
 **/AGENTS.md
 **/.env

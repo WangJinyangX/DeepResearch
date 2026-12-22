@@ -102,7 +102,7 @@
         "deployment/security/go-stdlib-20261112-evidence/Go-LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
         "deployment/security/go-stdlib-20261112-evidence/source.lock.json": "20746730bbf420fce6ed6765e79bac882c02d237f5a51cf212581840ff019dbe",
         "deployment/security/codeql-grafana-license-directory-addendum-20261112.json": "98387c241d54ca8d180e2331b6c50c63d429d0489b2f74e1760997da31aadb0d",
-        ".dockerignore": "bf08274f1b2099859c085694e386a743072bc87d11772bb2cbc5d4487cef9261",
+        ".dockerignore": "ba86d0da7f8d321801b45fa83cf98695cd53ee28905bb644f0e7ecb2e6b870c0",
         "business-backend/Dockerfile": "2ef9463a6be4728bb1d3165ac5035e6baaa935e3b0c6c51ade2ecdd72dd74671",
         "business-backend/maven-container-settings.xml": "1acca1c25300fa7e82d4dcba4e67390d144ed49cea1e2e5cf27f9d83cd6191a1",
         "business-backend/runtime/backend_busybox_benign.py": "056c23944daff0ebbc8048e9e8c63ae8b56c0c3bca5a36d021cd7780874787fd",
@@ -1443,6 +1443,10 @@
       "scripts/check_production_config.py": {
         "before": "22068428043a16b1d92daefd611aa853b680eeecaf6e651ba2afc0668cddda8e",
         "after": "ebb9ded3fd2e616d0fb85abff9d8400b628306fd19596cecce0e5eb6273a9e27"
+      },
+      ".dockerignore": {
+        "before": "bf08274f1b2099859c085694e386a743072bc87d11772bb2cbc5d4487cef9261",
+        "after": "ba86d0da7f8d321801b45fa83cf98695cd53ee28905bb644f0e7ecb2e6b870c0"
       }
     },
     "consolidated": {
@@ -1458,6 +1462,7 @@
         "sha256": "19bd47fbd4cade3c1e9a7d24172848f8d3132a6144301d50351dd4c44518c704"
       }
     },
-    "scope": "The standalone cloud manifest now includes the repository build context and Java recipe previously supplied by the overlay. The preflight uses that single manifest. The PostgreSQL recipe and single-host production overlay moved byte-for-byte. The database builds still use the root context and the same ignore rules. No copy source, frontend webroot, reviewed finding identity or runtime privileges changed."
+    "scope": "The standalone cloud manifest now includes the repository build context and Java recipe previously supplied by the overlay. The preflight uses that single manifest. The PostgreSQL recipe and single-host production overlay moved byte-for-byte. The database builds still use the root context with the updated default exclusion. No copy source, frontend webroot, reviewed finding identity or runtime privileges changed.",
+    "context": "Exclude all .local directories in the default context. Verified with synthetic root and nested inputs. Historical recipe-specific contexts remain separate. No change to the reviewed application behavior."
   }
 }
