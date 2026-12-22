@@ -37,7 +37,7 @@ def test_bad_archive_digest_fails_before_any_extraction():
 
 
 def test_changed_inputs_and_scope_fail_closed():
-    expected = {"backend/research/graph.py": "same", "uv.lock": "same", "eval/cases.json": "same"}
+    expected = {"backend/research/graph.py": "same", "uv.lock": "same", "eval/answer_quality_cases.json": "same"}
     check_fingerprints(expected, dict(expected))
     for path in expected:
         with pytest.raises(ValueError, match="input differs"):
