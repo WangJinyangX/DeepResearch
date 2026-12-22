@@ -125,8 +125,9 @@ async def test_vector_failure_preserves_lexical_result_and_retries_recovery(runt
     assert result['local_results'] and {'source': 'local', 'outcome': 'vector_unavailable'} in result['local_outcomes']
 
 
+@pytest.mark.parametrize("stage", ["embedding", "vector"])
 @pytest.mark.parametrize("expire", [True, False])
-async def test_vector_search_timeout_diagnostics_and_recovery(runtime, monkeypatch, expire):
+async def test_vector_search_timeout_diagnostics_and_recovery(runtime, monkeypatch, stage, expire):
     await indexed(runtime)
     runtime.settings.rag_vector_timeout_seconds = 0.1
 
@@ -136,20 +137,41 @@ async def test_vector_search_timeout_diagnostics_and_recovery(runtime, monkeypat
         raise TimeoutError("upstream private error")
 
     with monkeypatch.context() as patch:
-        patch.setattr(runtime.vectors, "search", unavailable)
+        if stage == "embedding":
+            patch.setattr(runtime.providers, "embed", unavailable)
+        else:
+            patch.setattr(runtime.vectors, "search", unavailable)
         async with asyncio.timeout(3):
             rows = await runtime.documents.search("alice", ["ALPHA"], run_id="probe")
     assert rows and rows.reasons == ["vector_unavailable"]
     assert not await runtime.db.one("SELECT result FROM document_search_cache")
     event = await runtime.db.one("SELECT data FROM events WHERE run_id='probe' AND type='local_retrieval'")
     assert json.loads(event["data"])["vector_failures"] == [{
-        "stage": "vector", "error": "TimeoutError", "budget_expired": expire, "budget_seconds": 0.1,
+        "stage": stage, "error": "TimeoutError", "budget_expired": expire, "budget_seconds": 0.1,
     }]
     assert "private error" not in event["data"]
     runtime.settings.rag_vector_timeout_seconds = 3
     recovered = await runtime.documents.search("alice", ["ALPHA"])
     assert recovered and not recovered.reasons
     assert await runtime.db.one("SELECT result FROM document_search_cache")
+
+
+async def test_model_policy_block_preserves_local_results_without_reporting_vector_failure(runtime, monkeypatch):
+    await indexed(runtime)
+    runtime.settings.demo_mode = False
+    runtime.settings.allow_internal_model_processing = False
+    embed = AsyncMock()
+    search = AsyncMock()
+    monkeypatch.setattr(runtime.providers, "embed", embed)
+    monkeypatch.setattr(runtime.vectors, "search", search)
+
+    rows = await runtime.documents.search("alice", ["ALPHA"], run_id="policy")
+    assert rows and rows.reasons == ["policy_blocked"]
+    embed.assert_not_awaited()
+    search.assert_not_awaited()
+    event = await runtime.db.one("SELECT data FROM events WHERE run_id='policy' AND type='local_retrieval'")
+    assert json.loads(event["data"])["vector_failures"] == []
+    assert not await runtime.db.one("SELECT result FROM document_search_cache")
 
 
 async def test_cache_rehydrates_provenance_and_rejects_corrupt_scores(runtime, monkeypatch):
