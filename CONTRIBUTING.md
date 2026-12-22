@@ -67,6 +67,14 @@ Python、Java 和前端由三个独立作业执行。完整自动检查由 [CI](
 
 修改评测用例时说明原判定为何不符合预期，并补充正反回归；同义表达修正不放宽无依据事实、引用或拒答约束。保留修改前的原始结果，区分历史输出重新判分与新的真实调用。
 
+### 真实联网浏览器验收
+
+[联网用例](frontend/e2e/enterprise.e2e.ts)会调用模型和搜索服务。获得费用授权后，在独立终端准备 Playwright Chromium，确认测试库、卷和身份服务均与日常环境分离。
+
+1. 用 `E2E_COMPOSE_PROJECT` 指定隔离项目，`E2E_COMPOSE_FILES` 按加载顺序列出编排文件，用分号分隔。将 `E2E_BASE_URL`、`E2E_KEYCLOAK_BASE_URL` 分别设为该项目 Web 和 Keycloak 的 HTTP 回环地址，核对端口与 OIDC 回调。通过私密环境变量提供隔离项目的 `E2E_KEYCLOAK_ADMIN_PASSWORD`。[启动脚本](scripts/e2e-enterprise.mjs)会创建临时账号并清理测试数据。中断后先核对残留。
+2. 保持 `CI` 和 `E2E_PREVIEW` 未设置，避免自动重试和预览站点。仅在本轮设置 `E2E_LIVE=1`，将 `E2E_GREP` 设为 `live research workflow`，为 `E2E_LIVE_ROUND` 选用新名称（如 `run-01`）。从仓库根目录运行 `npm run test:e2e:enterprise --prefix frontend`，在 `.cache/eval/live-browser/<轮次>/` 核对[三道题](eval/live_research_cases.json)的结果和失败记录。`partial` 只计为部分回答。
+3. 独立评分也会调用真实模型。确认评分费用获授权且三份结果齐全后，在根目录运行 `uv run --frozen python scripts/evaluate_research.py --live --cases eval/live_research_cases.json --external-results .cache/eval/live-browser/run-01 --output .cache/eval/run-01-review.json`。将两处 `run-01` 换成本轮名称，确保评分文件尚不存在。分别记录研究与评分用量。原始结果和浏览器跟踪文件留在本机。
+
 ## 接口、数据和部署材料
 
 数据库改动新增 Alembic 迁移，保留已执行版本；同步角色授权白名单与旧数据升级验证。共享表新增字段时明确 Java、Python 的写入方。账号、资料与报告变更覆盖权限、并发和重复请求场景。
@@ -83,4 +91,4 @@ Python、Java 和前端由三个独立作业执行。完整自动检查由 [CI](
 
 应用交付采用 Docker/OCI 镜像；Maven 保留源码编译、测试和镜像内 JAR，不执行 `mvn deploy`。源码版本按[源码流程](docs/source-release.md)核对归档、检查和 CI，应用镜像按[Packages 流程](docs/container-packages.md)完成实际候选、许可材料、匿名拉取、运行与适用日常验收。产品版本集中说明源码与镜像对应关系；测试轮次不新建版本，不覆盖公开 Tag／附件／镜像。现有应用制品和独立第三方 `artifact-*` 保留其实际来源与材料职责，不能只因名称删去获取入口。常规应用发版不自动上传 Packages 或部署生产；显式手动工作流的输入和权限须先核对。未完成检查、条件跳过和许可缺口分别记录。
 
-Docker 构建使用独立、LF 检出的干净副本和独立测试配置。Git 忽略规则不控制 Docker 构建上下文；根 `.dockerignore` 是精确镜像审查的绑定输入，修改它需要走对应的重新构建与审查流程，不能直接改写历史授权或哈希。私密日志、恢复包和验收输出放在已排除的 `.cache/`，个人资料放在 `.local/personal/`；不要把其他私密文件放进构建目录。验证发布前，同时检查已跟踪文件、未跟踪文件和 Docker 实际 COPY 范围。
+Docker 构建从按 LF 检出的纯源码或已核验的源码归档开始。使用独立的测试配置，检查未跟踪文件、命名上下文和实际 COPY 范围。Git 忽略规则不控制构建输入。默认上下文排除 `.cache/` 和各级 `.local/`，配方专属的忽略文件可能覆盖默认规则。构建目录内不要存放凭据、私密日志、恢复包或本机验收记录。修改根 `.dockerignore` 时，重新核对受影响的镜像、缓存和当前审核绑定，保留历史审核原件。

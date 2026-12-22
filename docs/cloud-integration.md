@@ -88,12 +88,12 @@ Python span/任务日志用 OTLP/gRPC，配置 OTEL_EXPORTER_OTLP_ENDPOINT=https
 
 ## Compose 应用层
 
-云端编排为独立入口，不与 compose.yaml 混用；不部署本机数据/身份组件，五个应用角色各默认两个副本，edge 与 Agent gateway 分发，无会话粘滞。当前 Backend 固定源码修复需要仓库根构建上下文，使用下述额外 build overlay；原云端模板保持历史冻结字节。该 overlay 只修改 Backend 的构建 context/dockerfile，不改变云端运行配置，详见 [Backend 修复范围](backend-busybox-security-20261113.md)。以下命令从仓库根目录执行。
+从仓库根目录单独使用[云端编排](../deployment/compose/compose.cloud.yaml)，不要叠加根目录的 `compose.yaml`。云端编排依赖外部数据和身份服务，五个应用角色默认各运行两个副本，由 edge 和 Agent gateway 分发请求，无需会话粘滞。Backend 已直接使用仓库根目录作为构建上下文。升级时移除旧的 `-f deployment/compose/compose.cloud.backend-build.yaml` 参数。旧版双文件命令仅供[历史复核](backend-busybox-security-20261113.md)。
 
 ```powershell
 python scripts/check_production_config.py --env-file .env.cloud --output .cache/cloud-preflight.json
 # 外部服务/恢复点准备、审批和迁移验收后，在目标机器启动。
-docker compose --project-directory . --env-file .env.cloud -f deployment/compose/compose.cloud.yaml -f deployment/compose/compose.cloud.backend-build.yaml up -d --build --wait --wait-timeout 300
+docker compose --project-directory . --env-file .env.cloud -f deployment/compose/compose.cloud.yaml up -d --build --wait --wait-timeout 300
 python scripts/probe_external.py --base-url https://你的域名
 ```
 
@@ -121,7 +121,7 @@ python scripts/probe_external.py --base-url https://你的域名
 
 保存脱敏配置检查、角色/证书失败用例、真实CRUD、OIDC流程、单副本退出、Redis只读、Worker恢复、受限资料权限、异人审核与冻结报告下载结果。完整模型质量需另行费用授权，采用独立题集、调用预算与质量门槛。容量要求与RPO/RTO实际记录见[生产验收](production-readiness.md#部署与发布验收)。
 
-托管平台配置 PostgreSQL PITR/备份、S3版本/生命周期、IdP配置/数据库及索引快照。独立数据库/Bucket/索引前缀/身份与project恢复，禁模型外发和通知，按身份→数据库/检查点→对象→匹配索引→Redis/Outbox→只读核验→Worker/入口恢复，核对账号权限、引用、正式报告哈希与下载。scripts/recovery.py 只处理单机冷备，不自动恢复托管服务。本机自动备份保持停用；日常升级单独安排恢复点与维护窗口。
+托管平台配置 PostgreSQL PITR/备份、S3版本/生命周期、IdP配置/数据库及索引快照。独立数据库/Bucket/索引前缀/身份与project恢复，禁模型外发和通知，按身份→数据库/检查点→对象→匹配索引→Redis/Outbox→只读核验→Worker/入口恢复，核对账号权限、引用、正式报告哈希与下载。scripts/recovery.py 只处理单机冷备，不自动恢复托管服务。升级前核实目标环境的备份策略，安排维护窗口并验证恢复点。
 
 ## 外部逻辑恢复工具
 

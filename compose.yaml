@@ -452,7 +452,7 @@ services:
     platform: linux/amd64
     build:
       context: .
-      dockerfile: Dockerfile.postgres
+      dockerfile: deployment/docker/Dockerfile.postgres
     environment:
       POSTGRES_DB: deepresearch
       POSTGRES_USER: deepresearch
@@ -473,7 +473,7 @@ services:
     platform: linux/amd64
     build:
       context: .
-      dockerfile: Dockerfile.postgres
+      dockerfile: deployment/docker/Dockerfile.postgres
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
