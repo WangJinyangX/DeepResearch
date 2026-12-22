@@ -72,6 +72,8 @@ python scripts/recovery.py restore --path .cache/pre-upgrade-backup --project dr
 
 ### 更新应用与复验
 
+从 v1.0.0 升级至 v1.0.1 时，除了三个应用镜像，还需更新本地构建的 etcd、Milvus 和 Keycloak。服务版本和卷路径保持不变。新构建更新了两个 Go 服务共用的网关依赖和身份服务的系统库。准备好[首次安装](../README.md)所用的构建工具、上游输入与 MinIO 构建镜像，保留原镜像 ID 和配置用于回退。使用下方第 1 步的 `$deployment` 参数，在第 2 步前执行 `python scripts/build_milvus_legacy.py` 和 `docker compose @deployment --parallel 1 build etcd milvus keycloak`，检查原覆盖文件没有把新标签改回旧镜像。仅拉取应用镜像或直接使用 `--no-build` 无法完成依赖更新。在隔离副本验证 etcd 键空间、Milvus 集合和索引、Keycloak 身份库及原有角色映射，并确认旧镜像能读取演练后的数据。
+
 1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v101-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
 2. 确认依赖镜像就绪，执行 `docker compose @deployment config --quiet` 和 `docker compose @deployment pull agent backend web`，核对拉取的镜像与目标摘要。执行 `docker compose @deployment up -d --no-build --pull never --wait --wait-timeout 600`，再以 `docker compose @deployment ps -a` 检查一次性作业和常驻服务。
 3. 对照升级前的业务库与身份库，核实研究任务及状态、报告和引用、成员关系、授权、资料与向量索引、身份账号及角色映射。区分迁移、会话、审计及新业务引起的变化。无法解释的差异先保留证据并暂停开放写入。

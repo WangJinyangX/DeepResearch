@@ -5,7 +5,7 @@ from docx import Document
 
 from backend.services.documents import split_document
 from backend.research.evidence_policy import validate_claim
-from backend.research.graph import compact_limitations
+from backend.research.reporting import compact_limitations
 
 
 def source(text, *, access="fulltext", domain="a.example", trust=""):

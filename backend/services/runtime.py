@@ -24,11 +24,13 @@ from ..core.postgres import PostgresDatabase
 from .documents import Documents
 from .attachments import Attachments
 from ..research.graph import ResearchGraph
-from ..research.verification_contract import CURRENT_VERIFICATION
+from ..research.verification_contract import CURRENT_VERIFICATION, consistent_partial_claims, recover_verified_claims
+from ..research.reporting import md_text
 from ..core.observability import configure_task_logger, error_category, inject_trace_context, run_label
 from ..core.metrics import DLQ_DEPTH, DLQ_EVENTS, FAILURES, QUEUE_DEPTH, RUNS, RUN_SECONDS, FALLBACKS
 from ..infrastructure.providers import Providers
 from ..core.errors import ServiceError
+from ..core.embedding_contract import check_embedding_barrier
 from ..infrastructure.reranker import RerankerClient
 from ..infrastructure.vectors import VectorIndex
 from ..core.reliability import Execution, execution, quality
@@ -136,7 +138,6 @@ class Runtime:
 
     async def require_queue(self) -> None:
         """Mutation admission; historical reads do not depend on Redis."""
-        from .embedding_migration import check_embedding_barrier
         await check_embedding_barrier(self.db)
         if self.stopping:
             raise ServiceError("服务正在下线，请稍后重试", code="service_draining")
@@ -414,7 +415,6 @@ class Runtime:
             await self.db.event(run["id"], "warning", {"message": "报告已生成，语义记忆保存失败：" + str(exc)})
 
     async def claim_run(self, run_id, resume=False, expected_attempt=None):
-        from .embedding_migration import check_embedding_barrier
         try:
             await check_embedding_barrier(self.db)
         except ServiceError as exc:
@@ -479,7 +479,7 @@ class Runtime:
                 asyncio.current_task().research_attempt = attempt
                 context_token = execution.set(Execution(self.db, self.settings, run_id, attempt))
                 usage_token = usage_scope.set(UsageScope(run['user_id'], run.get('created_by') or run['user_id'], 'research'))
-                heartbeat = asyncio.create_task(self.heartbeat(run_id, attempt, asyncio.current_task()), name=f"heartbeat-{run_id}")
+                heartbeat = asyncio.create_task(self.heartbeat(run_id, attempt, asyncio.current_task(), started=started), name=f"heartbeat-{run_id}")
                 await self.refresh_queue_depth()
                 await self.db.event(run_id, "running", {"resumed": resume, "attempt": attempt})
                 config = {"configurable": {"thread_id": run_id}, "recursion_limit": 80}
@@ -587,6 +587,8 @@ class Runtime:
                             await conn.commit()
                     if not affected(completed):
                         return
+                    RUNS.labels(status=status).inc()
+                    RUN_SECONDS.observe(time.monotonic() - started)
                     RESULT_QUALITY.labels(quality=validation["quality"]).inc()
                     for reason in validation["reasons"]:
                         FALLBACKS.labels(reason=reason).inc()
@@ -602,8 +604,6 @@ class Runtime:
                         DLQ_EVENTS.labels(action="recovered", category=dead_letter["category"]).inc()
                         await self.refresh_dead_letter_depth()
                     usage = await self.db.one("SELECT llm_calls,search_calls FROM counters WHERE run_id=?", (run_id,)) or {}
-                    RUNS.labels(status=status).inc()
-                    RUN_SECONDS.observe(time.monotonic() - started)
                     self.logger.info("run=%s phase=completed status=%s sources=%d llm_calls=%d search_calls=%d",
                                      run_label(run_id), status, len(result.get("evidence", [])),
                                      usage.get("llm_calls", 0), usage.get("search_calls", 0))
@@ -621,19 +621,26 @@ class Runtime:
                 if await self.db.execute("UPDATE runs SET status=?,updated_at=? WHERE id=? AND status='running' AND attempt_count=?",
                                          (status, now(), run_id, attempt)):
                     await self.db.event(run_id, status, {"message": "任务已停止，可从检查点继续"})
-                self.logger.warning("run=%s phase=cancelled status=%s", run_label(run_id), status)
+                    self.logger.warning("run=%s phase=cancelled status=%s", run_label(run_id), status)
         except TimeoutError:
-            self.logger.error("run=%s phase=failed category=timeout", run_label(run_id))
-            await self.fail(run_id, "本次执行达到时限；已停止后续调用，上游请求结果可能未知", "interrupted", "timeout", attempt=attempt)
+            if attempt is None:
+                self.logger.error("run=%s phase=admission category=timeout", run_label(run_id))
+                return
+            changed = await self.fail(run_id, "本次执行达到时限；已停止后续调用，上游请求结果可能未知", "interrupted", "timeout", attempt=attempt)
+            if changed:
+                self.logger.error("run=%s phase=failed category=timeout", run_label(run_id))
         except Exception as exc:
             category = exc.code if isinstance(exc, ServiceError) else error_category(exc)
-            FAILURES.labels(category=category).inc()
-            RUNS.labels(status="failed").inc()
-            RUN_SECONDS.observe(time.monotonic() - started)
-            self.logger.error("run=%s phase=failed category=%s", run_label(run_id), category)
-            if not isinstance(exc, ServiceError) or exc.code != "execution_lost":
-                await self.fail(run_id, str(exc) if isinstance(exc, ServiceError) else "研究执行失败，请检查服务配置或重试", category=category, attempt=attempt,
-                                detail=exc.detail() if isinstance(exc, ServiceError) else None)
+            if attempt is None:
+                self.logger.error("run=%s phase=admission category=%s", run_label(run_id), category)
+                return
+            if isinstance(exc, ServiceError) and exc.code == "execution_lost":
+                return
+            changed = await self.fail(run_id, str(exc) if isinstance(exc, ServiceError) else "研究执行失败，请检查服务配置或重试",
+                                      category=category, attempt=attempt, started=started,
+                                      detail=exc.detail() if isinstance(exc, ServiceError) else None)
+            if changed:
+                self.logger.error("run=%s phase=failed category=%s", run_label(run_id), category)
         finally:
             if heartbeat:
                 heartbeat.cancel()
@@ -643,7 +650,10 @@ class Runtime:
             if usage_token is not None:
                 usage_scope.reset(usage_token)
 
-    async def fail(self, run_id, message, status="failed", category="runtime_failure", attempt=None, detail=None):
+    async def fail(self, run_id, message, status="failed", category="runtime_failure", *, attempt: int | None, detail=None, started=None):
+        # Admission can fail before a duplicate delivery learns that another worker owns the run.
+        if attempt is None:
+            return False
         detail = detail or {"code": category, "retryable": True, "action": "恢复后继续", "result_unknown": category == "timeout"}
         report, sources = "", []
         if detail.get("code") not in {"permission_revoked", "source_permission_denied", "source_changed", "egress_denied", "execution_lost",
@@ -654,55 +664,49 @@ class Runtime:
         validation = {"quality": "partial" if sources else "unverified", "verification_pending": True,
                       "kind": "research", "reasons": [detail["code"]]}
         async with self.db.connection() as conn:
-            changed = await conn.execute("UPDATE runs SET status=?,error=?,updated_at=?,error_info=?,report=?,sources=?,validation=? WHERE id=? AND status='running'"
-                                        + (" AND attempt_count=?" if attempt is not None else ""),
+            changed = await conn.execute("UPDATE runs SET status=?,error=?,updated_at=?,error_info=?,report=?,sources=?,validation=? "
+                                        "WHERE id=? AND status='running' AND attempt_count=?",
                                         (status, message, now(), json.dumps(detail, ensure_ascii=False), report,
-                                         json.dumps(sources, ensure_ascii=False), json.dumps(validation, ensure_ascii=False), run_id) + ((attempt,) if attempt is not None else ()))
+                                         json.dumps(sources, ensure_ascii=False), json.dumps(validation, ensure_ascii=False), run_id, attempt))
             if affected(changed):
                 await conn.execute("INSERT INTO events(run_id,type,data,created_at) VALUES(?,?,?,?)",
                                    (run_id, "error", json.dumps({"message": message, "status": status}), now()))
+                if status == "failed":
+                    await conn.execute("DELETE FROM dead_letter_runs WHERE run_id=?", (run_id,))
+                    await conn.execute(
+                        "INSERT INTO dead_letter_runs(run_id,user_id,category,message,failed_at,recovered_at) "
+                        "SELECT id,user_id,?,?,?,'' FROM runs WHERE id=?", (category, message[:240], now(), run_id))
             await conn.commit()
         changed = affected(changed)
-        if changed:
-            if status == "failed":
-                run = await self.db.one("SELECT user_id FROM runs WHERE id=?", (run_id,))
-                await self.db.execute("DELETE FROM dead_letter_runs WHERE run_id=?", (run_id,))
-                await self.db.execute("INSERT INTO dead_letter_runs(run_id,user_id,category,message,failed_at,recovered_at) VALUES(?,?,?,?,?,'' )", (run_id, run["user_id"], category, message[:240], now()))
-                DLQ_EVENTS.labels(action="created", category=category).inc()
-                await self.refresh_dead_letter_depth()
+        if changed and status == "failed":
+            FAILURES.labels(category=category).inc()
+            RUNS.labels(status="failed").inc()
+            if started is not None:
+                RUN_SECONDS.observe(time.monotonic() - started)
+            DLQ_EVENTS.labels(action="created", category=category).inc()
+            await self.refresh_dead_letter_depth()
         await self.refresh_queue_depth()
+        return changed
 
     async def partial_report(self, run_id):
-        from ..research.graph import supported_indices, md_text
         run = await self.db.one("SELECT * FROM runs WHERE id=?", (run_id,))
         if not run:
             return "", []
-        claims, sources = {}, {}
-        for row in await self.db.rows("SELECT result FROM verified_claims WHERE run_id=?", (run_id,)):
-            try:
-                data = json.loads(row["result"])
-                inputs = {item["index"]: item for item in data["input"]["claims"]}
-                verdict = CURRENT_VERIFICATION.load_saved(data, {index:item["text"] for index,item in inputs.items()}, allow_partial=True)
-            except (KeyError, TypeError, ValueError):
-                continue
-            if verdict is None:
-                continue
-            approved = supported_indices(verdict, set(inputs), {i: item["text"] for i, item in inputs.items()})
-            for index in approved:
-                claim = inputs[index]
-                cited = [data["input"]["sources"][key] for key in claim["source_ids"]]
+        candidates = []
+        for row in await self.db.rows("SELECT result FROM verified_claims WHERE run_id=? ORDER BY cache_key", (run_id,)):
+            for text, cited in recover_verified_claims(row["result"]):
                 try:
                     if not self.settings.demo_mode:
                         await validate_sources(self.db, run["user_id"], cited)
                 except ServiceError:
                     continue
-                claims[claim["text"]] = claim["source_ids"]
-                sources.update({item["id"]: item for item in cited})
+                candidates.append((text, cited))
+        claims, sources = consistent_partial_claims(candidates)
         if not claims:
             return "", []
         report = "# 已核验的部分结果\n\n其余内容尚未完成核验；以下不构成完整研究报告。\n\n"
         report += "\n\n".join(md_text(text) + " " + " ".join(f"[{key}]" for key in ids) for text, ids in claims.items())
-        return report, list(sources.values())
+        return report, sources
 
     async def dead_letters(self, user):
         rows = await self.db.rows("""SELECT d.run_id,d.category,d.message,d.failed_at,d.recovered_at,r.status
@@ -817,12 +821,14 @@ class Runtime:
                 ("累计时限或自动恢复次数已耗尽，已停止自动恢复", detail, now(),
                  "# 研究草稿\n\n本任务已达到累计时限或自动恢复上限，未完成核验。", run_id))
             if affected(result):
-                FAILURES.labels(category="budget_exhausted").inc()
                 await conn.execute("INSERT INTO events(run_id,type,data,created_at) VALUES(?,?,?,?)",
                                    (run_id, "done", json.dumps({"status": "failed", "code": "budget_exhausted"}), now()))
             await conn.commit()
+        if affected(result):
+            FAILURES.labels(category="budget_exhausted").inc()
+            RUNS.labels(status="failed").inc()
 
-    async def heartbeat(self, run_id: str, attempt: int, owner=None) -> None:
+    async def heartbeat(self, run_id: str, attempt: int, owner=None, *, started=None) -> None:
         while True:
             await asyncio.sleep(RUN_HEARTBEAT_SECONDS)
             try:
@@ -833,10 +839,12 @@ class Runtime:
                     continue
             except ServiceError as exc:
                 if exc.code != "execution_lost":
-                    await self.fail(run_id, str(exc), attempt=attempt, detail=exc.detail())
-                    if owner:
-                        owner.cancel()
-                    return
+                    changed = await self.fail(run_id, str(exc), category=exc.code, attempt=attempt,
+                                              detail=exc.detail(), started=started)
+                    if changed:
+                        if owner:
+                            owner.cancel()
+                        return
             except Exception:
                 if owner:
                     owner.cancel("heartbeat_unavailable")
@@ -933,7 +941,6 @@ class Runtime:
             await self.ready()
         except ServiceError:
             return {key: False for key in result if key != "reasons"} | {"reasons": ["database_unavailable"]}
-        from .embedding_migration import check_embedding_barrier
         try:
             await check_embedding_barrier(self.db)
         except ServiceError as exc:

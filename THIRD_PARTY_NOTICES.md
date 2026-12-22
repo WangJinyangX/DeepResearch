@@ -10,6 +10,7 @@
 
 | 内容与位置 | 许可与已保留说明 | 来源与边界 |
 | --- | --- | --- |
+| grpc-gateway v1.16.0 构建补丁，`deployment/vendors/grpc-gateway/` | Copyright (c) 2015, Gengo, Inc. [原版权与许可全文](deployment/vendors/grpc-gateway/LICENSE.txt) | 在[原版本](https://github.com/grpc-ecosystem/grpc-gateway/tree/v1.16.0)的独立构建副本中采用[上游变更](https://github.com/grpc-ecosystem/grpc-gateway/commit/72123cd4f32545f6e1376873f412dcdcbcf29acc)提供的禁用行为。用于本地构建 etcd 和 Milvus。 |
 | Bricolage Grotesque 字体，`frontend/public/fonts/` | SIL Open Font License 1.1；[原版权与全文](frontend/public/fonts/OFL.txt) | Copyright 2022 The Bricolage Grotesque Project Authors；[字体来源](frontend/public/fonts/README.txt)。字体不改为 MIT。 |
 | Docker Library Python 原始配方，`deployment/vendors/python311/Dockerfile.upstream` | MIT；[原版权与全文](deployment/vendors/python311/LICENSE.docker-library-python) | Copyright (c) 2014 Docker, Inc.；[精确上游提交与配方摘要](deployment/vendors/python311/source-lock.json)。CPython 本身与运行时依赖另按其许可证。 |
 | Loki `pkg/push` 的 Go／Proto 文件，`deployment/vendors/loki/push/` | Apache-2.0；[原许可证](deployment/vendors/loki/push/LICENSE) | [固定上游提交、原文件摘要及模块锁修改](deployment/vendors/loki/source.lock.json)。此子目录的许可不能代表整个 Loki 服务。 |
@@ -44,7 +45,8 @@ Grafana、Loki、Tempo 和 MinIO／Silo 是独立部署的第三方程序。其�
 
 | 组件 | 精确源码入口与本地修改材料 |
 | --- | --- |
-| 当前 Grafana 13.2.5 | [上游固定提交](https://github.com/grafana/grafana/tree/ce471d869a4810cd83c987dd3521c4b67689dbb6)、[该版本许可范围](https://github.com/grafana/grafana/blob/ce471d869a4810cd83c987dd3521c4b67689dbb6/LICENSING.md)。默认 AGPL-3.0-only，部分目录另有许可。当前批准制品的 DeepResearch 构建输入为 [`c6acf98ca5d753b6981153f49108f43c62dbef0d`](https://github.com/WangJinyangX/DeepResearch/tree/c6acf98ca5d753b6981153f49108f43c62dbef0d)，包括 `deployment/docker/Dockerfile.grafana-20261107`、`deployment/vendors/grafana-20261107/` 与复用的 `deployment/vendors/grafana/` 输入。 |
+| Grafana 13.2.8 | [固定上游版本](https://github.com/grafana/grafana/tree/db943fe6f93c5dcb22699c02e4afa046369dd8cf)与[许可范围](https://github.com/grafana/grafana/blob/db943fe6f93c5dcb22699c02e4afa046369dd8cf/LICENSING.md)。`scripts/build_grafana_20261211.py` 和 `deployment/docker/Dockerfile.grafana-20261211` 使用上游发行版的静态资源并重建服务程序。 |
+| 历史 Grafana 13.2.5 | [上游固定提交](https://github.com/grafana/grafana/tree/ce471d869a4810cd83c987dd3521c4b67689dbb6)、[该版本许可范围](https://github.com/grafana/grafana/blob/ce471d869a4810cd83c987dd3521c4b67689dbb6/LICENSING.md)。默认 AGPL-3.0-only，部分目录另有许可。历史批准制品的 DeepResearch 构建输入为 [`c6acf98ca5d753b6981153f49108f43c62dbef0d`](https://github.com/WangJinyangX/DeepResearch/tree/c6acf98ca5d753b6981153f49108f43c62dbef0d)，包括 `deployment/docker/Dockerfile.grafana-20261107`、`deployment/vendors/grafana-20261107/` 与复用的 `deployment/vendors/grafana/` 输入。 |
 | 13 个 Grafana 插件 | [逐插件源模块、版本、提交和摘要](deployment/vendors/grafana-20261107/plugin-modules.json)；依赖锁及签名验证修改由上述固定构建输入提供。每个插件及其依赖按自身许可，不能仅凭 Grafana 主程序许可推定。官方前端资产继续来自锁定的原始插件，修改后的后端明确使用维护者信任。 |
 | Loki 3.7.9 | [上游固定提交](https://github.com/grafana/loki/tree/d3b4a2f76bfc5625abee7ceb00b8896fa3c31549)、[该提交许可证](https://github.com/grafana/loki/blob/d3b4a2f76bfc5625abee7ceb00b8896fa3c31549/LICENSE)、[本地来源及修改锁](deployment/vendors/loki/source.lock.json)、[构建配方](deployment/docker/Dockerfile.loki)。 |
 | Tempo 2.10.10 | [上游固定提交](https://github.com/grafana/tempo/tree/f317720e7e5191a7f282e8f7d6fe5387ae6015b4)、[仓库内 AGPL 全文](deployment/vendors/tempo/LICENSE)、[本地来源及修改锁](deployment/vendors/tempo/source.lock.json)、[构建配方](deployment/docker/Dockerfile.tempo)。 |

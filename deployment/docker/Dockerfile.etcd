@@ -1,7 +1,7 @@
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS build
 ARG GOPROXY=https://proxy.golang.org
 ENV GOPROXY=${GOPROXY} CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2 GOMEMLIMIT=768MiB
-RUN apk add --no-cache git
+RUN apk add --no-cache git patch
 WORKDIR /source
 ADD --checksum=sha256:6d575a3fbeece5230290314d74f5c93dbb53ee3bcb564465b63cbea673740805 https://codeload.github.com/etcd-io/etcd/tar.gz/38e57443c51fc9a3cc6a943fa8ed10381f66ce5c /tmp/etcd.tar.gz
 RUN tar -xzf /tmp/etcd.tar.gz --strip-components=1 \
@@ -15,20 +15,28 @@ RUN tar -xzf /tmp/etcd.tar.gz --strip-components=1 \
     && test "$(git rev-parse 'refs/tags/etcdutl/v3.5.34^{commit}')" = 38e57443c51fc9a3cc6a943fa8ed10381f66ce5c \
     && git reset --mixed 38e57443c51fc9a3cc6a943fa8ed10381f66ce5c
 COPY deployment/vendors/etcd/modules/ /source/
+COPY deployment/vendors/grpc-gateway/ /gateway/
+# Read shared module downloads as a proxy. Only the private extraction is patched.
+ENV GOMODCACHE=/tmp/build-modules GOPROXY="file:///go/pkg/mod/cache/download|${GOPROXY}"
 # Real VCS metadata keeps the original version (+dirty for the declared patch).
 # Read-only locks prevent opportunistic dependency upgrades during image builds.
-RUN --mount=type=cache,target=/go/pkg/mod,id=dr-vendor-go-mod-20261026 \
+RUN --mount=type=cache,target=/go/pkg/mod,id=dr-vendor-go-mod-20261026,ro \
     --mount=type=cache,target=/root/.cache/go-build,id=dr-vendor-go-build-20261026 \
-    set -eu; for component in server etcdctl etcdutl; do \
+    set -eu; cd /source/server; sh /gateway/prepare.sh; mkdir -p /out/go-context; \
+    for component in server etcdctl etcdutl; do \
       cd /source/${component}; \
       go build -p=2 -mod=readonly -buildvcs=true -trimpath \
         -ldflags='-s -w -X=go.etcd.io/etcd/api/v3/version.GitSHA=38e57443c51fc9a3cc6a943fa8ed10381f66ce5c-security-rebuild' \
         -o /out/${component} .; \
+      go list -deps -json -mod=readonly -buildvcs=false . > /tmp/graph.json; \
+      gzip -c < /tmp/graph.json > /out/go-context/${component}.json.gz; \
       go version -m /out/${component} | tee /tmp/build-info; \
       version="$(awk '$1 == "mod" {print $3}' /tmp/build-info)"; \
       case "${version}" in v3.5.34|v3.5.34+dirty) ;; *) exit 1 ;; esac; \
       grep -F 'vcs.revision=38e57443c51fc9a3cc6a943fa8ed10381f66ce5c' /tmp/build-info; \
-    done; mv /out/server /out/etcd; /out/etcd --version
+    done; cd /out; mv server etcd; mv go-context/server.json.gz go-context/etcd.json.gz; \
+    sha256sum etcd etcdctl etcdutl go-context/etcd.json.gz go-context/etcdctl.json.gz go-context/etcdutl.json.gz > go-context/payload.sha256; \
+    cat /tmp/gateway.sha256 >> go-context/payload.sha256; /out/etcd --version
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:18f4cc26c9ffa7f20a359298be7deadac5c607c8e03a02b8119f1a5fc2f82c99 AS runtime-base
 FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS trust-source
 # Only genuine CA/timezone data and records leave this authenticated packaging
@@ -53,7 +61,8 @@ RUN python3 /tmp/prepare_runtime_trust.py --runtime-root /runtime-root --kind ca
     && python3 /tmp/prepare_runtime_trust.py --runtime-root /runtime-root --kind tz-with-legacy
 FROM scratch
 COPY --from=runtime-package /runtime-root/ /
-COPY --from=build /out/ /usr/local/bin/
+COPY --from=build /out/etcd /out/etcdctl /out/etcdutl /usr/local/bin/
+COPY --from=build /out/go-context/ /usr/share/deepresearch/etcd-go/
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 USER 0
