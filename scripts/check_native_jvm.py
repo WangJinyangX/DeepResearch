@@ -401,6 +401,13 @@ def validate_full_inventory(sbom, profile):
     counts = Counter(a.get("type") for a in artifacts)
     if any(counts[key] < count for key, count in profile["minimum_packages"].items()):
         raise NativeGateError("Full JVM/image inventory coverage is below its reviewed package baseline")
+    if "rpm" in profile["minimum_packages"]:
+        packages = sorted(
+            [item["name"], item["version"], item["metadata"]["architecture"]]
+            for item in artifacts if item["type"] == "rpm"
+        )
+        if packages != profile["rpm_packages"]:
+            raise NativeGateError("RPM inventory differs from the reviewed runtime packages")
 
 
 def validate_scan(report, sbom):

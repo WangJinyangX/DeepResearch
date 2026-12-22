@@ -540,6 +540,7 @@ class Documents:
         vector_candidate_limit = max(limit * 3, fusion_candidate_limit)
 
         vector_observations = []
+        vector_failures = []
         async def retrieve_query(query):
             lexical_started = time.monotonic()
             lexical = sql_lexical.get(query, {}) if indexed else await self.lexical(bm25.get_scores, tokens(query))
@@ -547,16 +548,20 @@ class Documents:
             hits, failures = {}, set()
             embed_started = time.monotonic()
             embed_ms, vector_ms = 0.0, 0.0
+            stage = "embedding"
+            budget = self.settings.rag_vector_timeout_seconds
+            deadline = asyncio.timeout(budget)
             try:
                 if not self.settings.demo_mode and not self.settings.allow_internal_model_processing:
                     raise ServiceError("内部查询未获准外发，使用关键词检索", code="embedding_policy_blocked", retryable=False)
-                async with asyncio.timeout(self.settings.rag_vector_timeout_seconds):
+                async with deadline:
                     embeddings = await self.providers.embed([query])
                 embed_ms = (time.monotonic() - embed_started) * 1000
                 vector_started = time.monotonic()
                 try:
-                    remaining = self.settings.rag_vector_timeout_seconds - (time.monotonic() - embed_started)
-                    async with asyncio.timeout(max(0, remaining)):
+                    stage = "vector"
+                    deadline = asyncio.timeout(max(0, budget - (time.monotonic() - embed_started)))
+                    async with deadline:
                         fetch_limit = vector_candidate_limit
                         refills = 0
                         cap = min(200, vector_candidate_limit * 4)
@@ -589,7 +594,12 @@ class Documents:
                 if isinstance(exc, ServiceError) and exc.code in {"execution_lost", "permission_revoked", "budget_exhausted",
                                                                   "usage_budget_exhausted", "egress_denied"}:
                     raise
-                failures.add("policy_blocked" if isinstance(exc, ServiceError) and exc.code == "embedding_policy_blocked" else "vector_unavailable")
+                if isinstance(exc, ServiceError) and exc.code == "embedding_policy_blocked":
+                    failures.add("policy_blocked")
+                else:
+                    failures.add("vector_unavailable")
+                    vector_failures.append({"stage": stage, "error": type(exc).__name__,
+                                            "budget_expired": deadline.expired(), "budget_seconds": budget})
             RAG_RETRIEVAL_SECONDS.labels(stage="query_embedding").observe(embed_ms / 1000)
             RAG_RETRIEVAL_SECONDS.labels(stage="vector_search").observe(vector_ms / 1000)
             return lexical, hits, failures, embed_ms, vector_ms
@@ -658,6 +668,7 @@ class Documents:
             "ranking_stage": selected[0]["ranking_stage"] if selected else "fusion",
             "total_ms": round((time.monotonic() - started) * 1000, 2),
             "candidates": len(ranked), "selected": len(selected), "reasons": sorted(reasons),
+            "vector_failures": vector_failures,
             "vector_candidates": {key:sum(item[key] for item in vector_observations) for key in ("requested","received","valid","invalid","refills")}})
         await self.check_corpus(user, corpus_hash)
         context_rows = await self.lexical_index.neighbors(user, selected) if indexed else all_chunks

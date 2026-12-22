@@ -1136,7 +1136,8 @@ class ResearchGraph:
             parts.append("未形成通过证据校验的结论。请补充资料后重试。")
         warnings = await self.db.rows("SELECT data FROM events WHERE run_id=? AND type='warning'", (state["run_id"],))
         limitations = compact_limitations(
-            state.get("limitations", []) + state["gaps"],
+            # Checkpoints store the evidence judge's free-form review notes in limitations.
+            state["gaps"],
             state["conflicts"],
             [json.loads(row["data"])["message"] for row in warnings],
             removed_claims=len(approved) < index,

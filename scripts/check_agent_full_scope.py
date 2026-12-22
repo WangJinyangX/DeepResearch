@@ -75,15 +75,15 @@ JSON_RUNTIME_PROFILE_SHA256 = "b28bd2c1002cef68bebd24df49952aace61dc579a22ac6b2b
 PARTIAL_SOURCES_PROFILE_NAME = "agent-partial-sources-20261222"
 PARTIAL_SOURCES_PROFILE_PATH = ROOT / "deployment/security/agent-partial-sources-20261222-profile.json"
 PARTIAL_SOURCES_PROFILE_SHA256 = "a9c320bdc5db96a18cfc73894e2d5cdc3ea80c2cbef8f68142e7b820bc664b39"
-ATTACHMENT_PARSER_PROFILE_NAME = "agent-attachment-parser-20261222"
-ATTACHMENT_PARSER_PROFILE_PATH = ROOT / "deployment/security/agent-attachment-parser-20261222-profile.json"
-ATTACHMENT_PARSER_PROFILE_SHA256 = "0c5ddd16d84bd90de6300e660c549950783aea6a7746a20bc80f56a547d03f73"
+METEORJSON_PROFILE_NAME = "agent-meteorjson-20261222"
+METEORJSON_PROFILE_PATH = ROOT / "deployment/security/agent-meteorjson-20261222-profile.json"
+METEORJSON_PROFILE_SHA256 = "008d23ffb15aaf0bd89f20ca0dacbd1b4496ef71840f9f9f50692df5d376ac79"
 PROFILE_NAMES = (
     PROFILE_NAME, ORDINARY_PROFILE_NAME, PROVIDER_PROFILE_NAME, REFERENCE_PROFILE_NAME,
     STRUCTURED_PROFILE_NAME, CURRENT_PROFILE_NAME, PREVIOUS_SOUP_PROFILE_NAME, SOUP_PROFILE_NAME,
     SOUP41_PROFILE_NAME, GAP_PROFILE_NAME, NATIVE_BACKPORT_PROFILE_NAME, RESEARCH_V0113_PROFILE_NAME,
     RESEARCH_V100_PROFILE_NAME, SQLITE_PROFILE_NAME, FTS5_PROFILE_NAME, SQLITE355_PROFILE_NAME,
-    RESEARCH_CONTRACTS_PROFILE_NAME, JSON_RUNTIME_PROFILE_NAME, PARTIAL_SOURCES_PROFILE_NAME, ATTACHMENT_PARSER_PROFILE_NAME,
+    RESEARCH_CONTRACTS_PROFILE_NAME, JSON_RUNTIME_PROFILE_NAME, PARTIAL_SOURCES_PROFILE_NAME, METEORJSON_PROFILE_NAME,
 )
 
 
@@ -115,8 +115,8 @@ def profile_identity(name):
         return GAP_PROFILE_PATH, GAP_PROFILE_SHA256
     if name == NATIVE_BACKPORT_PROFILE_NAME:
         return NATIVE_BACKPORT_PROFILE_PATH, NATIVE_BACKPORT_PROFILE_SHA256
-    if name == ATTACHMENT_PARSER_PROFILE_NAME:
-        return ATTACHMENT_PARSER_PROFILE_PATH, ATTACHMENT_PARSER_PROFILE_SHA256
+    if name == METEORJSON_PROFILE_NAME:
+        return METEORJSON_PROFILE_PATH, METEORJSON_PROFILE_SHA256
     if name == PARTIAL_SOURCES_PROFILE_NAME:
         return PARTIAL_SOURCES_PROFILE_PATH, PARTIAL_SOURCES_PROFILE_SHA256
     if name == JSON_RUNTIME_PROFILE_NAME:
@@ -351,6 +351,20 @@ def adjudicate(report, inspection, runtime, profile, *, actual_config_raw, scan_
         not runtime["locale_trees"] and runtime["lc_messages"] in {"C", "POSIX"},
         "Unfixed gettext issue requires renewed locale applicability review",
     )
+    if profile["name"] == METEORJSON_PROFILE_NAME:
+        require(
+            not any(
+                item.get("FixedVersion")
+                for result in results for item in result.get("Vulnerabilities", [])
+                if item["VulnerabilityID"] in {"CVE-2026-137940", "CVE-2026-146838"}
+            ),
+            "New upstream fix requires renewed review of the backport or locale conditions",
+        )
+        require(
+            runtime["lc_ctype"] in {"C", "POSIX"} and runtime["ctype_encoding"] == "ANSI_X3.4-1968"
+            and runtime["locpath"] is None,
+            "Character locale or external locale path requires renewed review",
+        )
     require(not runtime["bzip2recover"], "Affected bzip2recover component is present")
     sqlite = profile["sqlite"]
     require(

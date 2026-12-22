@@ -75,7 +75,7 @@ Java 通过 Outbox 投递研究任务，Python Worker 执行研究图并保存�
 
 | 目的 | 来源与入口 | 需要的工具 |
 | --- | --- | --- |
-| 获取预构建应用镜像 | [v1.0.1 快速上手](#v101-快速上手)，先确认版本页已列出三个镜像摘要 | Git、Python 3.11.5 至 3.13、uv、Docker Linux/amd64、Compose v2 |
+| 获取预构建应用镜像 | [v1.0.1 快速上手](#v101-快速上手)，先确认版本页已列出三个镜像摘要 | Git、Python 3.11.5 至 3.13、uv、Docker Linux/amd64、Compose v2、[原生编译工具](docs/source-release.md#原生依赖) |
 | 从固定源码构建 | [源码启动](docs/source-release.md#克隆后启动) | 同上，Java 和 Node 由 Docker 构建 |
 | 修改当前开发源码 | [开发指南](CONTRIBUTING.md#开发环境) | 完整开发检查另需 Python／uv、JDK 21／Maven、Node.js 22／npm |
 
@@ -89,7 +89,11 @@ Java 通过 Outbox 投递研究任务，Python Worker 执行研究图并保存�
 
 **先确认可用性。** 以下命令适用于 [v1.0.1 版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1) 已公开源码标签并列出 Agent、Backend、Web 三个 Linux/amd64 镜像摘要的情况。准备发布期间请使用 [v1.0.0](#v100-快速上手)。各项验收结果以对应版本页为准。
 
-**前置条件。** 以下命令面向 Windows PowerShell 和 Docker Desktop 的 Linux/amd64 引擎。准备 Git、Python 3.11.5 至 3.13、uv 和 Compose v2。首次安装需要联网下载并构建 Milvus、MinIO 等依赖。Docker 引擎需能访问镜像仓库、固定上游源码、Go 模块代理和 ClamAV 特征库。正式发布的镜像平台为 Linux/amd64。原生 arm64 和其他宿主系统的完整安装未验。已有部署请沿用原项目名和覆盖文件，先核对[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
+**前置条件。** 以下命令面向 Windows PowerShell 和 Docker Desktop 的 Linux/amd64 引擎。准备 Git、Python 3.11.5 至 3.13、uv 和 Compose v2。
+
+即使使用预构建镜像，宿主机首次执行 `uv run` 也可能需要编译 `meteorjson` 和 [Pillow 的 ImageMath 扩展](deployment/vendors/pillow-13.0.0/README.md)。请准备 Rust 1.95 或更高版本、Cargo 和兼容的 C 编译工具链，详见[原生依赖说明](docs/source-release.md#原生依赖)。
+
+首次安装需要联网下载并构建 Milvus、MinIO 等依赖。Docker 引擎需能访问镜像仓库、固定上游源码、Go 模块代理和 ClamAV 特征库。正式发布的镜像平台为 Linux/amd64。原生 arm64 和其他宿主系统的完整安装未验。已有部署请沿用原项目名和覆盖文件，先核对[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
 
 首次构建 Milvus 时，安装脚本还会构建 GCC 14.4.0 运行库和 Milvus 的 C++ 依赖。安装期间可通过 Docker 构建输出查看进度。
 
