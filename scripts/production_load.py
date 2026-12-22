@@ -219,7 +219,7 @@ async def main(args):
             try:
                 index = VectorIndex(settings, database)
                 if args.existing_workspace:
-                    from backend.services.embedding_migration import embedding_fingerprint
+                    from backend.core.embedding_contract import embedding_fingerprint
                     recorded = await database.one("SELECT value FROM metadata WHERE key='embedding_fingerprint'")
                     if not recorded or recorded['value'] != embedding_fingerprint(settings):
                         raise ValueError('Existing corpus requires its original matching embedding fingerprint')

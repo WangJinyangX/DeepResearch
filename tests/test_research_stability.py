@@ -353,3 +353,46 @@ async def test_partial_recovery_ignores_legacy_contract_even_when_verdict_would_
                              (json.dumps(data), run['id'], 'old-contract'))
     report, sources = await runtime.partial_report(run['id'])
     assert '旧结论' in report and len(sources) == 1
+
+
+async def test_failure_recovers_only_claims_with_intact_source_bindings(runtime, monkeypatch):
+    import json
+    from backend.domain.models import RunRequest
+    from backend.research.verification_contract import VERIFICATION_CONTRACT, VERIFICATION_WIRE
+
+    async def hold(*args, **kwargs):
+        return True
+
+    monkeypatch.setattr(runtime, "schedule", hold)
+    run = await runtime.create("alice", RunRequest(topic="partial report", client_request_id="partial-bindings"))
+    current = await runtime.claim_run(run["id"], expected_attempt=0)
+
+    async def save(text, ids, sources):
+        data = {
+            "contract_version": VERIFICATION_CONTRACT, "wire_version": VERIFICATION_WIRE,
+            "verdict": {"checks": [{"index": 0, "supported": True, "reason": "matched",
+                "atomic_checks": [{"target_id": "0:0", "text": text, "supported": True}]}]},
+            "input": {"claims": [{"index": 0, "text": text, "source_ids": ids}], "sources": sources},
+        }
+        await runtime.db.execute("INSERT INTO verified_claims(run_id,cache_key,result) VALUES(?,?,?)",
+                                 (run["id"], text, json.dumps(data)))
+
+    valid = {"id": "W-1", "kind": "web", "text": "保留结论"}
+    await save("缺失的来源", ["W-1", "W-2"], {"W-1": valid})
+    await save("空引用", [], {})
+    await save("来源错配", ["W-2"], {"W-2": valid})
+    await save("损坏引用", ["W-2"], {"W-2": None})
+    await save("损坏资料", ["L"], {"L": {"id": "L", "kind": "local", "text": "内容",
+                                      "document_id": ["wrong type"], "chunk_id": "1"}})
+    await save("损坏附件", ["A"], {"A": {"id": "A", "kind": "attachment", "text": "内容", "attachment_id": {}}})
+    monkeypatch.setattr(runtime.settings, "demo_mode", False)
+    assert await runtime.partial_report(run["id"]) == ("", [])
+    await save("保留结论", ["W-1"], {"W-1": valid})
+
+    await runtime.fail(run["id"], "provider stopped", attempt=current["attempt_count"])
+    result = await runtime.db.owned_run(run["id"], "alice")
+    assert result["status"] == "failed"
+    assert result["validation"]["quality"] == "partial" and result["validation"]["verification_pending"]
+    assert result["sources"] == [valid]
+    assert "保留结论 [W-1]" in result["report"]
+    assert all(text not in result["report"] for text in ("缺失的来源", "空引用", "来源错配", "损坏引用"))

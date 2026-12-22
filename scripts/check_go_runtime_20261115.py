@@ -19,6 +19,7 @@ from scripts.capture_go_native_20261112 import capture as capture_native  # noqa
 from scripts.grafana_source_build_facts_20261110 import capture  # noqa: E402
 from scripts.go_stdlib_rebuild_20261112 import TOOLCHAIN, require, verify_trivy_source  # noqa: E402
 from scripts.check_image_secrets import assess as assess_secrets  # noqa: E402
+from scripts import gateway_backport as gateway  # noqa: E402
 from scripts import milvus_go_source_20261211 as milvus_go  # noqa: E402
 from scripts import check_grafana_source_build_20261110 as shared  # noqa: E402
 
@@ -204,6 +205,11 @@ def load_observability_context(profile, root=ROOT):
         required_inputs.update(path.relative_to(root).as_posix() for path in source.iterdir() if path.is_file())
     require(required_inputs <= receipt['source_inputs'].keys(), 'A shipped observability source input is unbound')
     for name, expected in receipt['source_inputs'].items():
+        if name == gateway.ETCD_RECIPE and profile in {'etcd', 'etcdctl', 'etcdutl'}:
+            # Retain the pre-backport dependency graph as an independent baseline.
+            require(expected == gateway.PREVIOUS_ETCD, 'Unexpected previous etcd recipe')
+            gateway.verify_build(root)
+            expected = gateway.BUILD_INPUTS[name]
         require(shared.digest(shared.checked(root, name)) == expected, 'Current Go source input changed: ' + name)
     projection = gzip.decompress(graph_path.read_bytes())
     require(receipt['projection_sha256'] == spec['graph_sha256']
@@ -250,9 +256,10 @@ def load_tempo_proof():
     return proof
 
 
-def evaluate_findings(scan, graphs, tempo_proof=None, milvus_os_scope=None):
+def evaluate_findings(scan, graphs, tempo_proof=None, milvus_os_scope=None, gateway_targets=()):
     require(assess_secrets(scan)['passed'], 'Every image secret blocks; private raw report retained')
     unresolved, dispositions = [], []
+    corrected = set()
     for result in scan['Results']:
         for finding in result.get('Vulnerabilities', []):
             target = result['Target'].lstrip('/')
@@ -270,6 +277,21 @@ def evaluate_findings(scan, graphs, tempo_proof=None, milvus_os_scope=None):
                     'package': finding['PkgName'], 'version': finding['InstalledVersion'],
                     'severity': finding['Severity'], 'disposition': 'AFFECTED_PACKAGE_NOT_COMPILED',
                     'risk_acceptance': False})
+            elif finding['VulnerabilityID'] == gateway.CORRECTION and target in gateway_targets:
+                require(target in gateway.RUNTIMES and target not in corrected
+                        and finding['PkgName'] == gateway.MODULE and finding['InstalledVersion'] == gateway.VERSION
+                        and finding['Severity'] == 'CRITICAL' and not finding.get('FixedVersion'),
+                        'Gateway finding identity changed')
+                packages, native = graphs[target]
+                gateway.verify_package(packages)
+                require(any(dep['Path'] == gateway.MODULE and dep['Version'] == gateway.VERSION
+                            and dep['Sum'] == gateway.MODULE_SUM and 'Replace' not in dep for dep in native['Deps']),
+                        'Actual ELF lacks the reviewed gateway module')
+                corrected.add(target)
+                dispositions.append({'id': gateway.CORRECTION, 'target': target, 'package': gateway.MODULE,
+                                     'version': gateway.VERSION, 'severity': finding['Severity'],
+                                     'disposition': 'FIXED_IN_VERIFIED_SOURCE_BACKPORT',
+                                     'source_sha256': gateway.MUX, 'risk_acceptance': False})
             elif milvus_os_scope is not None and result.get('Class') == 'os-pkgs':
                 from scripts.check_milvus_os_20261115 import finding_key
                 key = finding_key(finding)
@@ -302,6 +324,7 @@ def evaluate_findings(scan, graphs, tempo_proof=None, milvus_os_scope=None):
                 unresolved.append({key: finding[key] for key in
                                    ('VulnerabilityID', 'PkgName', 'InstalledVersion', 'Severity')}
                                   | {'target': target})
+    require(corrected == set(gateway_targets), 'Gateway findings no longer match the reviewed targets')
     return {'passed': not unresolved, 'unresolved': unresolved,
             'technical_dispositions': dispositions, 'raw_report_modified': False}
 
@@ -374,6 +397,8 @@ def run(args):
     graphs = {}
     milvus_contexts = (milvus_go.image_contexts(out / 'actual-payload/rootfs.tar', expected)
                        if args.component == 'milvus' else {})
+    etcd_graphs = (gateway.etcd_graphs(out / 'actual-payload/rootfs.tar', expected)
+                   if args.component == 'etcd' else {})
     for target, profile in targets.items():
         if profile in milvus_contexts:
             receipt, packages = milvus_contexts[profile]
@@ -381,6 +406,11 @@ def run(args):
             receipt, packages = load_observability_context(profile)
         else:
             receipt, packages = load_current_context(profile)
+        if profile in etcd_graphs:
+            actual_packages = etcd_graphs[profile]
+            require(gateway.project_packages(actual_packages) == packages,
+                    'The etcd entry, dependency graph or locked module changed')
+            packages = actual_packages
         actual = native[target]['native']
         verify_graph(actual, receipt, packages)
         graphs[target] = packages, actual
@@ -404,7 +434,7 @@ def run(args):
         else:
             from scripts import check_milvus_os_20261115 as milvus_os
         milvus_os_scope = milvus_os.verify(facts, scan, out / 'actual-payload/rootfs.tar')
-    verdict = evaluate_findings(scan, graphs, tempo_proof, milvus_os_scope)
+    verdict = evaluate_findings(scan, graphs, tempo_proof, milvus_os_scope, gateway.RUNTIMES.intersection(targets))
     verdict.update(component=args.component, image_id=facts['image_id'],
                    config_digest=facts['config_digest'], diff_ids=facts['diff_ids'],
                    native_graph_verified=True, all_severities_scanned=True)

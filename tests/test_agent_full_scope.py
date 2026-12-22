@@ -59,6 +59,18 @@ def retained_fts5_root(tmp_path_factory):
                            "8bb5ad03cd4ffdf97e89f017644824abce2992cf")
 
 
+@pytest.fixture(scope="session")
+def retained_sqlite355_root(tmp_path_factory):
+    return retained_review(tmp_path_factory, gate.SQLITE355_PROFILE_NAME,
+                           "90b2e44f84a887d43401ed348d95318efb13f466")
+
+
+@pytest.fixture(scope="session")
+def retained_research_contracts_root(tmp_path_factory):
+    return retained_review(tmp_path_factory, gate.RESEARCH_CONTRACTS_PROFILE_NAME,
+                           "10ef36886f2c7216db64a735c14ddd6645d8b794")
+
+
 @pytest.fixture(params=[name for name in gate.PROFILE_NAMES if name != gate.PREVIOUS_SOUP_PROFILE_NAME])
 def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
     if request.param == gate.SOUP_PROFILE_NAME:
@@ -73,6 +85,10 @@ def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_sqlite_root"))
     elif request.param == gate.FTS5_PROFILE_NAME:
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_fts5_root"))
+    elif request.param == gate.SQLITE355_PROFILE_NAME:
+        monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_sqlite355_root"))
+    elif request.param == gate.RESEARCH_CONTRACTS_PROFILE_NAME:
+        monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_research_contracts_root"))
     profile = gate.load_profile(request.param)
     now = datetime(2026, 11, 10, 12, tzinfo=timezone.utc)
     config = copy.deepcopy(profile["runtime_config"])
@@ -187,6 +203,8 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.SQLITE_PROFILE_NAME: 87,
         gate.FTS5_PROFILE_NAME: 91,
         gate.SQLITE355_PROFILE_NAME: 100,
+        gate.RESEARCH_CONTRACTS_PROFILE_NAME: 100,
+        gate.JSON_RUNTIME_PROFILE_NAME: 100,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -308,6 +326,22 @@ def test_sqlite_upgrade_rejects_previous_loaded_library(reviewed_inputs):
         version=previous["version"], loaded=[{"path": previous["library"], "sha256": previous["sha256"]}]
     )
     with pytest.raises(ValueError, match="SQLite library identity"):
+        decide(reviewed_inputs)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.RESEARCH_CONTRACTS_PROFILE_NAME], indirect=True)
+def test_research_contracts_reject_previous_application_sources(reviewed_inputs):
+    previous = json.loads(gate.SQLITE355_PROFILE_PATH.read_bytes())
+    reviewed_inputs[2]["python_source_closure"] = previous["python_source_closure"]
+    with pytest.raises(ValueError, match="application/Python source closure changed"):
+        decide(reviewed_inputs)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.JSON_RUNTIME_PROFILE_NAME], indirect=True)
+def test_json_runtime_rejects_the_previous_extension(reviewed_inputs):
+    previous = json.loads(gate.RESEARCH_CONTRACTS_PROFILE_PATH.read_bytes())
+    reviewed_inputs[2]["native_elf_closure"] = previous["native_elf_closure"]
+    with pytest.raises(ValueError, match="whole ELF closure changed"):
         decide(reviewed_inputs)
 
 

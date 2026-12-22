@@ -180,3 +180,49 @@ class VerificationContract:
 CURRENT_VERIFICATION = VerificationContract()
 VERIFICATION_CONTRACT = CURRENT_VERIFICATION.contract_version
 VERIFICATION_WIRE = CURRENT_VERIFICATION.wire_version
+
+
+def recover_verified_claims(saved: str):
+    """Yield supported statements with their complete, matching source snapshots.
+
+    A damaged cache record must not prevent failure handling for the entire run.
+    The caller still checks current access and source versions before display.
+    """
+    try:
+        envelope = json.loads(saved)
+        inputs = envelope["input"]
+        claims = validate_program_claims(inputs["claims"])
+        sources = inputs["sources"]
+    except (KeyError, TypeError, ValueError):
+        return
+    if not isinstance(sources, dict):
+        return
+    texts = {claim["index"]: claim["text"] for claim in claims}
+    verdict = CURRENT_VERIFICATION.load_saved(envelope, texts, allow_partial=True)
+    if verdict is None:
+        return
+    approved = supported_indices(verdict, set(texts), texts)
+    for claim in claims:
+        ids = claim.get("source_ids")
+        if claim["index"] not in approved or not isinstance(ids, list) or not ids:
+            continue
+        if not all(isinstance(key, str) and key.strip() for key in ids):
+            continue
+        cited = [sources.get(key) for key in ids]
+        if all(_matches_snapshot(item, key) for key, item in zip(ids, cited, strict=True)):
+            yield claim["text"], cited
+
+
+def _matches_snapshot(item, key):
+    if not isinstance(item, dict) or item.get("id") != key:
+        return False
+    kind = item.get("kind")
+    if kind == "local":
+        fields = ("text", "document_id", "chunk_id")
+    elif kind == "attachment":
+        fields = ("text", "attachment_id")
+    elif kind == "web":
+        fields = ("text",)
+    else:
+        return False
+    return all(isinstance(item.get(field), str) and item[field].strip() for field in fields)

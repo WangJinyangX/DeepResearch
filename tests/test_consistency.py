@@ -138,3 +138,122 @@ async def test_old_attempt_cannot_complete_or_fail_new_attempt(runtime, monkeypa
     state = await runtime.db.owned_run(run['id'], 'alice')
     assert state['status'] == 'running' and state['report'] == '' and state['attempt_count'] == 2
     assert not await runtime.db.rows("SELECT id FROM events WHERE run_id=? AND type='done'", (run['id'],))
+
+
+def failed_run_metrics():
+    from prometheus_client import REGISTRY
+
+
+    return (REGISTRY.get_sample_value("deepresearch_runs_total", {"status": "failed"}) or 0,
+            REGISTRY.get_sample_value("deepresearch_run_duration_seconds_count"))
+
+
+@pytest.mark.parametrize("failure", [OSError, TimeoutError], ids=["read-error", "timeout"])
+async def test_failed_admission_cannot_terminate_an_active_attempt(runtime, monkeypatch, failure):
+    async def hold(*args, **kwargs):
+        return True
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runtime, "schedule", hold)
+        run = await runtime.create("alice", RunRequest(topic="duplicate delivery", client_request_id=uid()))
+    run_id = run["id"]
+    owner = await runtime.claim_run(run_id, expected_attempt=0)
+    assert owner["status"] == "running" and owner["attempt_count"] == 1
+
+    initial = failed_run_metrics()
+    # The duplicate delivery fails on its first read, before it can verify ownership.
+    read = runtime.db.one
+    injected = False
+
+    async def fail_once(*args, **kwargs):
+        nonlocal injected
+        if not injected:
+            injected = True
+            raise failure("temporary admission read failure")
+        return await read(*args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runtime.db, "one", fail_once)
+        await runtime.execute_run(run_id, expected_attempt=0)
+
+    assert injected
+    assert failed_run_metrics() == initial
+    assert await runtime.db.one("SELECT * FROM runs WHERE id=?", (run_id,)) == owner
+    assert not await runtime.db.rows("SELECT id FROM events WHERE run_id=? AND type='error'", (run_id,))
+    assert not await runtime.db.one("SELECT run_id FROM dead_letter_runs WHERE run_id=?", (run_id,))
+
+    await runtime.fail(run_id, "owner failed", attempt=owner["attempt_count"])
+    state = await runtime.db.one("SELECT status,error FROM runs WHERE id=?", (run_id,))
+    assert state == {"status": "failed", "error": "owner failed"}
+    assert await runtime.db.one("SELECT run_id FROM dead_letter_runs WHERE run_id=?", (run_id,))
+
+
+async def test_owned_execution_failure_recorded_once(runtime, monkeypatch):
+    async def hold(*args, **kwargs):
+        return True
+
+    from unittest.mock import AsyncMock
+
+    fail_graph = AsyncMock(side_effect=OSError("graph failed"))
+
+    monkeypatch.setattr(runtime, "schedule", hold)
+    monkeypatch.setattr(runtime.graph, "ainvoke", fail_graph)
+    run = await runtime.create("alice", RunRequest(topic="execution failure", client_request_id=uid()))
+    failures, durations = failed_run_metrics()
+    await runtime.execute_run(run["id"], expected_attempt=0)
+    assert failed_run_metrics() == (failures + 1, durations + 1)
+    fail_graph.assert_awaited_once()
+    assert (await runtime.db.owned_run(run["id"], "alice"))["status"] == "failed"
+    await runtime.execute_run(run["id"], expected_attempt=0)
+    assert failed_run_metrics() == (failures + 1, durations + 1)
+
+
+async def test_heartbeat_failure_counted_once_when_owner_cancelled(runtime, monkeypatch):
+    import backend.services.runtime as module
+    from prometheus_client import REGISTRY
+
+    entered = asyncio.Event()
+    check = module.Execution.check
+
+    async def hold(*args, **kwargs):
+        return True
+
+    async def block_graph(*args, **kwargs):
+        entered.set()
+        await asyncio.Event().wait()
+
+    async def revoked(execution):
+        if entered.is_set():
+            raise ServiceError("account disabled", code="account_disabled")
+        return await check(execution)
+
+    monkeypatch.setattr(runtime, "schedule", hold)
+    monkeypatch.setattr(runtime.graph, "ainvoke", block_graph)
+    monkeypatch.setattr(module, "RUN_HEARTBEAT_SECONDS", 0)
+    monkeypatch.setattr(module.Execution, "check", revoked)
+    run = await runtime.create("alice", RunRequest(topic="heartbeat failure", client_request_id=uid()))
+    failures, durations = failed_run_metrics()
+    labels = {"category": "account_disabled"}
+    previous = REGISTRY.get_sample_value("deepresearch_failures_total", labels) or 0
+    await asyncio.wait_for(runtime.execute_run(run["id"]), 5)
+    state = await runtime.db.owned_run(run["id"], "alice")
+    assert entered.is_set() and state["status"] == "failed"
+    assert state["error_info"]["code"] == "account_disabled"
+    assert failed_run_metrics() == (failures + 1, durations + 1)
+    assert REGISTRY.get_sample_value("deepresearch_failures_total", labels) == previous + 1
+
+    dead_letter = await runtime.db.one("SELECT category FROM dead_letter_runs WHERE run_id=?", (run["id"],))
+    assert dead_letter == {"category": "account_disabled"}
+
+
+async def test_budget_exhaustion_before_claim_has_no_execution_duration(runtime, monkeypatch):
+    async def hold(*args, **kwargs):
+        return True
+
+    monkeypatch.setattr(runtime, "schedule", hold)
+    run = await runtime.create("alice", RunRequest(topic="queued task", client_request_id=uid()))
+    failures, durations = failed_run_metrics()
+    await runtime.exhaust(run["id"])
+    await runtime.exhaust(run["id"])
+    assert (await runtime.db.owned_run(run["id"], "alice"))["status"] == "failed"
+    assert failed_run_metrics() == (failures + 1, durations)

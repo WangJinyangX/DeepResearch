@@ -1,5 +1,6 @@
 """SQLite is the source of truth; vectors are replaceable indexes."""
 import json
+import math
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -59,6 +60,7 @@ CREATE INDEX IF NOT EXISTS audit_workspace ON audit_logs(workspace_id,created_at
 class Database:
     def __init__(self, path: Path):
         self.path = path
+        self._native_ln = None
 
     def guard(self, key):
         return local_guard((str(self.path.resolve()), key))
@@ -66,6 +68,12 @@ class Database:
     @asynccontextmanager
     async def connection(self):
         async with aiosqlite.connect(self.path, timeout=30) as conn:
+            # SQLite builds without math functions still need natural log for BM25.
+            if self._native_ln is None:
+                async with conn.execute("SELECT 1 FROM pragma_function_list WHERE name='ln' AND narg=1") as cursor:
+                    self._native_ln = await cursor.fetchone() is not None
+            if not self._native_ln:
+                await conn.create_function("ln", 1, math.log, deterministic=True)
             conn.row_factory = aiosqlite.Row
             await conn.execute("PRAGMA busy_timeout=30000")
             yield conn

@@ -4,6 +4,35 @@ import re
 from ..domain.models import Claim, ReportDraft, ReportOutline, ReportSection, SourceFacts
 
 
+def md_text(text: str) -> str:
+    return re.sub(r"([\\`*_{}\[\]<>()#!|])", r"\\\1", text.replace("\n", " "))
+
+
+def compact_limitations(gaps: list[str], conflicts: list[str], warnings: list[str], *,
+                        removed_claims: bool, uses_summary: bool) -> list[str]:
+    """Turn noisy node output into a short, actionable report caveat list."""
+    items = []
+    def distinct(values):
+        return list(dict.fromkeys(item.strip() for item in values if item and item.strip()))
+
+    clean_gaps = distinct(gaps)
+    clean_conflicts = distinct(conflicts)
+    clean_warnings = distinct(warnings)
+    if clean_gaps:
+        items.append(f"仍有 {len(clean_gaps)} 项研究缺口；待确认事项：" + "；".join(clean_gaps))
+    if clean_conflicts:
+        items.append(f"存在 {len(clean_conflicts)} 项信息口径冲突；仅保留通过引用核查的差异，不据此选择单一真值。")
+    if clean_warnings:
+        preview = "；".join(clean_warnings[:1])
+        suffix = "等" if len(clean_warnings) > 1 else ""
+        items.append(f"检索或访问受到限制：{preview}{suffix}")
+    if removed_claims:
+        items.append("部分草稿结论未通过证据校验，已从正文删除。")
+    if uses_summary:
+        items.append("部分引用仅取得搜索摘要，未核查完整正文。")
+    return items[:4] or ["未发现影响当前结论的额外研究局限；重要结论仍建议核查原文。"]
+
+
 def quoted_facts(extracted: SourceFacts, sources: list[dict]) -> list[dict]:
     """Accept only known sources and complete, contiguous original sentences."""
     originals = {source['id']: source for source in sources}
