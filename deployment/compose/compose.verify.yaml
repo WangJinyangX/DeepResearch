@@ -12,7 +12,7 @@ services:
     platform: linux/amd64
     healthcheck: {test: [CMD, redis-cli, ping], interval: 3s, timeout: 3s, retries: 30}
   etcd:
-    image: dr-vendor-etcd:3.5.34-go1.27.3-xnet0.60-vcs-20261026
+    image: dr-vendor-etcd:3.5.34-go1.27.5-gateway-20261222
     platform: linux/amd64
     build: {context: ., dockerfile: deployment/docker/Dockerfile.etcd}
     command: etcd -advertise-client-urls=http://etcd:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
@@ -24,7 +24,7 @@ services:
     command: [silo, server, /data]
     healthcheck: {test: [CMD, silo, healthcheck, --url, 'http://localhost:9000', --timeout, 3s, live], interval: 3s, timeout: 5s, retries: 30}
   milvus:
-    image: dr-vendor-milvus:3.0.3-go1.26.12-noble-20261211
+    image: dr-vendor-milvus:3.0.3-go1.26.12-gateway-20261222
     platform: linux/amd64
     build: {context: ., dockerfile: deployment/docker/Dockerfile.milvus-noble-20261122}
     command: [milvus, run, standalone]
@@ -41,6 +41,7 @@ services:
       retries: 120
       start_period: 30s
   migrate:
+    healthcheck: { disable: true }
     image: deepresearch-verify
     command: alembic upgrade head
     environment: {DATABASE_URL: 'postgresql+asyncpg://deepresearch:verification-only@postgres:5432/deepresearch'}
@@ -88,6 +89,7 @@ services:
     depends_on: {api: {condition: service_healthy}}
     healthcheck: {test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8001')"], interval: 5s, timeout: 5s, retries: 30}
   tests:
+    healthcheck: { disable: true }
     image: deepresearch-verify
     command: python -m pytest tests/integration -q -p no:cacheprovider --basetemp=/tmp/dr-tests
     environment: *env

@@ -18,6 +18,7 @@ from scripts import check_grafana_source_build_20261114 as current  # noqa: E402
 from scripts.retained_source_review_20261112 import snapshot  # noqa: E402
 from scripts import go_lock_upgrade_20261122 as lock_upgrade  # noqa: E402
 from scripts import check_grafana_20261211 as grafana_refresh  # noqa: E402
+from scripts import gateway_backport as gateway  # noqa: E402
 from scripts.milvus_go_source_20261211 import load_review as load_milvus_source_review  # noqa: E402
 
 
@@ -92,11 +93,11 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
                     and inventories[target] == backend['previous_inventory_sha256'],
                     'The Backend POM or preceding exact inventory differs')
     inventories[target] = backend['inventory_sha256']
-    # The complete Trivy UV inventories include dev dependencies. Only FastAPI changed.
-    current.require(current.digest(prior_build.checked(root, 'uv.lock')) == '88bcb8ade4474cf35f0841f7a4119f338442b110e4ffb47eab1a0406756facfb'
+    # Complete UV inventories include dev dependencies. The FastAPI update is followed by the orjson constraint.
+    current.require(current.digest(prior_build.checked(root, 'uv.lock')) == '61f2a129cedc297df513afc0666f632c732f776bbcb5935bbb05ec749c5ebe18'
                     and inventories['uv.lock'] == '283c667e69da74e1743fc3b8e6c87be79a3da48c5a6d3559d6f7ec48ab80a75b',
-                    'The reviewed FastAPI lock or preceding UV inventory differs')
-    inventories['uv.lock'] = '67e4c98c77914f59ecbb587abef0940698a82524911ccade81f90727a43bba91'
+                    'The reviewed Python lock or preceding UV inventory differs')
+    inventories['uv.lock'] = '6fa1b434bbd21ae2fc1d1e20bdd0c07337d1b4459cd87dd65cdbe1f09b750bf1'
     frontend_lock = 'frontend/package-lock.json'
     current.require(current.digest(root / frontend_lock) == '3f44998276ef30b27668c8e494f2b5fb5a37248ed0e4f6aa00412bae2bc3ece7',
                     'The reviewed frontend dependency lock changed')
@@ -204,12 +205,13 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
     inventories.update(milvus['target_inventory_sha256'])
     current.require(not (inventories.keys() & refreshed_grafana['target_inventory_sha256'].keys()),
                     'Refreshed Grafana must have its own immutable lock paths')
+    gateway_rows = gateway.reviewed_sources(root)
     expected = {**review, 'scan_targets': sorted(review['scan_targets'] + refreshed_grafana['scan_targets']),
                 'target_inventory_sha256': inventories | refreshed_grafana['target_inventory_sha256'],
                 'findings': [row for row in review['findings']
                              if prior_build.finding_key(row) not in SOURCE_ONLY_FINDINGS
                              and row['target'] not in milvus_targets]
-                + openfga_rows + refreshed_grafana['findings'] + retained_grafana_inputs}
+                + openfga_rows + refreshed_grafana['findings'] + retained_grafana_inputs + gateway_rows}
     verify_observed(observed, expected)
     from scripts.check_go_runtime_20261115 import load_observability_context
 
@@ -259,7 +261,7 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
     prior.verify_busybox(historical_root, historical)
     new = [row for row in observed['findings'] if prior_build.finding_key(row) not in retained_keys]
     minio_rows = [row for row in new if row['target'] == MINIO_TARGET]
-    new = [row for row in new if row['target'] != MINIO_TARGET and row not in openfga_rows
+    new = [row for row in new if row['target'] != MINIO_TARGET and row not in openfga_rows and row not in gateway_rows
            and row not in refreshed_grafana['findings'] and row not in retained_grafana_inputs]
     current.require(new == review['additional_historical_otel_findings'] and not minio_rows,
                     'Additional source findings exceed the exact reviewed migration scope')
@@ -292,6 +294,7 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
             'retained_grafana_source_findings': retained_grafana_inputs,
             'refreshed_milvus_source_targets': sorted(milvus_targets),
             'additional_minio_findings': minio_rows,
+            'gateway_backport_manifest_findings': gateway_rows,
             'upgraded_source_dependency_alerts_absent': list(SOURCE_ONLY_FINDINGS),
             'raw_report_modified': False, 'historical_compilation_is_current': False,
             'source_dependency_review': REVIEW, 'source_dependency_review_sha256': REVIEW_SHA256,

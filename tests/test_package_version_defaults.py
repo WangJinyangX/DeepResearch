@@ -1,13 +1,45 @@
-"""Keep new-install instructions and application-image defaults aligned."""
+"""Keep application roles, package defaults and installation instructions aligned."""
 import json
 from pathlib import Path
 import re
 
 import pytest
+import yaml
 
 from scripts import check_release_startup
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class ComposeLoader(yaml.SafeLoader):
+    """Read a single overlay, including the production fixture's replacement ports."""
+
+
+ComposeLoader.add_constructor("!override", ComposeLoader.construct_sequence)
+
+
+@pytest.mark.parametrize(("entry", "jobs"), [
+    ("compose.yaml", ("bootstrap-db", "migrate")),
+    ("deployment/compose/compose.cloud.yaml", ("migrate",)),
+    ("deployment/compose/compose.verify.yaml", ("migrate", "tests")),
+    ("deployment/compose/compose.performance.yaml", ("performance",)),
+    ("deployment/compose/compose.production-test.yaml", ("acceptance",)),
+])
+def test_one_shot_jobs_do_not_inherit_agent_http_health(entry, jobs):
+    services = yaml.load((ROOT / entry).read_text(encoding="utf-8"), Loader=ComposeLoader)["services"]
+    for job in jobs:
+        assert services[job]["healthcheck"]["disable"] is True
+
+
+def test_startup_requires_database_jobs_to_finish_and_services_to_report_health():
+    services = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))["services"]
+    completed = "service_completed_successfully"
+    assert services["migrate"]["depends_on"]["bootstrap-db"]["condition"] == completed
+    for name in ("agent", "worker", "document-worker", "backend", "ops-exporter"):
+        assert services[name]["depends_on"]["migrate"]["condition"] == completed
+    for name in ("agent", "worker", "document-worker", "backend", "ops-exporter", "alert-relay", "web"):
+        probe = services[name]["healthcheck"]
+        assert not probe.get("disable") and probe["test"][0] in ("CMD", "CMD-SHELL")
 
 
 def documented_version():
@@ -19,12 +51,15 @@ def documented_version():
 
 def test_all_package_roles_keep_the_overlay_default_and_allow_override():
     overlay = (ROOT / "deployment/compose/compose.packages.yaml").read_text(encoding="utf-8")
-    images = re.findall(r"^    image: (.+)$", overlay, re.MULTILINE)
-    assert len(images) == 9
-    reference = "ghcr.io/wangjinyangx/deepresearch-{}:${{DEEPRESEARCH_PACKAGE_VERSION:-" + documented_version() + "}}"
-    assert images.count(reference.format("agent")) == 7
-    assert reference.format("backend") in images
-    assert reference.format("web") in images
+    roles = yaml.safe_load(overlay)["services"]
+    version = documented_version()
+    agent_roles = {"agent", "worker", "document-worker", "migrate", "bootstrap-db", "ops-exporter", "alert-relay"}
+    packages = {**dict.fromkeys(agent_roles, "agent"), "backend": "backend", "web": "web"}
+    assert roles.keys() == packages.keys()
+    for role, package in packages.items():
+        assert roles[role] == {
+            "image": f"ghcr.io/wangjinyangx/deepresearch-{package}:${{DEEPRESEARCH_PACKAGE_VERSION:-{version}}}"
+        }
 
 
 def test_new_install_uses_exact_release_and_explicit_package_version():
