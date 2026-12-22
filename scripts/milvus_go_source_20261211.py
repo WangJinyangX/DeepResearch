@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tarfile
 
+from scripts import gateway_backport as gateway
 from scripts.go_stdlib_rebuild_20261112 import decode_graph, require
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,6 +46,7 @@ def checksum_rows(content):
 
 
 def image_contexts(rootfs, files, root=ROOT):
+    gateway.verify_build(root)
     proof = load_review(root)
     with tarfile.open(rootfs) as archive:
         source = checksum_rows(archive.extractfile(CONTEXT_PATH + 'source-locks.sha256').read())
@@ -54,6 +56,7 @@ def image_contexts(rootfs, files, root=ROOT):
         graphs = {name: archive.extractfile(CONTEXT_PATH + name + '.json.gz').read()
                   for name in GRAPH_COMMANDS}
     payload = {name.rsplit('/', 1)[-1]: digest for name, digest in files.items()}
+    payload['go-context/mux.go'] = gateway.MUX
     payload.update({'go-context/' + name + '.json.gz': hashlib.sha256(graph).hexdigest()
                     for name, graph in graphs.items()})
     require(native == payload, 'Milvus graphs and actual ELF digests do not match the build output')

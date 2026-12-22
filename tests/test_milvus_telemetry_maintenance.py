@@ -12,6 +12,8 @@ EVIDENCE = ROOT / 'deployment/security/code-scanning-review-20261110-evidence/te
 
 @pytest.fixture
 def original_example(tmp_path):
+    # Otherwise git apply can skip every path when --basetemp is inside the checkout.
+    subprocess.run(['git', 'init', '--quiet'], cwd=tmp_path, check=True, capture_output=True)
     review = json.loads((EVIDENCE / 'review.json').read_text(encoding='utf-8'))
     for name, expected in review['original_files'].items():
         source = (ROOT / 'tests/fixtures/milvus-telemetry-example-20261110' / (name + '.txt')
