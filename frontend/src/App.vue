@@ -23,6 +23,7 @@ import PlatformAdmin from './PlatformAdmin.vue'
 import DocumentCapacity from './DocumentCapacity.vue'
 import {useDocumentLibrary} from './useDocumentLibrary'
 import {useWorkspaceMembers} from './useWorkspaceMembers'
+import {useWorkspaceDiagnostics} from './useWorkspaceDiagnostics'
 import {useResearchMemories} from './useResearchMemories'
 import {useReportPublications} from './useReportPublications'
 import { coverageMismatch, reviewBlocked, evidenceLabel, verificationContract } from './lifecycle'
@@ -47,7 +48,7 @@ const reviewCategories:Record<string,string> = {
   retrieval_miss:'漏召回', insufficient_evidence:'证据不足', incorrect_claim:'结论错误', review_rejected:'人工驳回',
 }
 const topic = ref(''), mode = ref('auto'), error = ref(''), busy = ref(false)
-const status = ref<any>(null), metrics = ref<any>(null)
+const status = ref<any>(null)
 const source = ref<Source|null>(null)
 const sourceDrawer = ref<HTMLElement|null>(null)
 const evidenceGroup = ref<Source[]>([])
@@ -106,11 +107,14 @@ const userId = ref('')
 const authenticated = ref(false), authMode = ref<'oidc'>('oidc'), threadSwitchId = ref(sessionStorage.getItem('dr-thread') || '')
 const authReady = ref(false), registrationEnabled = ref(false)
 const platformOperator = ref(false)
-const connection = ref<Record<string,any>|null>(null), checking = ref(false), deadLetters = ref<any[]>([]), workspace = ref<any|null>(null), workspaces = ref<any[]>([])
+const connection = ref<Record<string,any>|null>(null), checking = ref(false), workspace = ref<any|null>(null), workspaces = ref<any[]>([])
 const {
   members, memberSubject, memberRole, memberNotice, savingMember, removingMember,
   refreshMembers, upsertMember, removeMember,
 } = useWorkspaceMembers(workspace, safely)
+const {
+  metrics, deadLetters, refreshMetrics, refreshDeadLetters, pollDeadLetters, recoverDeadLetter,
+} = useWorkspaceDiagnostics(workspace, safely)
 const {
   memories, preference, editingMemory, clearMemories, refreshMemories, saveMemory, deleteMemory, saveRunMemory,
 } = useResearchMemories(workspace, safely)
@@ -219,9 +223,18 @@ async function loadOlderRuns(){
 }
 async function refreshStatus(){status.value=await api('/api/status');serviceCapabilities.value=await api('/api/capabilities')}
 async function openRevisionRun(id:string){await safely(async()=>{
-  const run=await api<Run>(`/api/research/runs/${encodeURIComponent(id)}`)
-  await refreshThreads();await openThread(run.thread_id)
-  if(selected.value?.id!==run.id)await selectRun(run)
+  const epoch=generation, workspaceId=workspace.value?.id
+  const current=()=>epoch===generation && workspaceId===workspace.value?.id
+  let run: Run
+  try {
+    run=await api<Run>(`/api/research/runs/${encodeURIComponent(id)}`)
+    if(!current())return
+    await refreshThreads()
+  } catch (error) {
+    if(current())throw error
+    return
+  }
+  if(current())await openThread(run.thread_id,run)
 })}
 async function refreshWorkspace(){
   workspaces.value=await api<any[]>('/api/workspaces')
@@ -285,15 +298,25 @@ async function selectRun(run: Run) {
   void subscribe(run.id,e=>{if(epoch===generation)events.value.push(e)},
     ()=>refreshRun(run.id,epoch),controller.signal).catch(e=>{if(epoch===generation)error.value=e.message})
 }
-async function openThread(id: string) {
+async function openThread(id: string, requested?: Run) {
   const thread=threads.value.find(item=>item.id===id||item.thread_key===id), resolvedId=thread?.id||id
   controller?.abort();const epoch=++generation;threadId.value=resolvedId;threadSwitchId.value=thread?.thread_key||id;sessionStorage.setItem('dr-thread',resolvedId)
   runs.value=[];selected.value=null;events.value=[];view.value='research';navOpen.value=false
-  const page=await apiPage<Run>(`/api/threads/${resolvedId}/runs`)
-  if(epoch!==generation)return
+  const workspaceId=workspace.value?.id
+  const current=()=>epoch===generation && workspaceId===workspace.value?.id
+  let page
+  try {
+    page=await apiPage<Run>(`/api/threads/${resolvedId}/runs`)
+  } catch (error) {
+    if(current())throw error
+    return
+  }
+  if(!current())return
   const loaded=page.items.sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id))
   runsCursor.value=page.next;runs.value=loaded
-  if(loaded.length)await selectRun(loaded[loaded.length-1])
+  // The requested run can be older than the first page. Select it only while this load still owns the view.
+  const target=requested ? loaded.find(run=>run.id===requested.id) ?? requested : loaded[loaded.length-1]
+  if(target)await selectRun(target)
 }
 function newResearch(){relatedRun.value='';scopeDraft.value=null;runsCursor.value='';attachmentIds.value=[];pendingRequest.value=null;controller?.abort();generation++;threadId.value='';threadSwitchId.value='';sessionStorage.removeItem('dr-thread');runs.value=[];selected.value=null;events.value=[];view.value='research';navOpen.value=false;topic.value='';error.value=''}
 function submitOnEnter(event:KeyboardEvent) {
@@ -394,20 +417,21 @@ async function returnToReport() {
   item?.scrollIntoView({ block:'center' })
 }
 async function cancel(){if(selected.value)await safely(async()=>{const epoch=generation;const run=await api<Run>(`/api/research/runs/${selected.value!.id}/cancel`,{method:'POST'});if(epoch===generation)updateRun(run)})}
-async function recoverDeadLetter(item: any){
-  if(!workspace.value||workspace.value.role!=='admin')return
-  if(!window.confirm('确认从检查点恢复此死信任务？'))return
-  await safely(async()=>{
-    await api(`/api/workspaces/${workspace.value.id}/dead-letters/${item.run_id}/recover`,{method:'POST'})
-    deadLetters.value=await api(`/api/workspaces/${workspace.value.id}/dead-letters`)
-  })
-}
 async function resume(){if(selected.value)await safely(async()=>{const epoch=generation;const run=await api<Run>(`/api/research/runs/${selected.value!.id}/resume`,{method:'POST'});if(epoch===generation){updateRun(run);await selectRun(run)}})}
 async function navigate(next: View){
   view.value=next;navOpen.value=false;error.value=''
   if(next==='documents')return refreshDocuments()
   if(next==='memories')return safely(refreshMemories)
-  await safely(async()=>{if(next==='reports')await refreshPublications();if(next==='settings'){await refreshStatus();metrics.value=await api('/api/metrics');await refreshWorkspace();await refreshMembers();deadLetters.value=workspace.value?.role==='admin'?await api(`/api/workspaces/${workspace.value.id}/dead-letters`):[]}})
+  await safely(async()=>{
+    if(next==='reports')await refreshPublications()
+    if(next==='settings'){
+      await refreshStatus()
+      await refreshWorkspace()
+      await refreshMetrics()
+      await refreshMembers()
+      await refreshDeadLetters()
+    }
+  })
 }
 async function saveSettings(){await safely(async()=>{
   const requestedThread=threadSwitchId.value.trim()
@@ -445,8 +469,7 @@ async function purgeData(scope: string){if(!window.confirm(`确定清理${scope=
       if(epoch===generation)selected.value=null
     }
     if(workspaceId!==workspace.value?.id)return
-    const data=await api('/api/metrics')
-    if(workspaceId===workspace.value?.id)metrics.value=data
+    await refreshMetrics()
   })
 }
 const examples = computed(() => dataPolicy.value === 'internal' ? [
@@ -486,7 +509,7 @@ onMounted(async()=>{
     if(user)await activateUser(user)
   })
   poll=setInterval(()=>{
-    if(view.value==='settings'&&authenticated.value&&workspace.value?.role==='admin')void safely(async()=>{deadLetters.value=await api(`/api/workspaces/${workspace.value.id}/dead-letters`)})
+    if(view.value==='settings'&&authenticated.value)void pollDeadLetters()
     if(view.value==='documents'&&documents.value.some(d=>['indexing','rebuilding'].includes(d.status)))void pollDocuments()
     const activeRuns = runs.value.filter(run=>!terminal(run.status))
     if(selected.value&&!terminal(selected.value.status)&&!activeRuns.some(run=>run.id===selected.value?.id))activeRuns.push(selected.value)

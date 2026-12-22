@@ -452,7 +452,7 @@
         "deployment/security/agent-gap-coverage-20261115-evidence/base-filesystem-runtime-manifest.json.gz": "d5fcbab0e0df61c45b511454942ceec3ba6b1bdcc15715ff7915bbf19deb5256",
         "deployment/security/agent-gap-coverage-20261115-evidence/candidate-filesystem-runtime-manifest.json.gz": "7a80d7f7867bac91aab4e5272cfba59ca04639b344c8d3062e94c1c37683e988",
         "deployment/security/codeql-reviewed-findings-20261114-otel-migration.json": "2aa338ccbb610b12d4763b3efc9b7b77f3eed6ae02c48c2e210ebad9751abd1e",
-        "frontend/src/App.vue": "065710104f6b90513770b94768344c219ea6d25c83da9e6e4fefc2a6c569edb0",
+        "frontend/src/App.vue": "10cd93ab041bad55d0b051e38d65084009b2cabe10345780faf58950b44dc189",
         "frontend/src/ReportReader.vue": "aaf9ffb063967e7cbd1729905571a5d0e7e0aa52e0808c90a9b9482cb98f0bdb",
         "frontend/src/EvidenceExcerpt.vue": "7893a7f996198a8e11ad17ff4346c834de8e0553e3b185f7088389bc8b39c883",
         "deployment/security/codeql-research-flow-addendum-20261121.json": "9dd93d84e7980dab9f33d6f5c756bfa42675b3be65b16a1204cf5bb2d81e79da",
@@ -1257,6 +1257,15 @@
       }
     },
     "scope": "Workspace document lists and report revisions now have separate presentation state. The API paths and the report sanitization boundary remain unchanged. The archived SQLite reference stays outside the frontend build context and the Web root. No change to the reviewed finding identities or decisions."
+  },
+  "workspace_navigation_20261222": {
+    "changes": {
+      "frontend/src/App.vue": {
+        "before": "065710104f6b90513770b94768344c219ea6d25c83da9e6e4fefc2a6c569edb0",
+        "after": "10cd93ab041bad55d0b051e38d65084009b2cabe10345780faf58950b44dc189"
+      }
+    },
+    "scope": "Scope metrics, dead letters and revision navigation to the active workspace. Stale responses cannot replace current results or errors. Report rendering and sanitization, API authorization and reviewed finding identities are unchanged."
   },
   "workspace_memory_20261222": {
     "changes": {

@@ -36,6 +36,7 @@
 
 - 工作空间切换时，[资料库](../frontend/src/useDocumentLibrary.ts) 管理文档刷新、版本和替换状态，[报告发布](../frontend/src/useReportPublications.ts) 管理列表、详情和审核表单。页面只触发这些操作。切换空间或角色后，先前请求的结果不得写入新视图。
 - [研究记忆](../frontend/src/useResearchMemories.ts)的偏好草稿跟随登录账号。列表同时包含按当前工作空间和来源权限筛选的研究摘要，因此切换空间或角色后必须重新加载，只有最新一次查询可以更新列表。
+- [工作空间诊断](../frontend/src/useWorkspaceDiagnostics.ts)按当前工作空间展示研究指标，只有管理员可加载和恢复死信任务。切换空间或角色时清空旧数据，恢复后的刷新优先于先前发出的轮询。
 - 研究上下文由 [research_context.py](../backend/services/research_context.py) 筛选，向量检索后重查工作空间角色和资料授权。权限回归见 [test_document_acl.py](../tests/test_document_acl.py)。
 - 启动器与运行时共用 [provider_keys.py](../backend/core/provider_keys.py)。配置改动验证 [test_local_delivery.py](../tests/test_local_delivery.py)。
 - 工作空间成员操作由 [useWorkspaceMembers.ts](../frontend/src/useWorkspaceMembers.ts) 维护。前端代理和成员回归随 Vitest 运行。
