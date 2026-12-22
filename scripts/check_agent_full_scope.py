@@ -77,7 +77,7 @@ PARTIAL_SOURCES_PROFILE_PATH = ROOT / "deployment/security/agent-partial-sources
 PARTIAL_SOURCES_PROFILE_SHA256 = "a9c320bdc5db96a18cfc73894e2d5cdc3ea80c2cbef8f68142e7b820bc664b39"
 METEORJSON_PROFILE_NAME = "agent-meteorjson-20261222"
 METEORJSON_PROFILE_PATH = ROOT / "deployment/security/agent-meteorjson-20261222-profile.json"
-METEORJSON_PROFILE_SHA256 = "a908a3dc1c4ba3ca08bc90e4e776da799843dbbff5d2151063033246013d166b"
+METEORJSON_PROFILE_SHA256 = "72cd5e39fc573f4732e1ab8c3d828ca00fd1a7404303ee344bb5a57a7aa8e09f"
 PROFILE_NAMES = (
     PROFILE_NAME, ORDINARY_PROFILE_NAME, PROVIDER_PROFILE_NAME, REFERENCE_PROFILE_NAME,
     STRUCTURED_PROFILE_NAME, CURRENT_PROFILE_NAME, PREVIOUS_SOUP_PROFILE_NAME, SOUP_PROFILE_NAME,
@@ -351,6 +351,20 @@ def adjudicate(report, inspection, runtime, profile, *, actual_config_raw, scan_
         not runtime["locale_trees"] and runtime["lc_messages"] in {"C", "POSIX"},
         "Unfixed gettext issue requires renewed locale applicability review",
     )
+    if profile["name"] == METEORJSON_PROFILE_NAME:
+        require(
+            not any(
+                item.get("FixedVersion")
+                for result in results for item in result.get("Vulnerabilities", [])
+                if item["VulnerabilityID"] in {"CVE-2026-137940", "CVE-2026-146838"}
+            ),
+            "New upstream fix requires renewed review of the backport or locale conditions",
+        )
+        require(
+            runtime["lc_ctype"] in {"C", "POSIX"} and runtime["ctype_encoding"] == "ANSI_X3.4-1968"
+            and runtime["locpath"] is None,
+            "Character locale or external locale path requires renewed review",
+        )
     require(not runtime["bzip2recover"], "Affected bzip2recover component is present")
     sqlite = profile["sqlite"]
     require(

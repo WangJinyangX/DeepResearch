@@ -39,6 +39,8 @@ python scripts/local.py stop
 
 [Rust 官方](https://rust-lang.github.io/rustup/installation/windows.html)建议大多数 Windows 用户选择 MSVC，所需组件见[构建工具和 Windows SDK 安装说明](https://rust-lang.github.io/rustup/installation/windows-msvc.html)。本项目在 Windows x64 上用 Rust GNU 和 LLVM-MinGW 验证了 CPython 3.11、3.12、3.13 的隔离安装与原生调用，尚未实测 MSVC。
 
+使用当前分支的源码时，`uv sync --frozen` 还会按[锁定配方](../deployment/vendors/pillow-13.0.0/README.md)重建 Pillow 的 ImageMath 扩展。保留整个构建归档。Windows 上使用 MSVC 开发者命令行，或将 `CC` 设为匹配目标架构的 LLVM-MinGW 编译器。更新已有虚拟环境后，运行 `uv run --frozen pytest -q tests/test_pillow_distribution.py` 确认加载了新扩展。
+
 ## 安装 v1.0.0
 
 以下兼容步骤仅用于新检出的 [v1.0.0](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0)。该标签发布后仓库所有者更名，镜像名称空间需要更新。

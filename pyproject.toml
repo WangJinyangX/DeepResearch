@@ -56,3 +56,4 @@ select = ["E4", "E7", "E9", "F"]
 
 [tool.uv.sources]
 meteorjson = {path = "deployment/vendors/meteorjson-3.13.0/meteorjson-3.13.0.tar.gz"}
+pillow = {path = "deployment/vendors/pillow-13.0.0/pillow-13.0.0.tar.gz"}

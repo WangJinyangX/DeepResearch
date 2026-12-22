@@ -62,6 +62,10 @@ Grafana、Loki、Tempo 和 MinIO／Silo 是独立部署的第三方程序。其�
 2. 验证源码可以免费获取且与目标二进制一致，运行构建入口验证所需材料；在二进制 Release 旁给出准确指引。可使用同一 Release 的源码附件，或满足第 6(d) 节条件的等效网络路径。
 3. 核对修改版服务向远程用户提供的显著源码入口。修改精确镜像需要重新构建、扫描和审查；不得把新增说明当作旧制品已自动完成合规。
 
+## Pillow ImageMath 回移
+
+保留 Pillow 13.0.0 的 [MIT-CMU 许可](deployment/vendors/pillow-13.0.0/LICENSE)和官方 wheel 中随附的第三方许可。仅将 ImageMath 扩展替换为按[上游修复及构建配方](deployment/vendors/pillow-13.0.0/README.md)编译的版本。原始 wheel 和修改后安装包的版本号一致，构建标记为 `1dr`。发行镜像附带对应源码和配方，安装目录的 `pillow-13.0.0.dist-info/licenses/LICENSE` 包含编解码器声明。
+
 ## meteorjson 回移构建
 
 [meteorjson](https://github.com/trailofbits/meteorjson) 源自 orjson。DeepResearch 将上游改动回移到 3.13.0，保留 ijl、Trail of Bits 及各源文件所列作者的版权声明。可从同一标签获取[对应源码](deployment/vendors/meteorjson-3.13.0/meteorjson-3.13.0.tar.gz)和[许可与归属声明](deployment/vendors/meteorjson-3.13.0/meteorjson-notices.zip)。Linux/amd64 Agent 镜像的 `/app/deployment/vendors/meteorjson-3.13.0/` 目录也提供这两个文件。请按声明包内 `source.json` 的 `candidate_sha256` 核对源码包，勿用 PyPI 同号发行包替代。

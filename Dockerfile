@@ -146,17 +146,18 @@ RUN --network=none --mount=type=bind,from=meteor-tools,source=/tools,target=/too
     done
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
+COPY deployment/vendors/pillow-13.0.0/pillow-13.0.0.tar.gz ./deployment/vendors/pillow-13.0.0/
 COPY deployment/vendors/meteorjson-3.13.0/meteorjson-3.13.0.tar.gz deployment/vendors/meteorjson-3.13.0/rustc-wrapper.sh ./deployment/vendors/meteorjson-3.13.0/
 RUN chmod 755 deployment/vendors/meteorjson-3.13.0/rustc-wrapper.sh
 ENV RUSTC_WRAPPER=/app/deployment/vendors/meteorjson-3.13.0/rustc-wrapper.sh
 RUN --mount=type=bind,from=meteor-tools,source=/tools,target=/tools \
     uv sync --frozen --no-dev --no-install-project --no-python-downloads --link-mode=copy \
         --no-index --find-links=/tools \
+    && echo "4bf90bef91efc0379bc57f6b2690a058a414a9b97124aba610330f6d0f582b36  /opt/venv/lib/python3.11/site-packages/PIL/_imagingmath.cpython-311-x86_64-linux-gnu.so" | sha256sum -c - \
     && uv pip check --python /opt/venv/bin/python \
     && /opt/venv/bin/python -B -c "from importlib.util import find_spec; import meteorjson; assert find_spec('orjson') is None"
 
 FROM python-security AS builder
-COPY --from=uv /uv /usr/local/bin/uv
 # Debian 13 has no fixed SQLite package yet. This official Debian package keeps
 # the same SONAME and needs libc >=2.38 (the pinned Debian 13 runtime has 2.41).
 ADD --checksum=sha256:ffc824ffcf0031d997987da0fcca9991bf0e58b650e96f7f1625bef18d1ebfb0 https://snapshot.debian.org/file/3497aa47974951a3d9385beb9bd7f4559a13a4f5 /tmp/sqlite.deb
@@ -176,8 +177,6 @@ RUN apt-get update && apt-get upgrade -y \
     && python -m pip uninstall -y pip setuptools wheel
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH" DATA_DIR=/data
-WORKDIR /app
-COPY pyproject.toml uv.lock ./
 COPY --from=python-deps /opt/venv/ /opt/venv/
 RUN mkdir /data && chown 10001:10001 /data
 COPY deployment/vendors/python311/source-lock.json /usr/local/share/deepresearch-python-source.json
@@ -185,7 +184,7 @@ COPY scripts/prepare_python_runtime.py /tmp/prepare_python_runtime.py
 COPY scripts/prepare_runtime_trust.py /tmp/prepare_runtime_trust.py
 # The interpreter is already linked. Its development startup object stays out of the runtime.
 RUN python /tmp/prepare_python_runtime.py \
-    && rm /usr/local/bin/uv /usr/local/lib/python3.11/config-*/python.o
+    && rm /usr/local/lib/python3.11/config-*/python.o
 
 FROM builder AS runtime-package
 COPY --from=runtime-base / /runtime-root/
@@ -219,6 +218,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_PROJECT_ENVIRONMENT=/opt/ven
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt LD_LIBRARY_PATH=/usr/local/lib DATA_DIR=/data
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
+COPY deployment/vendors/pillow-13.0.0/pillow-13.0.0.tar.gz ./deployment/vendors/pillow-13.0.0/
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY backend ./backend

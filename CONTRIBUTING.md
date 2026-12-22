@@ -6,7 +6,7 @@
 
 Python 使用 3.11.5 至 3.13 和 `uv`，Java 使用 JDK 21 与 Maven，前端使用与 [CI](.github/workflows/ci.yml) 一致的 Node.js 22。运行集成测试需要 Docker Linux 容器环境。测试使用独立项目和 Testcontainers 依赖。
 
-同步 Python 环境前准备 Rust 1.95 或更高版本、Cargo 和兼容的 C 编译工具链。项目通过 [uv 配置](pyproject.toml) 固定构建工具 `maturin==1.16.0` 和仓内的 `meteorjson` 回移源码，勿用 PyPI 同版本包替代。Windows 工具链与验证范围见[原生依赖](docs/source-release.md#原生依赖)。
+同步 Python 环境前准备 Rust 1.95 或更高版本、Cargo 和兼容的 C 编译工具链。项目通过 [uv 配置](pyproject.toml) 固定构建工具 `maturin==1.16.0` 和仓内的 `meteorjson` 回移源码。另用同一套 C 工具链编译 [Pillow 的 ImageMath 回移](deployment/vendors/pillow-13.0.0/README.md)。请勿用 PyPI 同版本包替代。Windows 工具链与验证范围见[原生依赖](docs/source-release.md#原生依赖)。
 
 ```powershell
 uv sync --all-groups --frozen

@@ -91,7 +91,7 @@ Java 通过 Outbox 投递研究任务，Python Worker 执行研究图并保存�
 
 **前置条件。** 以下命令面向 Windows PowerShell 和 Docker Desktop 的 Linux/amd64 引擎。准备 Git、Python 3.11.5 至 3.13、uv 和 Compose v2。
 
-即使使用预构建镜像，宿主机首次执行 `uv run` 也可能需要编译 `meteorjson`。请准备 Rust 1.95 或更高版本、Cargo 和兼容的 C 编译工具链，详见[原生依赖说明](docs/source-release.md#原生依赖)。
+即使使用预构建镜像，宿主机首次执行 `uv run` 也可能需要编译 `meteorjson` 和 [Pillow 的 ImageMath 扩展](deployment/vendors/pillow-13.0.0/README.md)。请准备 Rust 1.95 或更高版本、Cargo 和兼容的 C 编译工具链，详见[原生依赖说明](docs/source-release.md#原生依赖)。
 
 首次安装需要联网下载并构建 Milvus、MinIO 等依赖。Docker 引擎需能访问镜像仓库、固定上游源码、Go 模块代理和 ClamAV 特征库。正式发布的镜像平台为 Linux/amd64。原生 arm64 和其他宿主系统的完整安装未验。已有部署请沿用原项目名和覆盖文件，先核对[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
 

@@ -7,11 +7,11 @@
   "scanner": "0.75.0",
   "source_review_evidence": {
     "path": "deployment/security/agent-meteorjson-20261222-evidence.json",
-    "sha256": "3b2fb29c086b8281caeeba1a45e3a388b6953b79084407034a0ebed358a8f10f"
+    "sha256": "f69e12e92bbb925100bf6dbb61463b5f65d1f18add3cf43a52a83cb625758aa6"
   },
   "native_elf_closure": {
     "files": 514,
-    "sha256": "78d066bdbf452638528cc90c9b6c8adb203d44dedafda6ca2613cacdf6cd48a1"
+    "sha256": "250250f448b3e6d4a1f156960a18239c103f8c3fee936241562da8cc9682d763"
   },
   "python_source_closure": {
     "files": 6403,
@@ -1847,7 +1847,7 @@
         "version": "2.43-7",
         "package_id": "libc-gconv-modules-extra@2.43-7",
         "purl": "pkg:deb/debian/libc-gconv-modules-extra@2.43-7?arch=amd64&distro=debian-13.7",
-        "severity": "MEDIUM",
+        "severity": "HIGH",
         "status": "affected",
         "data_source": {
           "ID": "debian",
@@ -2037,7 +2037,7 @@
         "version": "2.43-7",
         "package_id": "libc6@2.43-7",
         "purl": "pkg:deb/debian/libc6@2.43-7?arch=amd64&distro=debian-13.7",
-        "severity": "MEDIUM",
+        "severity": "HIGH",
         "status": "affected",
         "data_source": {
           "ID": "debian",
@@ -3414,6 +3414,25 @@
         }
       },
       "disposition": "FIXED_IN_VERIFIED_SOURCE"
+    },
+    {
+      "tuple": {
+        "class": "lang-pkgs",
+        "type": "python-pkg",
+        "id": "CVE-2026-137940",
+        "package": "pillow",
+        "version": "13.0.0",
+        "package_id": null,
+        "purl": "pkg:pypi/pillow@13.0.0",
+        "severity": "MEDIUM",
+        "status": "affected",
+        "data_source": {
+          "ID": "ghsa",
+          "Name": "GitHub Security Advisory pip",
+          "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Apip"
+        }
+      },
+      "disposition": "FIXED_BY_VERIFIED_IMAGEMATH_BACKPORT"
     }
   ],
   "review_scope": "Linux amd64 only. Exact OS and Python inventories, source backports and non-root runtime probes. No exclusion of unfixed findings.",

@@ -182,6 +182,9 @@ def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
         "official_glibc_mismatches": [],
         "locale_trees": [],
         "lc_messages": "C",
+        "lc_ctype": "C",
+        "ctype_encoding": "ANSI_X3.4-1968",
+        "locpath": None,
         "bzip2recover": [],
         "uid": 10001,
         "sqlite": {
@@ -222,7 +225,7 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.RESEARCH_CONTRACTS_PROFILE_NAME: 100,
         gate.JSON_RUNTIME_PROFILE_NAME: 100,
         gate.PARTIAL_SOURCES_PROFILE_NAME: 100,
-        gate.METEORJSON_PROFILE_NAME: 100,
+        gate.METEORJSON_PROFILE_NAME: 101,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -376,6 +379,39 @@ def test_meteorjson_review_rejects_the_previous_application(reviewed_inputs):
     previous = json.loads(gate.PARTIAL_SOURCES_PROFILE_PATH.read_bytes())
     reviewed_inputs[2]["native_elf_closure"] = previous["native_elf_closure"]
     with pytest.raises(ValueError, match="Reviewed whole ELF closure changed"):
+        decide(reviewed_inputs)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME], indirect=True)
+def test_agent_rejects_the_same_meteorjson_build_with_stock_imagemath(reviewed_inputs):
+    # Measured with the same Python package versions, before applying the ImageMath correction.
+    reviewed_inputs[2]["native_elf_closure"] = {
+        "files": 514, "sha256": "78d066bdbf452638528cc90c9b6c8adb203d44dedafda6ca2613cacdf6cd48a1",
+    }
+    with pytest.raises(ValueError, match="Reviewed whole ELF closure changed"):
+        decide(reviewed_inputs)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("field,value", [
+    ("lc_ctype", "en_US.UTF-8"), ("ctype_encoding", "UTF-8"), ("locpath", "/mnt/locales"),
+])
+def test_character_locale_changes_require_a_new_review(reviewed_inputs, field, value):
+    reviewed_inputs[2][field] = value
+    with pytest.raises(ValueError, match="Character locale"):
+        decide(reviewed_inputs)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("package", ["libc6", "libc-gconv-modules-extra", "pillow"])
+def test_agent_requires_review_when_a_fixed_release_becomes_available(reviewed_inputs, package):
+    issue = "CVE-2026-137940" if package == "pillow" else "CVE-2026-146838"
+    finding, = (
+        row for result in reviewed_inputs[0]["Results"] for row in result["Vulnerabilities"]
+        if row["VulnerabilityID"] == issue and row["PkgName"] == package
+    )
+    finding["FixedVersion"] = "13.1.0" if package == "pillow" else "2.43-10"
+    with pytest.raises(ValueError, match="New upstream fix"):
         decide(reviewed_inputs)
 
 
