@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { fixtureIssuer, fixtureAuthConfig, simulateIdentity } from './fixtures/identity'
 
-async function workspace(page: Page) {
+async function workspace(page: Page, role = 'researcher') {
   await simulateIdentity(page)
   const token = Buffer.from(JSON.stringify({ sub:'researcher', iss:fixtureIssuer, exp:Math.floor(Date.now()/1000)+3600 })).toString('base64url')
   await page.addInitScript(value => sessionStorage.setItem('dr-token', value), 'e30.' + token + '.fixture')
   const data:Record<string,unknown> = {
     '/api/auth/config':fixtureAuthConfig(),
-    '/api/workspaces':[{id:'first',name:'产品组',role:'researcher'},{id:'second',name:'架构组',role:'researcher'}],
+    '/api/workspaces':[{id:'first',name:'产品组',role},{id:'second',name:'架构组',role}],
     '/api/status':{mode:'enterprise',missing:[]},
     '/api/capabilities':{reasons:[],submit_research:true},
     '/api/usage':{scopes:[],processing:{internal_model_allowed:true,reranker_enabled:true}},
@@ -44,6 +44,139 @@ for (const stage of ['intakes','runs']) {
     expect(posts).toEqual(stage==='intakes'?['intakes/first']:['intakes/first','runs/first'])
     await expect(page.getByLabel('研究主题')).toHaveValue('新空间的草稿')
     await expect(page.locator('.workspace-name')).toHaveText('架构组')
+  })
+}
+
+test('switching workspace discards delayed research memories', async ({ page }) => {
+  await workspace(page)
+  let resume!: () => void
+  const paused = new Promise<void>(resolve => { resume = resolve })
+  await page.route('**/api/memories', async route => {
+    const id = route.request().headers()['x-workspace-id']
+    if (id === 'first') await paused
+    await route.fulfill({ json: [{ id, kind: 'semantic', content: id + ' summary', created_at: '2026-01-01T00:00:00Z' }] })
+  })
+  const open = page.getByRole('button', { name: '研究记忆', exact: true })
+  const first = page.waitForRequest('**/api/memories')
+  await open.click()
+  expect((await first).headers()['x-workspace-id']).toBe('first')
+  await page.getByLabel('切换工作空间').selectOption('second')
+  await open.click()
+  const summaries = page.locator('.memory-card p')
+  await expect(summaries).toHaveText(['second summary'])
+  const delayed = page.waitForResponse('**/api/memories')
+  resume()
+  await (await delayed).finished()
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  await expect(summaries).toHaveText(['second summary'])
+})
+
+for (const endpoint of ['metrics', 'dead-letters']) {
+  test('switching workspace discards delayed ' + endpoint, async ({ page }) => {
+    await workspace(page, 'admin')
+    let release!: () => void
+    const paused = new Promise<void>(resolve => { release = resolve })
+    await page.route(/\/api\/(metrics|workspaces\/[^/]+\/dead-letters)$/, async route => {
+      const first = route.request().headers()['x-workspace-id'] === 'first'
+      const path = new URL(route.request().url()).pathname
+      if (first && path.endsWith('/' + endpoint)) await paused
+      const json = path === '/api/metrics'
+        ? { completed: first ? 11 : 22 }
+        : [{ run_id: first ? 'a' : 'b', message: first ? '故障甲' : '故障乙', failed_at: '2026-01-01T00:00:00Z' }]
+      await route.fulfill({ json })
+    })
+    const settings = page.getByRole('button', { name: '工作台设置', exact: true })
+    const first = page.waitForRequest('**/' + endpoint)
+    await settings.click()
+    expect((await first).headers()['x-workspace-id']).toBe('first')
+    await page.getByLabel('切换工作空间').selectOption('second')
+    await settings.click()
+    const completed = page.getByText('完成 / 资料不足').locator('..').locator('dd').first()
+    const message = page.locator('.settings-card .debug-result p').first()
+    await expect(completed).toHaveText('22 / 0')
+    await expect(message).toHaveText('故障乙')
+    const delayed = page.waitForResponse(response =>
+      response.url().endsWith('/' + endpoint) && response.request().headers()['x-workspace-id'] === 'first')
+    release()
+    await (await delayed).finished()
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+    expect(await completed.textContent()).toBe('22 / 0')
+    expect(await message.textContent()).toBe('故障乙')
+  })
+}
+
+async function originalResearch(page: Page) {
+  await workspace(page)
+  const run = { id: 'supplement', thread_id: 'thread-a', topic: '补查', status: 'completed', sources: [],
+    validation: { supplement: { merged: false } }, report: '补查未合并', related_run_id: 'original', usage: {} }
+  const original = { ...run, id: 'original', topic: '空间甲原问题', report: '原报告', related_run_id: null, validation: {} }
+  await page.route('**/api/threads?*', route => route.fulfill({
+    json: route.request().headers()['x-workspace-id'] === 'first' ? [{ id: 'thread-a', title: '空间甲会话' }] : [],
+  }))
+  await page.route('**/api/threads/thread-a/runs?*', route => route.fulfill({ json: [run] }))
+  await page.route('**/api/research/runs/*/events?*', route =>
+    route.fulfill({ contentType: 'text/event-stream', body: 'event: close\n\n' }))
+  await page.route('**/api/research/runs/supplement', route => route.fulfill({ json: run }))
+  await page.route('**/api/research/runs/original', route => route.fulfill({ json: original }))
+  await page.getByLabel('切换工作空间').selectOption('second')
+  await page.getByLabel('切换工作空间').selectOption('first')
+  await page.getByRole('button', { name: '空间甲会话' }).click()
+  const open = page.getByRole('button', { name: '查看原研究' })
+  await expect(open).toBeVisible()
+  return open
+}
+
+test('switching workspace discards delayed navigation back to the original research', async ({ page }) => {
+  const open = await originalResearch(page)
+  await open.click()
+  await expect(page.getByText('空间甲原问题')).toBeVisible()
+  await page.getByRole('button', { name: '空间甲会话' }).click()
+  await expect(open).toBeVisible()
+  let release!: () => void
+  const paused = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/threads/thread-a/runs?*', async route => {
+    await paused
+    await route.fallback()
+  })
+  const pending = page.waitForRequest('**/api/threads/thread-a/runs?*')
+  await open.click()
+  await pending
+  await page.getByLabel('切换工作空间').selectOption('second')
+  await page.getByLabel('研究主题').fill('空间乙新问题')
+  const delayed = page.waitForResponse('**/api/threads/thread-a/runs?*')
+  release()
+  await (await delayed).finished()
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  expect(await page.getByText('空间甲原问题').count()).toBe(0)
+  await expect(page.getByLabel('研究主题')).toHaveValue('空间乙新问题')
+})
+
+for (const path of ['research/runs/original', 'threads?*', 'threads/thread-a/runs?*']) {
+  test('switching workspace discards delayed navigation errors for ' + path, async ({ page }) => {
+    const open = await originalResearch(page)
+    const url = '**/api/' + path
+    await page.route(url, route => route.fulfill({ status: 403, json: { message: '当前研究不可访问' } }), { times: 1 })
+    await open.click()
+    await expect(page.getByRole('alert')).toContainText('当前研究不可访问')
+    await page.getByRole('button', { name: '空间甲会话' }).click()
+    await expect(open).toBeVisible()
+
+    let release!: () => void
+    const paused = new Promise<void>(resolve => { release = resolve })
+    await page.route(url, async route => {
+      await paused
+      await route.fulfill({ status: 404, json: { message: '旧空间研究不存在' } })
+    }, { times: 1 })
+    const pending = page.waitForRequest(url)
+    await open.click()
+    const request = await pending
+    await page.getByLabel('切换工作空间').selectOption('second')
+    await expect(page.locator('.workspace-name')).toHaveText('架构组')
+    const delayed = page.waitForResponse(response => response.request() === request)
+    release()
+    await (await delayed).finished()
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+    expect(await page.getByRole('alert').count()).toBe(0)
   })
 }
 

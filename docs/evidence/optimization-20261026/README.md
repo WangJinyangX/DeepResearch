@@ -1,5 +1,9 @@
 # 2026-10-26 架构、可靠性与安全优化证据
 
+## 同内容记录的历史路径
+
+同一提交中有两组字节相同的记录。权限检查保留 [privileges-isolated.json](privileges-isolated.json)，旧路径为 [privileges-isolated-v2.json](https://github.com/WangJinyangX/DeepResearch/blob/19ec5f3773b9a08ce0f9b3fa25c83541a0978cdc/docs/evidence/optimization-20261026/privileges-isolated-v2.json)。Worker 停滞观测保留 [reliability-stall-observation.json](reliability-stall-observation.json)，旧路径为 [worker-stall.json](https://github.com/WangJinyangX/DeepResearch/blob/19ec5f3773b9a08ce0f9b3fa25c83541a0978cdc/docs/evidence/optimization-20261026/worker-stall.json)。
+
 ## 当前状态入口
 
 本目录保存 2026-10-26 至 2026-10-27 优化窗口的历史证据，以下阶段、预算、候选、授权日期、备份和清理记录仅描述当时状态，不能用来判断当前部署。原始失败、收据和 `scope.json` 保留，不追写为新版本的验收结果。

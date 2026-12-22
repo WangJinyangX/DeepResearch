@@ -16,7 +16,7 @@ Tomcat 11.0.27 候选的完整 Grype 报告仍有三条 `CVE-2025-60876 / Medium
 docker build --platform linux/amd64 -f business-backend/Dockerfile -t deepresearch-backend-local .
 ```
 
-独立云端应用编排也须叠加新的 Backend 构建入口。保持原冻结模板不变，从仓库根使用两个文件；新增 overlay 只替换 Backend 的 context/dockerfile，所有服务运行配置保持。下述是部署入口，不是本次已执行云端部署的记录：
+下列双文件命令仅用于复核当时的冻结版本。现行云端编排已内置 Backend 所需的根构建上下文，部署请使用[云端接入指南](cloud-integration.md)。
 
 ```sh
 docker compose --project-directory . --env-file .env.cloud -f deployment/compose/compose.cloud.yaml -f deployment/compose/compose.cloud.backend-build.yaml up -d --build --wait --wait-timeout 300
