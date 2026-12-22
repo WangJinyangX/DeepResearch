@@ -78,6 +78,11 @@ def test_new_install_uses_exact_release_and_explicit_package_version():
     install = packages.split("## 获取与启动", 1)[1].split("## 制品来源", 1)[0]
     assert f"../README.md#{version.replace('.', '')}-快速上手" in install
     assert f"DEEPRESEARCH_PACKAGE_VERSION={version}" in install
+    observability = install.split("### 完整观测栈", 1)[1]
+    prepare = "scripts/ci_reviewed_image_cache.py run --artifact grafana --output-dir "
+    assert prepare in observability
+    assert observability.index(prepare) < observability.index("scripts/build_grafana_20261211.py")
+    assert "scripts/build_go_otel_security_20261114.py" not in observability
 
     source = (ROOT / "docs/source-release.md").read_text(encoding="utf-8")
     assert f"[`{version}`](https://github.com/WangJinyangX/DeepResearch/releases/tag/{version})" in source

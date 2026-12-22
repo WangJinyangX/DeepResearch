@@ -321,4 +321,5 @@ def test_source_archive_rejects_symbolic_links(tmp_path):
 
 def test_current_repository_source_distribution(tmp_path):
     report = verify_source_release.verify(local.ROOT, "HEAD", tmp_path / "source")
-    assert {"Dockerfile", "compose.yaml", "scripts/prepare_service_credentials.py"} <= report["file_sha256"].keys()
+    assert {"AGENTS.md", ".env.example", "Dockerfile", "compose.yaml",
+            "scripts/prepare_service_credentials.py"} <= report["file_sha256"].keys()
