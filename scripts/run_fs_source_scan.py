@@ -15,12 +15,17 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
+import sys
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.python_source_inventory import verify_source_inventory  # noqa: E402
+
 SCOPE = 'deployment/security/grafana-source2-technical-scope.json'
 SEVERITIES = ['UNKNOWN', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
-MANIFESTS = {'go.mod': 'gomod', 'pom.xml': 'pom', 'package-lock.json': 'npm', 'uv.lock': 'uv'}
+MANIFESTS = {'go.mod': 'gomod', 'pom.xml': 'pom', 'package-lock.json': 'npm', 'uv.lock': 'uv',
+             'Cargo.lock': 'cargo'}
 MAX_REPORT_BYTES = 128 * 1024**2
 EMPTY_SHA256 = hashlib.sha256(b'').hexdigest()
 
@@ -213,9 +218,12 @@ def run(root, scanner, output, *, severities=None, source_sha=None):
         verify_neutral_ignorefile(ignorefile)
         require(not config.is_symlink() and config.read_bytes() == b'{}\n', 'Neutral scanner config changed')
         require(snapshot(root) == (head, tracked), 'Tracked source changed during scan')
-        checked = validate_report(json.loads(raw.read_bytes()), raw_sha=file_hash(raw), process_exit=process.returncode,
+        scan = json.loads(raw.read_bytes())
+        checked = validate_report(scan, raw_sha=file_hash(raw), process_exit=process.returncode,
                                   started=started, finished=finished, scope=scope,
                                   expected_targets=expected, source_commit=head)
+        if any(kind in ("uv", "cargo") for _, _, kind in expected):
+            verify_source_inventory(source, scan)
         receipt.update(checked, scan_root='fresh_full_tracked_checkout',
                        scope_sha256=hashlib.sha256(canonical(scope)).hexdigest(),
                        neutral_ignorefile={'bytes': 0, 'sha256': file_hash(ignorefile), 'contains_ignore_rules': False},

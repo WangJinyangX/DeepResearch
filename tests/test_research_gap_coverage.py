@@ -128,3 +128,48 @@ async def test_coverage_uses_verified_facts_and_preserves_provider_decision(runt
         assert await runtime.db.rows("SELECT result FROM verified_claims WHERE run_id=?", ("coverage-" + case,))
     finally:
         await provider.close()
+
+
+@pytest.mark.parametrize(("gaps", "expected_quality"), [
+    ([], "complete"),
+    (["未取得返回值说明"], "partial"),
+])
+async def test_judge_notes_do_not_count_as_report_gaps(runtime, monkeypatch, gaps, expected_quality):
+    from backend.core.reliability import quality
+    from backend.infrastructure import demo
+
+    graph = ResearchGraph(runtime.settings, runtime.db, runtime.providers, runtime.vectors, runtime.documents)
+    source = Evidence(id="W-array", kind="web", title="数组操作", access="fulltext",
+                      url="https://example.org/array", text="元素追加到数组末尾。").model_dump()
+    topic = "元素追加到哪一端？" + ("返回值是什么？" if gaps else "")
+    state = {"run_id": "review-notes", "user_id": "alice", "topic": topic, "plan": {"questions": [topic]},
+             "web_results": [source], "local_results": [], "limitations": ["前轮来源与问题相关"]}
+    generate = demo.generate
+
+    def fixture(role, data):
+        if role == "judge":
+            return {"accepted_ids": ["W-array"], "notes": ["文档明确说明了添加位置"]}
+        if role == "analyst":
+            return {"claims": [{"text": source["text"], "source_ids": ["W-array"]}], "gaps": gaps}
+        if role == "coverage":
+            return {"original_request_answered": not gaps, "answered_questions": [] if gaps else [0]}
+        return generate(role, data)
+
+    monkeypatch.setattr(demo, "generate", fixture)
+    await graph.warning(state, "部分长来源仅选取片段")
+    state.update(await graph.judge(state))
+    state.update(await graph.analyst(state))
+    state.update(await graph.writer(state))
+    result = await graph.validator(state)
+    report, validation = result["report"], result["validation"]
+    assert "元素追加到数组末尾。 [W-array]" in report
+    assert validation["gaps"] == gaps
+    assert quality(validation) == expected_quality
+    for text in (report, "\n".join(validation["limitations"])):
+        assert "部分长来源仅选取片段" in text
+        assert "文档明确说明了添加位置" not in text
+        assert "前轮来源与问题相关" not in text
+        if gaps:
+            assert "仍有 1 项研究缺口" in text and "未取得返回值说明" in text
+        else:
+            assert "研究缺口" not in text

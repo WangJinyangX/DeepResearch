@@ -26,7 +26,8 @@ MAX_REPORT_BYTES = 128 * 1024**2
 MAX_SCAN_AGE_SECONDS = 7200
 SEVERITIES = ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN')
 BASELINE_GATE_SEVERITIES = frozenset({'HIGH', 'CRITICAL'})
-MANIFEST_TYPES = {'go.mod': 'gomod', 'pom.xml': 'pom', 'package-lock.json': 'npm', 'uv.lock': 'uv'}
+MANIFEST_TYPES = {'go.mod': 'gomod', 'pom.xml': 'pom', 'package-lock.json': 'npm', 'uv.lock': 'uv',
+                  'Cargo.lock': 'cargo'}
 EMPTY_SHA256 = hashlib.sha256(b'').hexdigest()
 
 
