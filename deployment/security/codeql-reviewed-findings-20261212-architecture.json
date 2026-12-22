@@ -172,7 +172,7 @@
         "deployment/security/codeql-backend-busybox-addendum-20261113.json": "ca5e0acfd4223d764f934be226a5e5de8e6ebb36efaae3cdafd1a087e3ffa396",
         ".github/workflows/ci.yml": "efe0111a79d0bbf22a518469a2cd04ca716dd28fdd9da96e31688c0c99f19f94",
         ".github/workflows/rag-quality.yml": "496970161c53fdbac3bf2f0c44f8992862a3f6a29a4e51e79802d96d78d6b090",
-        ".github/workflows/security.yml": "c3e8be6ce44be94551256f84d67f06fd045b4bdf15a8a1cc7d69c8e387eb4f63",
+        ".github/workflows/security.yml": "22c7f0ad4ebd2ebc3c0a067e8f90778bb7748a120bfd781d759af1c96c1f1315",
         "deployment/compose/compose.cloud.backend-build.yaml": "712ddd2d0a6c7d7e719e5f1ebfba99cec1d0d6250eaadde6aef9bf250ada5a9e",
         "deployment/compose/compose.cloud.yaml": "19f2b6248cb0fa7615491879363f8e6ef788e44e9f48c8ca2c317f90817a7cd0",
         "deployment/compose/compose.verify.yaml": "673a57a0a1c2341a39ee1cd82a5b677992f14388004cd6be27f1df135e49e124",
@@ -208,7 +208,7 @@
         "deployment/security/grafana-source-20261112-evidence/review-source-python-root.json": "67c0e73730a3ad240c468fdaafb23999505b934c1c9f9fb49512401fc698046b",
         "deployment/security/grafana-source-20261112-evidence/review-source-python-provenance.json": "0a1fbfa289d989305a02eae702cc9859fea2379d9ef93174124a5432135320f7",
         "deployment/vendors/keycloak/zlib/source.lock.json": "9d29ef22e0467c8a8b8fd2df9f4c33ebe6bba110809f91745027105637999558",
-        "backend/research/graph.py": "52eaed44860d6947e5106cdf0a5885f714d64ad3e752d2d87f89a51be092f614",
+        "backend/research/graph.py": "10f9b9b0a97508f5e17ef92a2cafe6f9ddbdc7f29fad10964a35c7fef0afc6b9",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/application-path-review.json": "aaf84140866eb35cd32517397ed67bfcb6caa0f38b4e6d336e24190eebeb1368",
         "backend/api/source_rechecks.py": "09532b8abceb6e7b80102383e1974729dc357ecc0aeb8b81ecaed5dab3faeeab",
         "deployment/vendors/keycloak/zlib/normal_roundtrip.c": "e9e10511efa936bbcfde310c03e2f2f7de09653abb5c9d29c9754745fa8fb09e",
@@ -221,7 +221,7 @@
         "deployment/security/grafana-source-20261112-evidence/historical-source-bridge-20261113.json": "144ae827c66236a369b7b7b7f64875f8698f8ecce0ccb08c1e9fb586b8aba877",
         "deployment/security/grafana-source-20261112-evidence/source-python-scope-20261113.json": "34acad929e59d408d97e5fc9686aa497a53936984655ef548e55001649f936f3",
         "deployment/security/minio-os-20261113-evidence/review-advisory-provenance.json": "7a8bf1d7f18776704b9938e4440acb960b980d46634495fa4305ce1cd331da00",
-        "scripts/check_agent_full_scope.py": "56fb73deae25b63f8b12d9e4fe3cc4117b8b80e710613c3139331dfc27918540",
+        "scripts/check_agent_full_scope.py": "28cabef774343d6c21728b5f78dbebf27f6908f2ee9db3e19b87a3535297688e",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/actual-source-import-scope.json": "d79549662b069559d287d9d2e564750e5e72dd2a48252f5dc0b2ff437f11345e",
         "deployment/security/agent-soupsieve-paths-evidence-20261113.json": "2b2dd46f4d9ea2480ce627b83ae04202c67209e9a4f35ea697da0b4fb0d1e228",
         "deployment/security/agent-soupsieve-paths-profile-20261113.json": "b4fb5109ddaaa15acd93ea9cbcd5c4003a6c4d95c3f478371cd928f2d7574e6b",
@@ -411,7 +411,7 @@
         "tests/test_ci_compose_build.py": "0ba51e48b7e423702f383f1acf2471c6ca09c2e219c581b08aa7a3d4605e2999",
         "tests/test_fs_workflow_gate.py": "13e71e151d03e2afb9c81e05a9aad7ce9483fafd6643c5d7655b1bc513bc654a",
         "scripts/build_codeql_ci_disk_review_20261114.py": "c3957cb702e9d93b1d0b276277c71d21b95266daa7bd7dab9acd4926879379a7",
-        ".gitattributes": "b50ddd98d14f6360dffdf8e7d0a1a114e4e99e2e7b8a4b572ea6e9f711fd54d5",
+        ".gitattributes": "0056e77728113acba79a0162a65e9bef389a95b013fa5606b1868e60b8c9c28f",
         "deployment/security/codeql-reviewed-findings-20261113-exact-image-cache.json": "1648a79bd36430717a266da278afe733711d28ec183893335d01f140cc4bdb78",
         "deployment/security/codeql-ci-disk-addendum-20261114.json": "f6bab1cb29d50ce0e664bd39960aeb7ee9c9f012fc1574f72722f871a04b7aee",
         "scripts/.gitattributes": "f7a9218293e8ad763661f4bf871725525c05760a303036345bc6bd5b63227d26",
@@ -431,7 +431,7 @@
         "deployment/security/agent-gap-coverage-20261115-profile.json": "022d9d00981867e926fd6212eb6b59277c0a0147c78b05f4adf7080960b3098c",
         "deployment/security/agent-gap-coverage-20261115-review.json": "aae1fae2fd66dfc2418e5163eab7e0e4501cc0409317ca0ef69c1943a08c01cf",
         "tests/test_agent_gap_coverage_continuation.py": "b8e5180346008467c38e147ed3a64759c1ae85055a67f68d26009703fa609839",
-        "tests/test_research_gap_coverage.py": "568b4a1cc198e23da4129f99a296410c08511f6217e788f80a23e3308dc68fff",
+        "tests/test_research_gap_coverage.py": "baa65b6268865df4cbd3efc892c0975c3a5407f12f299f418340b94bb12a0bdb",
         "tests/conftest.py": "d08a85eb0a20bb03b3f7bd13d029bc92ae9bc6dfde20ae8d54b1cb4346bd9ef0",
         "scripts/check_ci_evaluation_budget.py": "2196747cbc4fd914d5db977049cd5ed7031c29f42e26f45667489da3c9478211",
         "scripts/build_ci_budget_prompt_basis_20261115.py": "7ae0f9bc50b3e0b9f6b4523b3c2001360b3d35129c2c12d56cdb4816b05e3fa4",
@@ -1407,6 +1407,31 @@
       }
     },
     "scope": "The one-shot database, verification and performance jobs opt out of the inherited Agent HTTP probe. Their dependents still require successful completion. No web build input, route or offline SQLite reference changed."
+  },
+  "report_gaps_20261222": {
+    "changes": {
+      ".gitattributes": {
+        "before": "b50ddd98d14f6360dffdf8e7d0a1a114e4e99e2e7b8a4b572ea6e9f711fd54d5",
+        "after": "0056e77728113acba79a0162a65e9bef389a95b013fa5606b1868e60b8c9c28f"
+      },
+      ".github/workflows/security.yml": {
+        "before": "c3e8be6ce44be94551256f84d67f06fd045b4bdf15a8a1cc7d69c8e387eb4f63",
+        "after": "22c7f0ad4ebd2ebc3c0a067e8f90778bb7748a120bfd781d759af1c96c1f1315"
+      },
+      "backend/research/graph.py": {
+        "before": "52eaed44860d6947e5106cdf0a5885f714d64ad3e752d2d87f89a51be092f614",
+        "after": "10f9b9b0a97508f5e17ef92a2cafe6f9ddbdc7f29fad10964a35c7fef0afc6b9"
+      },
+      "scripts/check_agent_full_scope.py": {
+        "before": "56fb73deae25b63f8b12d9e4fe3cc4117b8b80e710613c3139331dfc27918540",
+        "after": "28cabef774343d6c21728b5f78dbebf27f6908f2ee9db3e19b87a3535297688e"
+      },
+      "tests/test_research_gap_coverage.py": {
+        "before": "568b4a1cc198e23da4129f99a296410c08511f6217e788f80a23e3308dc68fff",
+        "after": "baa65b6268865df4cbd3efc892c0975c3a5407f12f299f418340b94bb12a0bdb"
+      }
+    },
+    "scope": "The report formatter now counts analysis gaps separately from review notes. Existing conflict and source checks, Markdown escaping, authorization and scanner rules are unchanged. The Agent profile binds the rebuilt Python closure without accepting any additional findings."
   },
   "partial_sources_20261222": {
     "changes": {
