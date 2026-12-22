@@ -221,7 +221,7 @@
         "deployment/security/grafana-source-20261112-evidence/historical-source-bridge-20261113.json": "144ae827c66236a369b7b7b7f64875f8698f8ecce0ccb08c1e9fb586b8aba877",
         "deployment/security/grafana-source-20261112-evidence/source-python-scope-20261113.json": "34acad929e59d408d97e5fc9686aa497a53936984655ef548e55001649f936f3",
         "deployment/security/minio-os-20261113-evidence/review-advisory-provenance.json": "7a8bf1d7f18776704b9938e4440acb960b980d46634495fa4305ce1cd331da00",
-        "scripts/check_agent_full_scope.py": "06bda920826ab20486c8984674dec201360c5a7d10b2ee1931e52f1beb5036b5",
+        "scripts/check_agent_full_scope.py": "a92b8e4c6eabfdbaa3b316744e49bbe75d0cc0975ab95eb946a583b9c6e9af1a",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/actual-source-import-scope.json": "d79549662b069559d287d9d2e564750e5e72dd2a48252f5dc0b2ff437f11345e",
         "deployment/security/agent-soupsieve-paths-evidence-20261113.json": "2b2dd46f4d9ea2480ce627b83ae04202c67209e9a4f35ea697da0b4fb0d1e228",
         "deployment/security/agent-soupsieve-paths-profile-20261113.json": "b4fb5109ddaaa15acd93ea9cbcd5c4003a6c4d95c3f478371cd928f2d7574e6b",
@@ -1513,5 +1513,14 @@
       }
     },
     "scope": "Updated the verified application closure for report-gaps. Retained the exact native, dependency and runtime checks. No change to reviewed finding identities."
+  },
+  "worker_vector_20261222": {
+    "changes": {
+      "scripts/check_agent_full_scope.py": {
+        "before": "06bda920826ab20486c8984674dec201360c5a7d10b2ee1931e52f1beb5036b5",
+        "after": "a92b8e4c6eabfdbaa3b316744e49bbe75d0cc0975ab95eb946a583b9c6e9af1a"
+      }
+    },
+    "scope": "Reverified the Agent application closure. Package, native, locale and upstream-fix requirements are unchanged."
   }
 }

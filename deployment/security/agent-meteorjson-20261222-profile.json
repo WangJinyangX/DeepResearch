@@ -7,7 +7,7 @@
   "scanner": "0.75.0",
   "source_review_evidence": {
     "path": "deployment/security/agent-meteorjson-20261222-evidence.json",
-    "sha256": "f82a7e232b5e239c8f3a51545287289292129194effeb8a75f7bfbddc4502e91"
+    "sha256": "7924b8461656e2ca4ea719d57cfe58408febabb62e0d9aa65b206c81df876832"
   },
   "native_elf_closure": {
     "files": 514,
@@ -15,7 +15,7 @@
   },
   "python_source_closure": {
     "files": 6403,
-    "sha256": "a340f3c11cc68ec74436d4610c14b9ee9242ef471bf0a4d2684d569c918b86ae"
+    "sha256": "85e2dbb104f96a10e6d439b0183539460623a429ca3db978b4a7495b0091297f"
   },
   "official_glibc_payload": [
     {

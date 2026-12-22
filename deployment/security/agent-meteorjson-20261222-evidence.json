@@ -246,7 +246,7 @@
     },
     {
       "path": "backend/services/documents.py",
-      "sha256": "5dd15a7b1ce0c62d0fb28b15862c8469f7f9a7b98cf6e6e258a85bace6b9bc95"
+      "sha256": "2c8400b4a7c0be3b26e9dda507298db5e523a3f02724e2afa3f926924e92d1a1"
     },
     {
       "path": "backend/services/embedding_migration.py",
@@ -294,7 +294,7 @@
     },
     {
       "path": "backend/worker.py",
-      "sha256": "e92214bdeb12e4dcd146431a7999d62b6aa9d083750f21966f5683ee5da85313"
+      "sha256": "62cd7a3d046465bf51c5381e85bb403e80c3ce1dbfc3ad0aa7a5394a787ae806"
     },
     {
       "path": "deployment/security/agent-liblzma-20261204-evidence.json",
@@ -591,7 +591,7 @@
   },
   "python_source_closure": {
     "files": 6403,
-    "sha256": "a340f3c11cc68ec74436d4610c14b9ee9242ef471bf0a4d2684d569c918b86ae"
+    "sha256": "85e2dbb104f96a10e6d439b0183539460623a429ca3db978b4a7495b0091297f"
   },
   "prior_scan": {
     "run": 51071367305,
@@ -623,6 +623,7 @@
     "meteorjson": "The bound notice archive identifies the upstream source, modified files, commit digests and Rust components. The source archive contains the corresponding modified source. No version alias or registry fallback. Reviewed the installed Linux CPython 3.11 extension (sha256:52d8cc383c5afc1f209b492c4c4107bb4f428c76182c674cb8f88e3ce8e782e3) and the bundled CycloneDX component set. A fresh full scan and exact inventory match remain mandatory.",
     "CVE-2026-137940": "Bound the complete source recipe and the original wheel selection. The production CPython 3.11 extension matches the independently compiled ImageMath source from python-pillow/Pillow@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08 (sha256:4bf90bef91efc0379bc57f6b2690a058a414a9b97124aba610330f6d0f582b36). Both Agent and verification imports match the updated RECORD. Other native codecs are byte-identical and the original license is retained. The package still reports affected at MEDIUM. The disposition is limited to the exact replacement extension and is not applicable to registry wheels.",
     "report_reference": "Compared the raw package finding tuples from runs 51008356699 and 51035128948. The three orjson records belong to the removed distribution. The current profile rejects any orjson package and requires a fresh complete report from the actual rebuilt image.",
-    "report-gaps": "The validator renders analysis gaps without counting free-form review notes from current or saved graph state. Warnings, conflicts, citation checks, partial results and quality decisions remain separate. Regression cases exercise both complete and partial reports."
+    "report-gaps": "The validator renders analysis gaps without counting free-form review notes from current or saved graph state. Warnings, conflicts, citation checks, partial results and quality decisions remain separate. Regression cases exercise both complete and partial reports.",
+    "worker-vector": "Loading the installed SDK does not connect to Milvus. An SDK preload failure emits a fixed warning and preserves on-demand retrieval. The original shared embedding and vector timeout remains in force. Diagnostic events exclude query text and exception messages. Degraded responses remain uncached. Tests cover expiry of the local timeout and errors returned before the deadline. The retrieval event records elapsed embedding time on timeout, including failed searches with no keyword matches. Such failures still raise and cannot populate the result cache."
   }
 }
