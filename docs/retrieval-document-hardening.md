@@ -76,7 +76,7 @@ RERANKER_TIMEOUT_SECONDS=8
 - 前端：12 tests passed；最新页面 Vue 类型检查与构建通过。
 - 新回归覆盖扫描/文字/双栏/加密/损坏 PDF、DOCX 顺序与表头和嵌入图、Markdown 表格列数、缓存污染与字段错误、向量失败与恢复、不返回零分证据、嵌入数量不符不发布、分批核验保持原文、视觉 JSON 修复与不可读/截断拒绝、HTTP 422 及诊断接口兼容。
 - 真实视觉：`uv run python scripts/verify_document_parsing.py`，合成扫描 PDF 和图文表格 DOCX 均保留 12、7 与 NOT/未完成关系及定位。两次返回模型均为 `deepseek-flash`，返回 Token 分别为 625+32、466+33。证据在 `.cache/document-smoke/result.json`，无真实企业资料。
-- 上述样本是接口与流程验证；没有据此声称任意版式准确率、生产吞吐或最终回答准确率。此前图片附件浏览器流程记录在 `multimodal-validation-20260913.md`；本轮新增文档路径的模型验证与接口回归分别记录。
+- 上述样本是接口与流程验证；没有据此声称任意版式准确率、生产吞吐或最终回答准确率。此前图片附件浏览器流程记录在 [多模态验收记录](evidence/verification/multimodal-validation-20260913.md)；本轮新增文档路径的模型验证与接口回归分别记录。
 
 本地交付补充：PostgreSQL 已应用 `0006_search_accounting`。在旧日配额值为 1 的临时工作空间，对两个任务并发发起 12 次预占，各任务上限 2，实际成功 4 次、日台账计数 4，接口返回日配额 null；临时记录已清理。最新 RAG 定向回归 16 passed，包含缓存损坏后正常空检索不得误报服务故障。Docker 前端、后端、Worker 健康，Prometheus 已采集三个新增原因的时间序列。
 

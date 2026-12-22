@@ -11,7 +11,7 @@
 
 定向真实模型回归使用原题 `negation-1` 至 `negation-5` 及 `conflict-4`，一次运行 6/6 通过，65/65 条引用结论被图外模型判为支持，应答覆盖率 100%。`negation-2` 正文明确回答甲组 19 人全部完成、乙组 21 人全部未完成，并明确不作成功/完成等价认定；`conflict-4` 仍保留两条记录。
 
-结果见 [脱敏定向回归结果](../eval/terminology-regression-20260912.json)。结果的 commit 字段是运行时基线提交，实际运行包含 `working_tree_changes` 所列未提交修复。原始正文与逐条判定保存在本地 `.cache/terminology-20260912/research-b59156a9607146f3937a0923f1293598/`。
+结果见 [脱敏定向回归结果](../eval/evidence/terminology-regression-20260912.json)。结果的 commit 字段是运行时基线提交，实际运行包含 `working_tree_changes` 所列未提交修复。原始正文与逐条判定保存在本地 `.cache/terminology-20260912/research-b59156a9607146f3937a0923f1293598/`。
 
 相关单元测试 31 项通过，Ruff 通过。首次 pytest 因系统临时目录权限导致 27 项 setup 错误、4 项通过；改用项目内独立临时目录和缓存后 31 项全部通过。
 
