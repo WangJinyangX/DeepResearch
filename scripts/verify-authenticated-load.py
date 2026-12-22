@@ -1,6 +1,7 @@
-"""Create disposable OIDC credentials, run k6, and remove only fixture identities."""
+"""Run authenticated k6 reads against an isolated local Compose project and remove its fixture."""
 import argparse
 from contextlib import ExitStack
+import json
 import os
 from pathlib import Path
 import re
@@ -32,40 +33,105 @@ def virtual_users(value: str) -> int:
     return parsed
 
 
-def run_k6(k6_name, token, args):
+def docker_environment():
+    allowed = {'PATH', 'HOME', 'USERPROFILE', 'SYSTEMROOT', 'WINDIR', 'APPDATA', 'LOCALAPPDATA',
+               'TEMP', 'TMP', 'TMPDIR', 'DOCKER_CONFIG'}
+    return {key: value for key, value in os.environ.items() if key.upper() in allowed}
+
+
+def docker_output(*command):
+    return subprocess.run(command, check=True, text=True, capture_output=True, env=docker_environment()).stdout.strip()
+
+
+def local_docker():
+    # Pin the local socket so a context switch cannot redirect later cleanup.
+    context = os.environ.get('DOCKER_CONTEXT')
+    endpoint = None if context else os.environ.get('DOCKER_HOST')
+    if not endpoint:
+        endpoint = docker_output('docker', 'context', 'inspect', '--format', '{{.Endpoints.docker.Host}}',
+                                 *([context] if context else []))
+    if not endpoint.startswith(('unix:///', 'npipe:////./pipe/')):
+        raise ValueError('Authenticated load requires a local Docker socket')
+    return ['docker', '--host', endpoint]
+
+
+def checked_service(docker, project, service):
+    ids = docker_output(*docker, 'ps', '--no-trunc', '-q',
+                        '--filter', f'label=com.docker.compose.project={project}',
+                        '--filter', f'label=com.docker.compose.service={service}').splitlines()
+    if len(ids) != 1 or not re.fullmatch('[a-f0-9]{64}', ids[0]):
+        raise ValueError(f'Expected one running {project}/{service} container')
+    # Inspect only the fields needed here. Config.Env contains service credentials.
+    template = ('[{{json .Id}},{{json .State.Running}},'
+                '{{json (index .Config.Labels "com.docker.compose.project")}},'
+                '{{json (index .Config.Labels "com.docker.compose.service")}},{{json .NetworkSettings.Ports}}]')
+    identity, running, owner, role, ports = json.loads(
+        docker_output(*docker, 'container', 'inspect', '--format', template, ids[0]))
+    if not running or (identity, owner, role) != (ids[0], project, service):
+        raise ValueError(f'Unexpected container for {project}/{service}')
+    if service in ('postgres', 'keycloak-postgres'):
+        mounts = json.loads(docker_output(*docker, 'container', 'inspect', '--format', '{{json .Mounts}}', identity))
+        data = [m for m in mounts if m['Destination'] == '/var/lib/postgresql/data']
+        if len(data) != 1 or data[0]['Type'] != 'volume' or data[0]['Name'] != f'{project}_{service}-data':
+            raise ValueError(f'Expected isolated database volume for {project}/{service}')
+        return identity, None
+    if service == 'backend':
+        return identity, None
+    port = {'web': '80/tcp', 'keycloak': '8080/tcp'}[service]
+    bindings = (ports or {}).get(port) or []
+    if len(bindings) != 1 or bindings[0]['HostIp'] != '127.0.0.1' or not 1 <= int(bindings[0]['HostPort']) <= 65535:
+        raise ValueError(f'Expected one loopback port for {project}/{service}')
+    return identity, f"http://127.0.0.1:{int(bindings[0]['HostPort'])}"
+
+
+def run_k6(docker, web_id, k6_name, token, args):
     scenario = Path(__file__).resolve().parent / 'k6' / 'load-authenticated-read.js'
     return subprocess.run(
-        ['docker', 'run', '--rm', '--name', k6_name, '-i',
+        [*docker, 'run', '--rm', '--name', k6_name, '-i',
+         '--network', 'container:' + web_id, '-e', 'BASE_URL=http://127.0.0.1:80',
          '-e', 'AUTHORIZATION', '-e', f'VUS={args.vus}', '-e', f'DURATION={args.duration}s',
          'grafana/k6:0.54.0', 'run', '-'],
         input=scenario.read_bytes(),
-        env={**os.environ, 'AUTHORIZATION': 'Bearer ' + token},
+        env={**docker_environment(), 'AUTHORIZATION': 'Bearer ' + token},
         capture_output=True,
     )
 
 
-def remove_workspace(root, user_id):
+def remove_workspace(docker, postgres_id, user_id):
     # The synthetic user owns the automatically provisioned personal workspace.
     sql = ';'.join(f"DELETE FROM {table} WHERE {field}='{user_id}'" for table, field in [
         ('audit_logs', 'workspace_id'), ('workspace_limits', 'workspace_id'),
         ('memberships', 'workspace_id'), ('workspaces', 'id'), ('platform_users', 'subject')])
     subprocess.run(
-        ['docker', 'compose', 'exec', '-T', 'postgres', 'psql', '-v',
+        [*docker, 'exec', postgres_id, 'psql', '-v',
          'ON_ERROR_STOP=1', '-U', 'deepresearch', '-d', 'deepresearch', '-c', sql],
-        cwd=root, check=True, capture_output=True)
+        check=True, capture_output=True, env=docker_environment())
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project-name", required=True, help="Isolated dr-load-* project")
+    parser.add_argument("--env-file", type=Path, required=True, help="Dedicated test project's private env file")
     parser.add_argument("--vus", type=virtual_users, default=10)
     parser.add_argument("--duration", type=duration_seconds, default="5m")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    config = {**dotenv_values(root / '.env'), **os.environ}
+    if not re.fullmatch(r'dr-load-[a-z0-9][a-z0-9_-]*', args.project_name):
+        parser.error("Use an isolated dr-load-* project")
+    if args.env_file.resolve() == (root / '.env').resolve() or not args.env_file.is_file():
+        parser.error("Supply a separate test environment file, not the repository .env")
+    config = dotenv_values(args.env_file, interpolate=False, encoding='utf-8-sig')
+    if not config.get('KEYCLOAK_ADMIN_PASSWORD'):
+        parser.error("Missing KEYCLOAK_ADMIN_PASSWORD in the test environment file")
+    docker = local_docker()
+    web_id, web = checked_service(docker, args.project_name, 'web')
+    keycloak_id, realm = checked_service(docker, args.project_name, 'keycloak')
+    checked_service(docker, args.project_name, 'backend')
+    checked_service(docker, args.project_name, 'keycloak-postgres')
+    postgres_id, _ = checked_service(docker, args.project_name, 'postgres')
     name = 'load-' + uuid.uuid4().hex
     password = uuid.uuid4().hex
     k6_name = name + '-k6'
-    realm = 'http://localhost:8180'
     with httpx.Client(base_url=realm, timeout=30, trust_env=False) as client:
         admin = '/admin/realms/deepresearch'
 
@@ -78,6 +144,8 @@ def main():
 
         def remove_identities(client_id):
             # The initial admin session can expire while the scenario runs.
+            if checked_service(docker, args.project_name, 'keycloak') != (keycloak_id, realm):
+                raise RuntimeError('Keycloak changed during the load test; check fixture cleanup')
             fresh = admin_headers()
             try:
                 if user_id:
@@ -103,16 +171,16 @@ def main():
                 'credentials': [{'type': 'password', 'value': password, 'temporary': False}]})
             response.raise_for_status()
             user_id = str(uuid.UUID(response.headers['location'].rsplit('/', 1)[1]))
-            cleanup.callback(remove_workspace, root, user_id)
+            cleanup.callback(remove_workspace, docker, postgres_id, user_id)
             response = client.post('/realms/deepresearch/protocol/openid-connect/token', data={
                 'client_id': name, 'grant_type': 'password', 'username': name, 'password': password})
             response.raise_for_status()
             token = response.json()['access_token']
-            probe = client.get('http://localhost:8080/api/metrics', headers={'Authorization': 'Bearer ' + token})
+            probe = client.get(web + '/api/metrics', headers={'Authorization': 'Bearer ' + token})
             probe.raise_for_status()
-            cleanup.callback(subprocess.run, ['docker', 'rm', '-f', k6_name], cwd=root, check=False,
+            cleanup.callback(subprocess.run, [*docker, 'rm', '-f', k6_name], env=docker_environment(), check=False,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            result = run_k6(k6_name, token, args)
+            result = run_k6(docker, web_id, k6_name, token, args)
             output = result.stdout.decode(errors='replace') + result.stderr.decode(errors='replace')
             output = output.replace(token, '[redacted]')
             target = root / '.cache/verification/authenticated-load.txt'

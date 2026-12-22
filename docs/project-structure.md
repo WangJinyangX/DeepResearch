@@ -57,6 +57,18 @@
 | 交付检查 | [check_release_startup.py](../scripts/check_release_startup.py) 核对版本和镜像角色。[Security 工作流](../.github/workflows/security.yml) 选择扫描和审查工具。 |
 | 历史制品 | [fetch_approved_image.py](../scripts/fetch_approved_image.py) 和 [fetch_grafana_fixed_20261107.py](../scripts/fetch_grafana_fixed_20261107.py) 供对应的历史归档回放。日期命名的脚本也可能仍被当前构建引用，调整前检查调用方和证据绑定。 |
 
+### 在隔离环境验证认证读取
+
+[认证压测驱动](../scripts/verify-authenticated-load.py) 会创建临时 Keycloak 客户端和用户，读取 `/api/metrics` 并写入测试工作空间。只在已启动的本机隔离栈运行，使用独立的身份库、业务库和私有配置。项目名须为 `dr-load-*`。例如，以下命令假设已用 `dr-load-demo` 和同一测试配置启动该栈。
+
+```sh
+uv run --frozen python scripts/verify-authenticated-load.py --project-name dr-load-demo --env-file .local/load/.env --vus 1 --duration 30s
+```
+
+脚本只从指定文件读取测试管理员密码 `KEYCLOAK_ADMIN_PASSWORD`，不读取仓库根目录的日常 `.env`，也不展开环境变量。它核对本机 Docker 中 `web`、`backend`、`keycloak`、`postgres`、`keycloak-postgres` 的 Compose 项目、服务和唯一运行容器，确认两个数据库使用该项目默认命名的数据卷，并要求 Web 与 Keycloak 分别只有一个绑定到 `127.0.0.1` 的 HTTP 端口。k6 使用该 Web 容器的网络。运行中不要重建或切换服务。
+
+退出时按本轮用户 ID 从已核实的 PostgreSQL 容器清理测试记录，再核对 Keycloak 目标并移除临时身份。若中断或清理报错，检查该隔离栈的残留再复用。结果保存在 `.cache/verification/authenticated-load.txt`，只反映认证读取负载。
+
 ## 根目录入口
 
 - `pyproject.toml` 与 `uv.lock` 分别声明和锁定 Python 依赖，应配套保留。
