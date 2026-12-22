@@ -172,7 +172,7 @@
         "deployment/security/codeql-backend-busybox-addendum-20261113.json": "ca5e0acfd4223d764f934be226a5e5de8e6ebb36efaae3cdafd1a087e3ffa396",
         ".github/workflows/ci.yml": "efe0111a79d0bbf22a518469a2cd04ca716dd28fdd9da96e31688c0c99f19f94",
         ".github/workflows/rag-quality.yml": "496970161c53fdbac3bf2f0c44f8992862a3f6a29a4e51e79802d96d78d6b090",
-        ".github/workflows/security.yml": "51c2bfad9bc1f3d23aed9fa089bdd5d5c8f15607a2bac5d6aabdc5ab2656fb05",
+        ".github/workflows/security.yml": "378cdc9069435bf254257be335225c2ba7450b54d31d7009b68f59e7123de7e1",
         "deployment/compose/compose.cloud.yaml": "df3ecb7ee72d1185da0262d653731aa07bd53f781ca5a85bfcc7bd2d840859ff",
         "deployment/compose/compose.verify.yaml": "219b0155f54c13475caa644c355e45a1fe8cc4c70a20a12f6fec76e80b8f03db",
         "deployment/docker/Dockerfile.minio-20261112.dockerignore": "c2da2af78d20ac5746524327f5f42b0eb6dd65b0cf3ca82c388cf812f19b7e23",
@@ -408,7 +408,7 @@
         "deployment/security/grafana-source-20261110-evidence/runtime/runtime-manifest-canonical.json.gz": "e7eac53d6007f52858ba1e8c8cdfa33bc4e387a8e2e500bfe8b4e394ff8d559a",
         "scripts/ci_compose_build.py": "5f8228753e251d3904ad493b3a46dcb0fd72ea980c2fd100d0ec0eac969783b2",
         "tests/test_ci_compose_build.py": "0ba51e48b7e423702f383f1acf2471c6ca09c2e219c581b08aa7a3d4605e2999",
-        "tests/test_fs_workflow_gate.py": "13e71e151d03e2afb9c81e05a9aad7ce9483fafd6643c5d7655b1bc513bc654a",
+        "tests/test_fs_workflow_gate.py": "b5e9df1eba1823a07dde3178d237a745a890c4d8083692dc1d9affbf72b26cce",
         "scripts/build_codeql_ci_disk_review_20261114.py": "c3957cb702e9d93b1d0b276277c71d21b95266daa7bd7dab9acd4926879379a7",
         ".gitattributes": "4927929116c3dfc5bd85e88555a5185fa0445f8a7dccd3f8eaa63c5926a91cde",
         "deployment/security/codeql-reviewed-findings-20261113-exact-image-cache.json": "1648a79bd36430717a266da278afe733711d28ec183893335d01f140cc4bdb78",
@@ -1589,5 +1589,18 @@
     },
     "scope": "The standalone cloud manifest now includes the repository build context and Java recipe previously supplied by the overlay. The preflight uses that single manifest. The PostgreSQL recipe and single-host production overlay moved byte-for-byte. The database builds still use the root context with the updated default exclusion. No copy source, frontend webroot, reviewed finding identity or runtime privileges changed.",
     "context": "Exclude all .local directories in the default context. Verified with synthetic root and nested inputs. Historical recipe-specific contexts remain separate. No change to the reviewed application behavior."
+  },
+  "source_maven_resolution_20261222": {
+    "changes": {
+      ".github/workflows/security.yml": {
+        "before": "51c2bfad9bc1f3d23aed9fa089bdd5d5c8f15607a2bac5d6aabdc5ab2656fb05",
+        "after": "378cdc9069435bf254257be335225c2ba7450b54d31d7009b68f59e7123de7e1"
+      },
+      "tests/test_fs_workflow_gate.py": {
+        "before": "13e71e151d03e2afb9c81e05a9aad7ce9483fafd6643c5d7655b1bc513bc654a",
+        "after": "b5e9df1eba1823a07dde3178d237a745a890c4d8083692dc1d9affbf72b26cce"
+      }
+    },
+    "scope": "Dependency preparation for the existing filesystem source scan uses the already bound official Central mirror, strict checksums, the effective Maven Dependency Plugin version 3.9.0, and two artifact download threads. The existing source scan, applicability verdicts, raw SARIF and artifact gates remain unchanged. No finding identity, severity threshold, or reviewed application source was changed; no new CodeQL result is claimed."
   }
 }

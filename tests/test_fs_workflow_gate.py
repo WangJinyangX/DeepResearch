@@ -32,6 +32,58 @@ def source_steps(root=ROOT):
     return source_job_steps(yaml.safe_load(source.read_text(encoding='utf-8')))
 
 
+def assert_maven_preparation_contract(steps):
+    setup_index, setup = next((i, step) for i, step in enumerate(steps)
+                              if step.get('uses') == 'actions/setup-java@v5')
+    resolves = [(i, step) for i, step in enumerate(steps)
+                if step.get('working-directory') == 'business-backend']
+    assert len(resolves) == 1
+    resolve_index, resolve = resolves[0]
+    producer_index = next(i for i, step in enumerate(steps) if step.get('id') == 'source_scan')
+    assert setup_index < resolve_index < producer_index
+    assert setup['with']['cache'] == 'maven'
+    assert set(setup['with']['cache-dependency-path'].splitlines()) == {
+        'business-backend/pom.xml', 'business-backend/maven-container-settings.xml'}
+    assert resolve.get('if') is None and not resolve.get('continue-on-error')
+    assert shlex.split(resolve['run']) == [
+        'mvn', '-B', '--strict-checksums', '--settings', 'maven-container-settings.xml',
+        '-Dmaven.artifact.threads=2', 'org.apache.maven.plugins:maven-dependency-plugin:3.9.0:resolve']
+
+
+def test_source_scan_preparation_reuses_exact_maven_mirror_and_preserves_failure():
+    import xml.etree.ElementTree as ET
+
+    steps = source_steps()
+    assert_maven_preparation_contract(steps)
+    settings = ET.parse(ROOT / 'business-backend/maven-container-settings.xml')
+    mirror = settings.find('{*}mirrors/{*}mirror')
+    assert mirror is not None
+    assert mirror.findtext('{*}mirrorOf') == 'central'
+    assert mirror.findtext('{*}url') == 'https://maven-central.storage.googleapis.com/maven2/'
+
+
+@pytest.mark.parametrize('mutation', ['ignored', 'skipped', 'unverified', 'prefix', 'fallback', 'cache'])
+def test_maven_preparation_fail_closed_contract_rejects_weakened_steps(mutation):
+    steps = deepcopy(source_steps())
+    resolve = next(step for step in steps if step.get('working-directory') == 'business-backend')
+    setup = next(step for step in steps if step.get('uses') == 'actions/setup-java@v5')
+    if mutation == 'ignored':
+        resolve['continue-on-error'] = True
+    elif mutation == 'skipped':
+        resolve['if'] = False
+    elif mutation == 'unverified':
+        resolve['run'] = resolve['run'].replace('--strict-checksums', '')
+    elif mutation == 'prefix':
+        resolve['run'] = resolve['run'].replace(
+            'org.apache.maven.plugins:maven-dependency-plugin:3.9.0:resolve', 'dependency:resolve')
+    elif mutation == 'fallback':
+        resolve['run'] += ' || true'
+    else:
+        setup['with']['cache-dependency-path'] = 'business-backend/pom.xml'
+    with pytest.raises(AssertionError):
+        assert_maven_preparation_contract(steps)
+
+
 def selected_profile(root):
     # Read the owning inventory declaration without executing its authorization
     # or Docker boundaries before a proposed selector has been approved.
