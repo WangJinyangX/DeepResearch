@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pytest
 
 from scripts.verification import alert_delivery, reliability_postgres, service_privileges, storage_identity
+from scripts.verification import usage_postgres
 
 
 @pytest.mark.parametrize(('script', 'name', 'args'), [
@@ -87,3 +88,40 @@ def test_reliability_preserves_concurrent_report(isolated_reliability_cli, tmp_p
             reliability_postgres.main()
     assert path.read_bytes() == b'concurrent report'
     assert not capsys.readouterr().out
+
+
+@pytest.mark.parametrize('missing', ['ISOLATED_USAGE_PROBE', 'ISOLATED_USAGE_DB_PASSWORD'])
+async def test_usage_probe_rejects_ambient_database(missing, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / '.env').write_text('ISOLATED_USAGE_PROBE=dr-opt-acceptance\nISOLATED_USAGE_DB_PASSWORD=fixture\n')
+    monkeypatch.setenv('DATABASE_URL', 'postgresql://dr_python@dr-opt-acceptance/deepresearch')
+    monkeypatch.setenv('ISOLATED_USAGE_PROBE', 'dr-opt-acceptance')
+    monkeypatch.setenv('ISOLATED_USAGE_DB_PASSWORD', 'fixture')
+    monkeypatch.delenv(missing)
+    with patch.object(usage_postgres, 'PostgresDatabase') as database:
+        with pytest.raises(ValueError, match='marker|ISOLATED_USAGE_DB_PASSWORD'):
+            await usage_postgres.verify('author')
+        database.assert_not_called()
+
+
+@pytest.mark.parametrize(('database_name', 'role', 'error'), [
+    ('deepresearch', 'dr_python', 'dr_opt_usage'),
+    ('dr_opt_usage', 'dr_migrator', 'least-privilege'),
+    ('dr_opt_usage', 'dr_python', 'author fixture'),
+])
+async def test_usage_probe_checks_live_target_before_writes(database_name, role, error, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / '.env').write_text('USAGE_PERIOD_SECONDS=invalid\n')
+    monkeypatch.delenv('USAGE_PERIOD_SECONDS', raising=False)
+    monkeypatch.setenv('DATABASE_URL', 'postgresql://dr_python@other/deepresearch')
+    monkeypatch.setenv('ISOLATED_USAGE_PROBE', 'dr-opt-acceptance')
+    monkeypatch.setenv('ISOLATED_USAGE_DB_PASSWORD', 'fixture@/')
+    with patch.object(usage_postgres, 'PostgresDatabase', autospec=True) as database:
+        db = database.return_value
+        db.one.return_value = {'db_name': database_name, 'role': role}
+        db.membership.return_value = None
+        with pytest.raises(ValueError, match=error):
+            await usage_postgres.verify('author')
+        database.assert_called_once_with('postgresql://dr_python:fixture%40%2F@postgres:5432/dr_opt_usage')
+        db.connection.assert_not_called()
+        db.close.assert_awaited_once()
