@@ -5,7 +5,6 @@ container; this script verifies its label and local mapped port before writes.
 """
 import argparse
 import asyncio
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -15,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import asyncpg
 from scripts.bootstrap_services import bootstrap
 from scripts.migrate_services import prepare
+from scripts.verification_output import report_path, save_report
 
 
 async def verify(container):
@@ -76,22 +76,27 @@ async def verify(container):
     await bootstrap(admin, passwords)
     await prepare(dsn)
     conn = await asyncpg.connect(admin)
+    version = await conn.fetchval('SHOW server_version')
     head = await conn.fetchval('SELECT version_num FROM alembic_version')
     assert await conn.fetchval('SELECT count(*) FROM migration_marker') == 1
     await conn.close()
-    return {'passed': True, 'scope': 'isolated PostgreSQL 17.6; retained pre-upgrade row; no daily service changed',
+    return {'passed': True, 'scope': f'isolated PostgreSQL {version}; retained pre-upgrade row; no daily service changed',
             'migration_head': head, 'runtime_roles_non_superuser': True, 'denials': checks,
             'retained_rows': 1, 'idempotent_bootstrap': True, 'provider_calls': 0,
             'container_id': subprocess.check_output(['docker', 'inspect', '--format', '{{.Id}}', container], text=True).strip()}
 
 
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--container', required=True)
+    parser.add_argument('--output', type=Path, help='New report file (default: unique file in .cache/verification)')
+    args = parser.parse_args()
+    output = report_path('privileges', args.output)
+    report = asyncio.run(verify(args.container))
+    save_report(output, report)
+
+
 if __name__ == '__main__':
     if sys.platform == 'win32':
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--container', required=True)
-    parser.add_argument('--output', default='docs/evidence/optimization-20261026/privileges-isolated.json')
-    args = parser.parse_args()
-    report = asyncio.run(verify(args.container))
-    Path(args.output).write_text(json.dumps(report, indent=2), encoding='utf-8')
-    print(json.dumps(report))
+    main()

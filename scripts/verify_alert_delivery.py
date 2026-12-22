@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import httpx
 import uvicorn
 from scripts.alert_relay_service import create_app
+from scripts.verification_output import report_path, save_report
 
 
 async def verify(state):
@@ -87,12 +88,11 @@ async def verify(state):
             'model_calls': 0}
 
 
+def main():
+    output = report_path('alert-delivery')
+    report = asyncio.run(verify(output.with_suffix('.sqlite3')))
+    save_report(output, report)
+
+
 if __name__ == '__main__':
-    root = Path('.cache/optimization-20261026/alert-delivery')
-    root.mkdir(parents=True, exist_ok=True)
-    # A unique file preserves every previous attempt instead of clearing evidence.
-    import uuid
-    state = root / (uuid.uuid4().hex + '.sqlite3')
-    report = asyncio.run(verify(state))
-    Path('docs/evidence/optimization-20261026/alert-delivery-isolated.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
-    print(json.dumps(report))
+    main()

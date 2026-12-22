@@ -1,9 +1,12 @@
 """Exercise scoped S3 credentials against a labelled disposable MinIO fixture."""
 import argparse
 import hashlib
-import json
 from pathlib import Path
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.verification_output import report_path, save_report
 
 import boto3
 from botocore.config import Config
@@ -59,11 +62,15 @@ def verify(container):
             'server_image': subprocess.check_output(['docker','inspect','--format','{{.Image}}',container],text=True).strip()}
 
 
-if __name__ == '__main__':
+def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--container', required=True)
-    parser.add_argument('--output', default='docs/evidence/optimization-20261026/storage-isolated.json')
+    parser.add_argument('--output', type=Path, help='New report file (default: unique file in .cache/verification)')
     args = parser.parse_args()
+    output = report_path('storage', args.output)
     report = verify(args.container)
-    Path(args.output).write_text(json.dumps(report, indent=2), encoding='utf-8')
-    print(json.dumps(report))
+    save_report(output, report)
+
+
+if __name__ == '__main__':
+    main()
