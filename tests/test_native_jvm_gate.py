@@ -87,6 +87,25 @@ def test_full_inventory_cannot_drop_os_packages_or_unknown_versions():
             validate_full_inventory(altered,profile)
 
 
+def test_rpm_inventory_rejects_substitutions_even_when_the_count_matches():
+    profile = {
+        "minimum_packages": {"rpm": 2},
+        "rpm_packages": [["key", "1", ""], ["lib", "1:2-3", "x86_64"]],
+    }
+    packages = [
+        {"type": "rpm", "name": "lib", "version": "1:2-3", "metadata": {"architecture": "x86_64"}},
+        {"type": "rpm", "name": "key", "version": "1", "metadata": {"architecture": ""}},
+    ]
+    validate_full_inventory({"artifacts": packages}, profile)
+    for replacement in (packages[1], dict(packages[0], version="2-3"),
+                        dict(packages[0], metadata={"architecture": "aarch64"}),
+                        dict(packages[0], name="other")):
+        with pytest.raises(NativeGateError, match="RPM inventory"):
+            validate_full_inventory({"artifacts": [replacement, packages[1]]}, profile)
+    with pytest.raises(NativeGateError, match="RPM inventory"):
+        validate_full_inventory({"artifacts": [*packages, packages[0]]}, profile)
+
+
 def test_oci_index_and_config_identity_bind_through_real_manifest_and_diffids():
     config={"architecture":"amd64","os":"linux","config":{"User":"app"},"rootfs":{"diff_ids":["sha256:layer"]}}
     raw=json.dumps(config).encode()
