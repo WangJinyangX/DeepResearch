@@ -92,11 +92,11 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
                     and inventories[target] == backend['previous_inventory_sha256'],
                     'The Backend POM or preceding exact inventory differs')
     inventories[target] = backend['inventory_sha256']
-    # The complete Trivy UV inventories include dev dependencies. Only FastAPI changed.
-    current.require(current.digest(prior_build.checked(root, 'uv.lock')) == '88bcb8ade4474cf35f0841f7a4119f338442b110e4ffb47eab1a0406756facfb'
+    # Complete UV inventories include dev dependencies. The FastAPI update is followed by the orjson constraint.
+    current.require(current.digest(prior_build.checked(root, 'uv.lock')) == '61f2a129cedc297df513afc0666f632c732f776bbcb5935bbb05ec749c5ebe18'
                     and inventories['uv.lock'] == '283c667e69da74e1743fc3b8e6c87be79a3da48c5a6d3559d6f7ec48ab80a75b',
-                    'The reviewed FastAPI lock or preceding UV inventory differs')
-    inventories['uv.lock'] = '67e4c98c77914f59ecbb587abef0940698a82524911ccade81f90727a43bba91'
+                    'The reviewed Python lock or preceding UV inventory differs')
+    inventories['uv.lock'] = '6fa1b434bbd21ae2fc1d1e20bdd0c07337d1b4459cd87dd65cdbe1f09b750bf1'
     frontend_lock = 'frontend/package-lock.json'
     current.require(current.digest(root / frontend_lock) == '3f44998276ef30b27668c8e494f2b5fb5a37248ed0e4f6aa00412bae2bc3ece7',
                     'The reviewed frontend dependency lock changed')
