@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from backend.core.config import Settings  # noqa: E402
 from backend.core.postgres import PostgresDatabase  # noqa: E402
 from backend.core.reliability import ServiceError  # noqa: E402
@@ -59,7 +59,7 @@ async def verify(workspace):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workspace', required=True)
     args = parser.parse_args()
     print(json.dumps(asyncio.run(verify(args.workspace))))

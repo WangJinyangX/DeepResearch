@@ -2,7 +2,11 @@ FROM ghcr.io/astral-sh/uv:0.13.6@sha256:af22a52f5eafef3d78e551599d405c02df61919d
 FROM deepresearch-verify-base
 USER root
 COPY --from=uv /uv /usr/local/bin/uv
-RUN ["uv", "sync", "--frozen", "--all-groups", "--no-install-project", "--no-python-downloads", "--link-mode=copy"]
+# Keep the production native extensions intact. The runtime has no Rust toolchain.
+RUN ["uv", "export", "--frozen", "--only-group", "dev", "--no-header", "--output-file", "/tmp/verify-requirements.txt", "--quiet"]
+# Resolve only the exported pins here. Project-wide range constraints are not hash pins.
+RUN ["uv", "--directory", "/tmp", "pip", "install", "--python", "/opt/venv/bin/python", "--require-hashes", "--only-binary", ":all:", "--link-mode=copy", "--no-python-downloads", "--strict", "-r", "/tmp/verify-requirements.txt"]
+RUN ["uv", "pip", "check", "--python", "/opt/venv/bin/python"]
 # The base already contains the application, lockfiles, Alembic config and migrations.
 COPY scripts/component_fixture.py scripts/component_probe.py scripts/load_business.py ./scripts/
 COPY scripts/check_postgres_lexical.py scripts/production_load.py ./scripts/

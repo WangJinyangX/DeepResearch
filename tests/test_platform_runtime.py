@@ -209,6 +209,19 @@ async def test_usage_budget_rejection_metric_counts_the_actual_denial_once(runti
     assert USAGE_BUDGET_REJECTIONS._value.get() == baseline + 1
 
 
+async def test_queue_depth_tracks_queued_runs_and_cancellation(runtime):
+    from prometheus_client import REGISTRY
+
+    first = await seed_run(runtime)
+    second = await seed_run(runtime, 'bob')
+    await runtime.refresh_queue_depth()
+    assert REGISTRY.get_sample_value('deepresearch_queue_depth') == 2
+    await runtime.cancel(first, 'alice')
+    assert REGISTRY.get_sample_value('deepresearch_queue_depth') == 1
+    await runtime.cancel(second, 'bob')
+    assert REGISTRY.get_sample_value('deepresearch_queue_depth') == 0
+
+
 async def test_scan_failure_gauge_uses_persisted_state_and_clears_after_recovery(runtime):
     from backend.core.metrics import SCAN_FAILED_DOCUMENTS
     await runtime.db.execute("INSERT INTO documents(id,user_id,name,hash,status,created_at) VALUES(?,?,?,?,?,?)",

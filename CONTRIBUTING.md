@@ -6,6 +6,8 @@
 
 Python 使用 3.11.5 至 3.13 和 `uv`，Java 使用 JDK 21 与 Maven，前端使用与 [CI](.github/workflows/ci.yml) 一致的 Node.js 22。运行集成测试需要 Docker Linux 容器环境。测试使用独立项目和 Testcontainers 依赖。
 
+同步 Python 环境前准备 Rust 1.95 或更高版本、Cargo 和兼容的 C 编译工具链。项目通过 [uv 配置](pyproject.toml) 固定构建工具 `maturin==1.16.0` 和仓内的 `meteorjson` 回移源码。另用同一套 C 工具链编译 [Pillow 的 ImageMath 回移](deployment/vendors/pillow-13.0.0/README.md)。请勿用 PyPI 同版本包替代。Windows 工具链与验证范围见[原生依赖](docs/source-release.md#原生依赖)。
+
 ```powershell
 uv sync --all-groups --frozen
 npm ci --prefix frontend
@@ -31,6 +33,8 @@ python scripts/local.py stop --project-name deepresearch-dev --compose-file depl
 前端联调时先启动独立开发栈，再执行 `npm run dev --prefix frontend`，使用 `http://localhost:5173` 登录。Vite 默认通过 `http://127.0.0.1:8080` 访问 Java 业务入口。网关使用其他端口时，在运行前将环境变量 `DEEPRESEARCH_DEV_PROXY_TARGET` 设为网关的 HTTP(S) 源地址。直接连接 Python 会缺少研究预检、成员管理和审核接口。不要将开发进程指向日常数据库。
 
 本地凭据使用 Git 忽略的私密配置。提交日志、截图或复现材料前移除访问令牌、密钥、真实资料与账号信息。新增依赖应说明官方来源、许可、维护情况和集成成本；第三方源码与资产保留原版权及许可证。
+
+Trail of Bits 承诺将 [meteorjson 的安全维护](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/)持续到 2027-05-31。请在此之前复核维护状态与替代方案。更新回移包时同步核对[对应源码和许可](THIRD_PARTY_NOTICES.md#meteorjson-回移构建)，并运行 `uv run --frozen pytest -q tests/test_meteorjson_distribution.py`。
 
 ## 修改与验证
 
@@ -79,4 +83,4 @@ Python、Java 和前端由三个独立作业执行。完整自动检查由 [CI](
 
 应用交付采用 Docker/OCI 镜像；Maven 保留源码编译、测试和镜像内 JAR，不执行 `mvn deploy`。源码版本按[源码流程](docs/source-release.md)核对归档、检查和 CI，应用镜像按[Packages 流程](docs/container-packages.md)完成实际候选、许可材料、匿名拉取、运行与适用日常验收。产品版本集中说明源码与镜像对应关系；测试轮次不新建版本，不覆盖公开 Tag／附件／镜像。现有应用制品和独立第三方 `artifact-*` 保留其实际来源与材料职责，不能只因名称删去获取入口。常规应用发版不自动上传 Packages 或部署生产；显式手动工作流的输入和权限须先核对。未完成检查、条件跳过和许可缺口分别记录。
 
-Docker 构建使用独立、LF 检出的干净副本和独立测试配置。Git 忽略规则不控制 Docker 构建上下文；根 `.dockerignore` 是精确镜像审查的绑定输入，修改它需要走对应的重新构建与审查流程，不能直接改写历史授权或哈希。私密日志、恢复包和验收输出放在已排除的 `.cache/`，个人资料放在 `.local/personal/`；不要把其他私密文件放进构建目录。验证发布前，同时检查已跟踪文件、未跟踪文件和 Docker 实际 COPY 范围。
+Docker 构建从按 LF 检出的纯源码或已核验的源码归档开始。使用独立的测试配置，检查未跟踪文件、命名上下文和实际 COPY 范围。Git 忽略规则不控制构建输入。默认上下文排除 `.cache/` 和各级 `.local/`，配方专属的忽略文件可能覆盖默认规则。构建目录内不要存放凭据、私密日志、恢复包或本机验收记录。修改根 `.dockerignore` 时，重新核对受影响的镜像、缓存和当前审核绑定，保留历史审核原件。

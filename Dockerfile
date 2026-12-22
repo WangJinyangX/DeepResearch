@@ -124,8 +124,40 @@ ADD --checksum=sha256:9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d
 COPY deployment/vendors/python311/release-key.asc /tmp/python-release-key.asc
 COPY deployment/vendors/python311/build-python.sh /tmp/build-python.sh
 RUN sh /tmp/build-python.sh
-FROM python-security AS builder
+
+# Keep the native build dependencies out of the Agent runtime.
+FROM scratch AS meteor-tools
+ADD --checksum=sha256:e74edd2cf7d0f1f1383b4f00eb90c843750bc489e2ccf7214e6476678a907425 https://static.rust-lang.org/dist/2026-04-16/cargo-1.95.0-x86_64-unknown-linux-gnu.tar.xz /tools/cargo-1.95.0-x86_64-unknown-linux-gnu.tar.xz
+ADD --checksum=sha256:047ea7098803d3500fa1072e9cee5392697e21525559e4458128a2bf874aa382 https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-x86_64-unknown-linux-gnu.tar.xz /tools/rust-std-1.95.0-x86_64-unknown-linux-gnu.tar.xz
+ADD --checksum=sha256:8426a3d170a5879f5682f5fbdd024a1779b3951e7baba685af2d6dc32a6dfc15 https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-x86_64-unknown-linux-gnu.tar.xz /tools/rustc-1.95.0-x86_64-unknown-linux-gnu.tar.xz
+ADD --checksum=sha256:837db2f4d93d4899c3ac393fb3cc9eebf35b6002336e5d574f4a4fb6c49fe283 https://files.pythonhosted.org/packages/0a/dc/e77f490557cb5e045a75c3d18a7965425ac576235c970dfff4d903eb2c74/maturin-1.16.0-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl /tools/maturin-1.16.0-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl
+
+FROM native-toolchain AS python-deps
+COPY --from=python-security /usr/local/ /usr/local/
 COPY --from=uv /uv /usr/local/bin/uv
+ENV LD_LIBRARY_PATH=/usr/local/lib PATH=/opt/rust/bin:/usr/local/bin:$PATH \
+    CARGO_HOME=/cargo CARGO_BUILD_JOBS=3 CARGO_NET_OFFLINE=true \
+    UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON=/usr/local/bin/python3.11
+WORKDIR /tmp/rust
+RUN --network=none --mount=type=bind,from=meteor-tools,source=/tools,target=/tools \
+    set -eu; for archive in /tools/*.tar.xz; do \
+        tar xJf "$archive"; \
+        "./$(basename "$archive" .tar.xz)/install.sh" --prefix=/opt/rust --disable-ldconfig; \
+    done
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+COPY deployment/vendors/pillow-13.0.0/pillow-13.0.0.tar.gz ./deployment/vendors/pillow-13.0.0/
+COPY deployment/vendors/meteorjson-3.13.0/meteorjson-3.13.0.tar.gz deployment/vendors/meteorjson-3.13.0/rustc-wrapper.sh ./deployment/vendors/meteorjson-3.13.0/
+RUN chmod 755 deployment/vendors/meteorjson-3.13.0/rustc-wrapper.sh
+ENV RUSTC_WRAPPER=/app/deployment/vendors/meteorjson-3.13.0/rustc-wrapper.sh
+RUN --mount=type=bind,from=meteor-tools,source=/tools,target=/tools \
+    uv sync --frozen --no-dev --no-install-project --no-python-downloads --link-mode=copy \
+        --no-index --find-links=/tools \
+    && echo "4bf90bef91efc0379bc57f6b2690a058a414a9b97124aba610330f6d0f582b36  /opt/venv/lib/python3.11/site-packages/PIL/_imagingmath.cpython-311-x86_64-linux-gnu.so" | sha256sum -c - \
+    && uv pip check --python /opt/venv/bin/python \
+    && /opt/venv/bin/python -B -c "from importlib.util import find_spec; import meteorjson; assert find_spec('orjson') is None"
+
+FROM python-security AS builder
 # Debian 13 has no fixed SQLite package yet. This official Debian package keeps
 # the same SONAME and needs libc >=2.38 (the pinned Debian 13 runtime has 2.41).
 ADD --checksum=sha256:ffc824ffcf0031d997987da0fcca9991bf0e58b650e96f7f1625bef18d1ebfb0 https://snapshot.debian.org/file/3497aa47974951a3d9385beb9bd7f4559a13a4f5 /tmp/sqlite.deb
@@ -145,16 +177,14 @@ RUN apt-get update && apt-get upgrade -y \
     && python -m pip uninstall -y pip setuptools wheel
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH" DATA_DIR=/data
-WORKDIR /app
-COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project --no-python-downloads --link-mode=copy \
-    && mkdir /data && chown 10001:10001 /data
+COPY --from=python-deps /opt/venv/ /opt/venv/
+RUN mkdir /data && chown 10001:10001 /data
 COPY deployment/vendors/python311/source-lock.json /usr/local/share/deepresearch-python-source.json
 COPY scripts/prepare_python_runtime.py /tmp/prepare_python_runtime.py
 COPY scripts/prepare_runtime_trust.py /tmp/prepare_runtime_trust.py
 # The interpreter is already linked. Its development startup object stays out of the runtime.
 RUN python /tmp/prepare_python_runtime.py \
-    && rm /usr/local/bin/uv /usr/local/lib/python3.11/config-*/python.o
+    && rm /usr/local/lib/python3.11/config-*/python.o
 
 FROM builder AS runtime-package
 COPY --from=runtime-base / /runtime-root/
@@ -174,6 +204,7 @@ RUN python /tmp/prepare_runtime_trust.py --runtime-root /runtime-root --kind ca
 FROM scratch
 COPY --from=runtime-package /runtime-root/ /
 COPY --from=builder /usr/local /usr/local
+COPY deployment/vendors/meteorjson-3.13.0/meteorjson-3.13.0.tar.gz deployment/vendors/meteorjson-3.13.0/meteorjson-notices.zip /app/deployment/vendors/meteorjson-3.13.0/
 COPY --from=builder /opt/venv /opt/venv
 # Keep Debian package metadata and SONAME links. Replace the payload after staging.
 COPY --from=builder /runtime/ /
@@ -187,6 +218,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_PROJECT_ENVIRONMENT=/opt/ven
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt LD_LIBRARY_PATH=/usr/local/lib DATA_DIR=/data
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
+COPY deployment/vendors/pillow-13.0.0/pillow-13.0.0.tar.gz ./deployment/vendors/pillow-13.0.0/
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY backend ./backend

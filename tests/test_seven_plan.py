@@ -3,7 +3,7 @@ import zipfile
 
 from docx import Document
 
-from backend.services.documents import split_document
+from backend.services.document_parsing import split_document
 from backend.research.evidence_policy import validate_claim
 from backend.research.reporting import compact_limitations
 

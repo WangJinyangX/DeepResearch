@@ -1,4 +1,5 @@
 """Deterministic malformed-data, layout, and retrieval degradation regressions."""
+import asyncio
 import io
 import json
 from unittest.mock import AsyncMock
@@ -118,10 +119,70 @@ async def test_vector_failure_preserves_lexical_result_and_retries_recovery(runt
     second = await runtime.documents.search('alice', ['ALPHA'])
     assert first == second and first.reasons == ['vector_unavailable'] and search.await_count == 2
     with pytest.raises(ServiceError, match='关键词检索也未找到'):
-        await runtime.documents.search('alice', ['unrelated'])
+        await runtime.documents.search('alice', ['unrelated'], run_id="failed-retrieval")
+    failure = await runtime.db.one("SELECT data FROM events WHERE run_id='failed-retrieval' AND type='local_retrieval'")
+    details = json.loads(failure["data"])
+    assert details["selected"] == 0 and details["reasons"] == ["vector_unavailable"]
+    assert details["vector_failures"][0]["stage"] == "vector"
+    assert "fixture outage" not in failure["data"]
+    assert not await runtime.db.one("SELECT result FROM document_search_cache")
     graph = ResearchGraph(runtime.settings, runtime.db, runtime.providers, runtime.vectors, runtime.documents)
     result = await graph.local_scout({'user_id': 'alice', 'run_id': 'rag-test', 'queries': ['ALPHA']})
     assert result['local_results'] and {'source': 'local', 'outcome': 'vector_unavailable'} in result['local_outcomes']
+
+
+@pytest.mark.parametrize("stage", ["embedding", "vector"])
+@pytest.mark.parametrize("expire", [True, False])
+async def test_vector_search_timeout_diagnostics_and_recovery(runtime, monkeypatch, stage, expire):
+    await indexed(runtime)
+    runtime.settings.rag_vector_timeout_seconds = 0.1
+
+    async def unavailable(*args, **kwargs):
+        if expire:
+            await asyncio.Event().wait()
+        raise TimeoutError("upstream private error")
+
+    with monkeypatch.context() as patch:
+        if stage == "embedding":
+            patch.setattr(runtime.providers, "embed", unavailable)
+        else:
+            patch.setattr(runtime.vectors, "search", unavailable)
+        async with asyncio.timeout(3):
+            rows = await runtime.documents.search("alice", ["ALPHA"], run_id="probe")
+    assert rows and rows.reasons == ["vector_unavailable"]
+    assert not await runtime.db.one("SELECT result FROM document_search_cache")
+    event = await runtime.db.one("SELECT data FROM events WHERE run_id='probe' AND type='local_retrieval'")
+    data = json.loads(event["data"])
+    if stage == "embedding":
+        assert data["vector_ms"] == 0
+        if expire:
+            assert data["embedding_ms"] > 0
+    assert data["vector_failures"] == [{
+        "stage": stage, "error": "TimeoutError", "budget_expired": expire, "budget_seconds": 0.1,
+    }]
+    assert "private error" not in event["data"]
+    runtime.settings.rag_vector_timeout_seconds = 3
+    recovered = await runtime.documents.search("alice", ["ALPHA"])
+    assert recovered and not recovered.reasons
+    assert await runtime.db.one("SELECT result FROM document_search_cache")
+
+
+async def test_model_policy_block_preserves_local_results_without_reporting_vector_failure(runtime, monkeypatch):
+    await indexed(runtime)
+    runtime.settings.demo_mode = False
+    runtime.settings.allow_internal_model_processing = False
+    embed = AsyncMock()
+    search = AsyncMock()
+    monkeypatch.setattr(runtime.providers, "embed", embed)
+    monkeypatch.setattr(runtime.vectors, "search", search)
+
+    rows = await runtime.documents.search("alice", ["ALPHA"], run_id="policy")
+    assert rows and rows.reasons == ["policy_blocked"]
+    embed.assert_not_awaited()
+    search.assert_not_awaited()
+    event = await runtime.db.one("SELECT data FROM events WHERE run_id='policy' AND type='local_retrieval'")
+    assert json.loads(event["data"])["vector_failures"] == []
+    assert not await runtime.db.one("SELECT result FROM document_search_cache")
 
 
 async def test_cache_rehydrates_provenance_and_rejects_corrupt_scores(runtime, monkeypatch):
