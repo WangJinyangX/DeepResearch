@@ -257,6 +257,7 @@ def test_source_archive_uses_committed_source_and_excludes_ignored_configuration
     root = source_repository(tmp_path)
     (root / ".gitignore").write_text(".env\n.cache/\n")
     (root / ".env").write_text("SYNTHETIC_PRIVATE_VALUE=must-not-be-exported\n")
+    (root / "AGENTS.md").write_bytes(b"Public development guide")
     (root / ".cache").mkdir()
     (root / ".cache/private.txt").write_text("synthetic local output")
     commit(root)
@@ -265,12 +266,13 @@ def test_source_archive_uses_committed_source_and_excludes_ignored_configuration
     assert report["source_only"]
     assert len(report["source_sha"]) == 40
     with zipfile.ZipFile(output / "source.zip") as archive:
+        assert archive.read("AGENTS.md") == b"Public development guide"
         assert ".env" not in archive.namelist()
         assert ".env.example" in archive.namelist()
         assert not any(name.startswith(".cache/") for name in archive.namelist())
 
 
-@pytest.mark.parametrize("private_path", [".env", "nested/.env.production", ".cache/private.json", ".local/private.txt", "node_modules/dependency.js", "AGENTS.md", "nested/AGENTS.md"])
+@pytest.mark.parametrize("private_path", [".env", "nested/.env.production", ".cache/private.json", ".local/private.txt", "node_modules/dependency.js", ".local/maintenance.md", "nested/AGENTS.md"])
 def test_source_archive_rejects_accidentally_tracked_private_paths(tmp_path, private_path):
     root = source_repository(tmp_path)
     path = root / private_path

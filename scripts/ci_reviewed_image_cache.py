@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -84,27 +85,58 @@ RUN echo '68dba7ae251db2ecca77e6ef405bf781111dc41f87c93c30205745fdbe2c697e  /out
     path.write_text(recipe[:start] + stage + recipe[end:], encoding='utf-8', newline='\n')
 
 
-def execute(artifact, output, archive, *, hit):
-    if hit:
-        if not archive.is_file() or archive.is_symlink():
-            raise ValueError('An exact cache hit requires its regular image archive')
-        subprocess.run(['docker', 'image', 'load', '--input', str(archive)], check=True)
-    elif artifact == 'grafana':
-        # The next builder verifies this donor's entire runtime and configuration.
-        with tempfile.TemporaryDirectory(dir=archive.parent) as staging:
-            root = Path(staging) / 'source'
-            stage_grafana_input(root)
-            use_retained_busybox(root)
+def prefetch_grafana_source(staging):
+    # Run the frozen CLI in process to distinguish a Git timeout from a failed
+    # source check. A fresh invocation rechecks the tree and fetches only missing blobs.
+    script = ROOT / 'deployment/vendors/grafana-20261110/prefetch_source.py'
+    source = staging / 'upstream.git'
+    original_argv = sys.argv
+    try:
+        for attempt in (1, 2):
+            sys.argv = [str(script), '--output', str(source), '--evidence', str(staging / f'fetch-{attempt}')]
             try:
-                subprocess.run([sys.executable, '-B', 'scripts/build_grafana_source_20261110.py',
-                                '--prepare', '--output-dir', '.cache/donor'], cwd=root, check=True)
-            except subprocess.CalledProcessError:
-                output.mkdir(parents=True, exist_ok=True)
-                for log in (root / '.cache/donor').glob('*.log'):
-                    shutil.copyfile(log, output / ('donor-' + log.name))
-                raise
-    # A corrupt cache or failed current profile is an error, never a cold fallback.
-    subprocess.run(builder_command(artifact, output, hit=hit), cwd=ROOT, check=True)
+                runpy.run_path(str(script), run_name='__main__')
+                return source
+            except subprocess.TimeoutExpired as error:
+                if (attempt == 2 or error.cmd[0] != 'git' or 'fetch' not in error.cmd
+                        or error.cmd[-2:] != ['origin', '--stdin']):
+                    raise
+                print('Grafana Git blob fetch timed out; retrying missing objects once.', file=sys.stderr, flush=True)
+    finally:
+        sys.argv = original_argv
+
+
+def build_grafana_donor(staging, source, output):
+    # Free the donor export before the strict builder verifies the complete runtime.
+    with tempfile.TemporaryDirectory(dir=staging) as donor:
+        root = Path(donor) / 'source'
+        stage_grafana_input(root)
+        use_retained_busybox(root)
+        try:
+            subprocess.run([sys.executable, '-B', 'scripts/build_grafana_source_20261110.py',
+                            '--prepare', '--output-dir', '.cache/donor', '--source-repository', str(source)],
+                           cwd=root, check=True)
+        except subprocess.CalledProcessError:
+            output.mkdir(parents=True, exist_ok=True)
+            for log in (root / '.cache/donor').glob('*.log'):
+                shutil.copyfile(log, output / ('donor-' + log.name))
+            raise
+
+
+def execute(artifact, output, archive, *, hit):
+    command = builder_command(artifact, output, hit=hit)
+    if artifact == 'grafana' and not hit:
+        with tempfile.TemporaryDirectory(dir=archive.parent) as staging:
+            source = prefetch_grafana_source(Path(staging))
+            build_grafana_donor(staging, source, output)
+            subprocess.run(command + ['--source-repository', str(source)], cwd=ROOT, check=True)
+    else:
+        if hit:
+            if not archive.is_file() or archive.is_symlink():
+                raise ValueError('An exact cache hit requires its regular image archive')
+            subprocess.run(['docker', 'image', 'load', '--input', str(archive)], check=True)
+        # A corrupt cache or failed current profile is an error, never a cold fallback.
+        subprocess.run(command, cwd=ROOT, check=True)
     receipt = json.loads((output / 'build-receipt.json').read_bytes())
     inspection = json.loads((output / 'image-inspect.json').read_bytes())
     if (receipt['preparation_only'] is not False or receipt['image_id'] != inspection['Id']

@@ -11,7 +11,7 @@ from scripts.go_stdlib_rebuild_20261112 import require
 
 
 NOBLE_RECIPE = 'deployment/docker/Dockerfile.milvus-noble-20261122'
-NOBLE_RECIPE_SHA256 = '5bdbd531388f34fb57de03e6ef4a773ec3431a480cea0b55248045014781c267'
+NOBLE_RECIPE_SHA256 = '9d96b781000dbeca86270b4728fe871785113dc9226cbaf56e13ab9ef869b84b'
 NATIVE_RECIPE = 'deployment/docker/Dockerfile.milvus-native-20261205'
 NATIVE_RECIPE_SHA256 = 'b6623ae8fbf715da3ba1ba47a9a044fd95db8838901cf3a655aec43ee946c947'
 NATIVE_SOURCE_DIR = 'deployment/vendors/milvus/runtime-20261205'

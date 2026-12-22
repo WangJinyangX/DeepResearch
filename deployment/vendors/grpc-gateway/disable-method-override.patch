@@ -1,0 +1,22 @@
+--- a/runtime/mux.go
++++ b/runtime/mux.go
+@@ -219,19 +219,6 @@
+ 		components[l-1], verb = c[:idx], c[idx+1:]
+ 	}
+ 
+-	if override := r.Header.Get("X-HTTP-Method-Override"); override != "" && s.isPathLengthFallback(r) {
+-		r.Method = strings.ToUpper(override)
+-		if err := r.ParseForm(); err != nil {
+-			if s.protoErrorHandler != nil {
+-				_, outboundMarshaler := MarshalerForRequest(s, r)
+-				sterr := status.Error(codes.InvalidArgument, err.Error())
+-				s.protoErrorHandler(ctx, s, outboundMarshaler, w, r, sterr)
+-			} else {
+-				OtherErrorHandler(w, r, err.Error(), http.StatusBadRequest)
+-			}
+-			return
+-		}
+-	}
+ 	for _, h := range s.handlers[r.Method] {
+ 		pathParams, err := h.pat.Match(components, verb)
+ 		if err != nil {

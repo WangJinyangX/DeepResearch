@@ -250,7 +250,7 @@ services:
     networks: [edge, application, database, identity, telemetry]
   etcd:
     <<: *service-defaults
-    image: dr-vendor-etcd:3.5.34-go1.27.5-xnet0.64-20261210
+    image: dr-vendor-etcd:3.5.34-go1.27.5-gateway-20261222
     platform: linux/amd64
     build:
       context: .
@@ -294,7 +294,7 @@ services:
     networks: [index-store, retrieval]
   milvus:
     <<: *service-defaults
-    image: dr-vendor-milvus:3.0.3-go1.26.12-noble-20261211
+    image: dr-vendor-milvus:3.0.3-go1.26.12-gateway-20261222
     platform: linux/amd64
     build:
       context: .
@@ -331,7 +331,7 @@ services:
     networks: [index-store, retrieval]
   keycloak:
     <<: *service-defaults
-    image: dr-vendor-keycloak:26.8.1-temurin21.0.13-guava33.7.2-20261028
+    image: dr-vendor-keycloak:26.8.1-temurin21.0.13-ubi-20261222
     platform: linux/amd64
     build:
       context: .
@@ -408,6 +408,7 @@ services:
   migrate:
     <<: *service-defaults
     build: .
+    healthcheck: { disable: true }
     command: python scripts/migrate_services.py
     environment:
       DATABASE_URL: "postgresql+asyncpg://dr_migrator:${MIGRATOR_DB_PASSWORD:?Prepare independent service credentials}@postgres:5432/deepresearch"
@@ -418,6 +419,7 @@ services:
   bootstrap-db:
     <<: *service-defaults
     build: .
+    healthcheck: { disable: true }
     command: python scripts/bootstrap_services.py
     environment:
       BOOTSTRAP_DATABASE_URL: "postgresql://deepresearch:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/deepresearch"

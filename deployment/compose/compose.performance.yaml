@@ -94,6 +94,7 @@ services:
       timeout: 3s
       retries: 20
   performance:
+    healthcheck: { disable: true }
     image: deepresearch-verify
     user: '0'
     command: python scripts/load_system_performance.py
