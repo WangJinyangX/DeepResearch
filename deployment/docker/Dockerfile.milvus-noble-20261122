@@ -100,8 +100,14 @@ RUN ./configure --prefix=/opt/milvus-krb5 --without-system-verto --disable-stati
     && cp /build/NOTICE /tmp/kerberos-signature.txt /runtime/
 
 # Newer signed Noble security update, independent of the retained base indexes.
-FROM scratch AS noble-perl
-ADD --checksum=sha256:ce5c683479917ff4b70b0b2f772820a80cbe4ac6860a84091d05a4cf5921eba7 https://snapshot.ubuntu.com/ubuntu/20261218T030000Z/pool/main/p/perl/perl-base_5.38.2-3.2ubuntu0.9_amd64.deb /perl-base.deb
+FROM native-toolchain AS noble-perl
+RUN package=pool/main/p/perl/perl-base_5.38.2-3.2ubuntu0.9_amd64.deb \
+    && digest=ce5c683479917ff4b70b0b2f772820a80cbe4ac6860a84091d05a4cf5921eba7 \
+    && for origin in https://security.ubuntu.com/ubuntu https://archive.ubuntu.com/ubuntu \
+                     https://snapshot.ubuntu.com/ubuntu/20261218T030000Z; do \
+         if curl -fsSL --connect-timeout 15 --max-time 90 "$origin/$package" -o /perl-base.deb \
+            && printf '%s  /perl-base.deb\n' "$digest" | sha256sum -c -; then exit 0; fi; \
+       done; exit 1
 
 FROM ubuntu:24.04@sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a AS noble-runtime
 SHELL ["/bin/bash", "-e", "-c"]
