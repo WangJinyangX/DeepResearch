@@ -3,6 +3,7 @@
 The only receiver is an ephemeral local test server. No real notification URL
 or user payload is accepted by this executable.
 """
+import argparse
 import asyncio
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -12,11 +13,11 @@ import socket
 import sys
 import threading
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import httpx
 import uvicorn
 from scripts.alert_relay_service import create_app
-from scripts.verification_output import report_path, save_report
+from scripts.verification.output import report_path, save_report
 
 
 async def verify(state):
@@ -89,6 +90,7 @@ async def verify(state):
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     output = report_path('alert-delivery')
     report = asyncio.run(verify(output.with_suffix('.sqlite3')))
     save_report(output, report)

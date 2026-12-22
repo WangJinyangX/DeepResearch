@@ -10,11 +10,11 @@ from pathlib import Path
 import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import asyncpg
 from scripts.bootstrap_services import bootstrap
 from scripts.migrate_services import prepare
-from scripts.verification_output import report_path, save_report
+from scripts.verification.output import report_path, save_report
 
 
 async def verify(container):
@@ -87,7 +87,7 @@ async def verify(container):
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--container', required=True)
     parser.add_argument('--output', type=Path, help='New report file (default: unique file in .cache/verification)')
     args = parser.parse_args()

@@ -4,10 +4,14 @@ from pathlib import Path
 import uuid
 
 
+def require_new_path(path: Path) -> None:
+    if path.exists() or path.is_symlink():
+        raise FileExistsError(path)
+
+
 def report_path(name: str, output: Path | None = None) -> Path:
     if output is not None:
-        if output.exists():
-            raise FileExistsError(output)
+        require_new_path(output)
         return output
     directory = Path('.cache/verification')
     directory.mkdir(parents=True, exist_ok=True)

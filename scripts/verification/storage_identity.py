@@ -5,8 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.verification_output import report_path, save_report
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.verification.output import report_path, save_report
 
 import boto3
 from botocore.config import Config
@@ -63,7 +63,7 @@ def verify(container):
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--container', required=True)
     parser.add_argument('--output', type=Path, help='New report file (default: unique file in .cache/verification)')
     args = parser.parse_args()
