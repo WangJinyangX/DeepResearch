@@ -124,6 +124,17 @@ ADD --checksum=sha256:9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d
 COPY deployment/vendors/python311/release-key.asc /tmp/python-release-key.asc
 COPY deployment/vendors/python311/build-python.sh /tmp/build-python.sh
 RUN sh /tmp/build-python.sh
+# Pillow 13.0.0 with python-pillow/Pillow@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08.
+# Keep the wheel's codecs. Only ImageMath needs rebuilding for this upstream fix.
+FROM native-toolchain AS pillow-math
+COPY --from=python-security /usr/local/include/python3.11/ /include/
+WORKDIR /pillow
+COPY deployment/vendors/pillow-13.0.0/src/ src/
+RUN echo 'd697d3af7939a965bd9d1d8778b4e5a65d9393cbaa9b74f8146e1f6a3de7d1dc  src/_imagingmath.c' | sha256sum -c - \
+    && gcc -O2 -fPIC -shared -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,now \
+       -I/include -Isrc/libImaging src/_imagingmath.c -o /tmp/imagemath.so -lm \
+    && echo '4bf90bef91efc0379bc57f6b2690a058a414a9b97124aba610330f6d0f582b36  /tmp/imagemath.so' | sha256sum -c -
+
 FROM python-security AS builder
 COPY --from=uv /uv /usr/local/bin/uv
 # Debian 13 has no fixed SQLite package yet. This official Debian package keeps
@@ -149,6 +160,9 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project --no-python-downloads --link-mode=copy \
     && mkdir /data && chown 10001:10001 /data
+COPY --from=pillow-math /tmp/imagemath.so /tmp/imagemath.so
+COPY deployment/vendors/pillow-13.0.0/install.py /tmp/install-pillow-math.py
+RUN python /tmp/install-pillow-math.py
 COPY deployment/vendors/python311/source-lock.json /usr/local/share/deepresearch-python-source.json
 COPY scripts/prepare_python_runtime.py /tmp/prepare_python_runtime.py
 COPY scripts/prepare_runtime_trust.py /tmp/prepare_runtime_trust.py

@@ -167,3 +167,8 @@ deployment/security/agent-sqlite355-20261221-*.json text eol=lf
 deployment/security/agent-research-contracts-20261221-*.json text eol=lf
 deployment/security/agent-json-runtime-20261222-*.json text eol=lf
 deployment/security/agent-partial-sources-20261222-*.json text eol=lf
+deployment/security/agent-pillow-imagemath-20261222-*.json text eol=lf
+deployment/vendors/pillow-13.0.0/src/** -text -whitespace
+deployment/vendors/pillow-13.0.0/install.py text eol=lf
+deployment/vendors/pillow-13.0.0/LICENSE -text
+deployment/vendors/pillow-13.0.0/README.md text eol=lf
