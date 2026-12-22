@@ -323,6 +323,45 @@ def test_backup_copy_rejects_corrupt_manifest_and_preserves_existing_destination
     assert not (tmp_path / "bad-target").exists()
 
 
+@pytest.mark.parametrize("role,demo,preloaded,failed", [
+    ("research", False, True, False), ("research", True, False, False),
+    ("documents", False, False, False), ("research", False, True, True),
+])
+async def test_worker_loads_vector_sdk_before_live_research(settings, monkeypatch, role, demo, preloaded, failed):
+    from functools import partial
+    from importlib import import_module
+    from unittest.mock import Mock
+    from backend import worker
+
+    monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
+    settings.demo_mode = demo
+    settings.worker_health_file = settings.data_dir / "health.json"
+    monkeypatch.setattr(worker, "Settings", lambda: settings)
+    monkeypatch.setattr(worker, "Runtime", partial(worker.Runtime, isolated_mode=True))
+    monkeypatch.setattr(worker, "start_http_server", lambda port: None)
+    monkeypatch.setattr(worker, "configure_telemetry", lambda *args, **kwargs: None)
+    load_sdk = Mock(wraps=import_module)
+    monkeypatch.setattr(worker, "import_module", load_sdk)
+    log = Mock()
+    monkeypatch.setattr(worker, "configure_task_logger", lambda level: log)
+    if failed:
+        load_sdk.side_effect = ValueError("private URI")
+    ctx = {}
+    await worker.startup(ctx, role=role)
+    try:
+        if preloaded:
+            load_sdk.assert_called_once_with("pymilvus")
+        else:
+            load_sdk.assert_not_called()
+        if failed:
+            log.warning.assert_called_once_with("component=vector phase=preload_failed")
+        else:
+            log.warning.assert_not_called()
+        assert ctx["runtime"].vectors._client is None
+    finally:
+        await worker.shutdown(ctx)
+
+
 def test_document_worker_configuration_is_explicit():
     from backend.worker import DocumentWorkerSettings
     assert {"redis_settings", "on_startup", "on_shutdown", "queue_name", "job_timeout"} <= vars(DocumentWorkerSettings).keys()

@@ -77,6 +77,12 @@ def retained_json_runtime_root(tmp_path_factory):
                            "d3eccaa38afdc148bf36e8fd92ddbeb7e784ade2")
 
 
+@pytest.fixture(scope="session")
+def retained_partial_sources_root(tmp_path_factory):
+    return retained_review(tmp_path_factory, gate.PARTIAL_SOURCES_PROFILE_NAME,
+                           "00cf073e805abbbeefda6a1db172ee74c7c7d5a7")
+
+
 @pytest.fixture(params=[name for name in gate.PROFILE_NAMES if name != gate.PREVIOUS_SOUP_PROFILE_NAME])
 def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
     if request.param == gate.SOUP_PROFILE_NAME:
@@ -97,6 +103,8 @@ def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_research_contracts_root"))
     elif request.param == gate.JSON_RUNTIME_PROFILE_NAME:
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_json_runtime_root"))
+    elif request.param == gate.PARTIAL_SOURCES_PROFILE_NAME:
+        monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_partial_sources_root"))
     profile = gate.load_profile(request.param)
     now = datetime(2026, 11, 10, 12, tzinfo=timezone.utc)
     config = copy.deepcopy(profile["runtime_config"])
@@ -214,6 +222,7 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.RESEARCH_CONTRACTS_PROFILE_NAME: 100,
         gate.JSON_RUNTIME_PROFILE_NAME: 100,
         gate.PARTIAL_SOURCES_PROFILE_NAME: 100,
+        gate.WORKER_VECTOR_PROFILE_NAME: 100,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -357,6 +366,14 @@ def test_json_runtime_rejects_the_previous_extension(reviewed_inputs):
 @pytest.mark.parametrize("reviewed_inputs", [gate.PARTIAL_SOURCES_PROFILE_NAME], indirect=True)
 def test_partial_report_review_rejects_the_previous_application(reviewed_inputs):
     previous = json.loads(gate.JSON_RUNTIME_PROFILE_PATH.read_bytes())
+    reviewed_inputs[2]["python_source_closure"] = previous["python_source_closure"]
+    with pytest.raises(ValueError, match="application/Python source closure changed"):
+        decide(reviewed_inputs)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.WORKER_VECTOR_PROFILE_NAME], indirect=True)
+def test_worker_vector_review_rejects_the_previous_application(reviewed_inputs):
+    previous = json.loads(gate.PARTIAL_SOURCES_PROFILE_PATH.read_bytes())
     reviewed_inputs[2]["python_source_closure"] = previous["python_source_closure"]
     with pytest.raises(ValueError, match="application/Python source closure changed"):
         decide(reviewed_inputs)
