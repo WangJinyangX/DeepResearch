@@ -45,7 +45,7 @@ def main():
             locale_trees.append(directory)
         for name in files:
             path = Path(directory) / name
-            if name == "locale-archive":
+            if name in {"locale-archive", "LC_CTYPE"}:
                 locale_trees.append(str(path))
             if "bzip2recover" in name:
                 recover.append(str(path))
@@ -100,6 +100,9 @@ def main():
                 "official_glibc_mismatches": payload_mismatches,
                 "locale_trees": locale_trees,
                 "lc_messages": locale.setlocale(locale.LC_MESSAGES, None),
+                "lc_ctype": locale.setlocale(locale.LC_CTYPE),
+                "ctype_encoding": locale.getencoding(),
+                "locpath": os.environ.get("LOCPATH"),
                 "bzip2recover": recover,
                 "sqlite": {
                     "version": sqlite3.sqlite_version,
