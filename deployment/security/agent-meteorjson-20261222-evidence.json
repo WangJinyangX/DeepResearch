@@ -2,11 +2,11 @@
   "schema": "deepresearch-agent-native-backports-review-v1",
   "date": "2026-12-22",
   "risk_acceptance": false,
-  "scope": "Linux amd64. Report assembly separates evidence review notes from research gaps. The dependency lock and native payload are unchanged. This source review does not approve any additional scanner findings.",
+  "scope": "Linux amd64. meteorjson 3.13.0 with three upstream backports and Pillow 13.0.0 with the upstream ImageMath fix. Keep the raw Pillow record and the HIGH severity of both glibc records. Require exact package, native, application and configuration agreement. No risk acceptance.",
   "additional_evidence_files": [
     {
       "path": "Dockerfile",
-      "sha256": "cb31e954b0fcc28875511b82d03182284bbe8059ba23970ef4184b6df8815d2d"
+      "sha256": "89635ea6b688e1e529cb9635038b751ad12b850a977a17132f4168c47428e06e"
     },
     {
       "path": "alembic.ini",
@@ -454,11 +454,11 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "ba10e67cb1ed0e63f4c25dc80acf2550093fe8b3745aab9fe36fcb1bee9d2580"
+      "sha256": "238c8d36da7cc911f4615100b38c17ccb99eebef829632723fb560fa158047c6"
     },
     {
       "path": "scripts/agent_full_scope_probe.py",
-      "sha256": "ae725f53ec1d962b12197c2aef160be253f7b1fe6b4ea2a79dc6b0e7b5bc2aec"
+      "sha256": "353cc180be9f7c661cb1d251c7b87e110b33535b9f7bd078a154775469f191bf"
     },
     {
       "path": "scripts/alert_relay_service.py",
@@ -498,7 +498,7 @@
     },
     {
       "path": "uv.lock",
-      "sha256": "61f2a129cedc297df513afc0666f632c732f776bbcb5935bbb05ec749c5ebe18"
+      "sha256": "5a67fc7a169f8a48c071693ead2a70785ca6e0c3f27e8c2db47ed2e0545f807b"
     },
     {
       "path": "deployment/security/agent-research-v100-evidence.json",
@@ -515,29 +515,97 @@
     {
       "path": "backend/core/embedding_contract.py",
       "sha256": "abff72d6cbfa73f8437d812c0b571fb4f21afa3f3cad33fa0c84215dcb246756"
+    },
+    {
+      "path": "deployment/vendors/meteorjson-3.13.0/Cargo.lock",
+      "sha256": "e8c03f5c333e8638cb801f41ee54c23e31e9e275147e029667dcfe345b1009d1"
+    },
+    {
+      "path": "deployment/vendors/meteorjson-3.13.0/meteorjson-3.13.0.tar.gz",
+      "sha256": "abd4cb150f31cc086040f7100c93c1a58ab92f5de761ed4b3c81d6b9e13a335b"
+    },
+    {
+      "path": "deployment/vendors/meteorjson-3.13.0/meteorjson-notices.zip",
+      "sha256": "532d710a7923400d553d46365667f53a8e3e2ef30331e4a6b14bbb54c3916e68"
+    },
+    {
+      "path": "deployment/vendors/meteorjson-3.13.0/rustc-wrapper.sh",
+      "sha256": "54f1a57b71e0b27eceafc47edc092706941df97ea87cff2e7dfabc61cce0e404"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/build.py",
+      "sha256": "ae08d67810560b724a31560b4228847b03f38d39e3c707b170ba1af68b7a3a29"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/LICENSE",
+      "sha256": "15181e7363dca9aed78b79bebebc7fde7f1814b8bd311ea3b87ae8ccadfc185b"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/pack.py",
+      "sha256": "fdf67ec871de4dc8235ae3f61568e1ca9f539be185a536b103703d8dedae9d7c"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/pillow-13.0.0.tar.gz",
+      "sha256": "b045f7453365936027e5343ddedda685917d1fce4c170aede273dfed2a2b783c"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/pyproject.toml",
+      "sha256": "d4fb5415e5ff703048ec1addf0454a885c376b08dc25da1c9763700f3dbf206b"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/README.md",
+      "sha256": "29c1336e208660d1df6624f0b98a70d4eb6ba3298382d688fc6c5b2647d5521b"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/src/_imagingmath.c",
+      "sha256": "d697d3af7939a965bd9d1d8778b4e5a65d9393cbaa9b74f8146e1f6a3de7d1dc"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/src/libImaging/Arrow.h",
+      "sha256": "315bfb6a03c1fbb77e6fdb510b9f005f53666a33267c42f2b6c9eb43daa5c262"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/src/libImaging/Imaging.h",
+      "sha256": "afb08dabaf9a40b6ed1a3476130988534c02b79cdf18c9188080438a299f1645"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/src/libImaging/ImagingUtils.h",
+      "sha256": "55a2a5ad26065921169c60d4f7abb940bcc0d9bd5511f6fb053b9c96a49aa3c6"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/src/libImaging/ImPlatform.h",
+      "sha256": "441db8f7397de39c812f69d8cfdb0724722259997891084281c7f9ef2440d0d0"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/src/libImaging/Mode.h",
+      "sha256": "175e3ee2ca704ad881e6e4719681ba4c86ad8d6fdd7651a4bb7636ca73023ce2"
+    },
+    {
+      "path": "deployment/vendors/pillow-13.0.0/wheels.json",
+      "sha256": "4afc5848392a2148eae2c6314c2355f406b57f4277468865d1aafe80360f0a61"
     }
   ],
   "native_elf_closure": {
     "files": 514,
-    "sha256": "d88c40ad54d44836f5e7e129adc71cd70c9bf7938180890d1dbb62b6f23b8ba3"
+    "sha256": "250250f448b3e6d4a1f156960a18239c103f8c3fee936241562da8cc9682d763"
   },
   "python_source_closure": {
-    "files": 5964,
-    "sha256": "e1ae91d54700a8556217cf482b0cfe4cb2a788a183468d608716de8aef48065f"
+    "files": 6403,
+    "sha256": "a340f3c11cc68ec74436d4610c14b9ee9242ef471bf0a4d2684d569c918b86ae"
   },
   "prior_scan": {
-    "run": 50756569162,
-    "sha256": "d4f75c45f811e6bbaff7e6822e1215344a819304ba86eca53710ad686e7211d8",
-    "scope": "Prior raw Trivy report for comparison only. CI must scan the new image, including all severities and secrets."
+    "run": 51071367305,
+    "sha256": "3c4de9fc5e4f291a25465823960415e6be796c1db7e0a24879e4e01909c7bbdc",
+    "scope": "Verified comparison for the same native and dependency builds. A fresh full report for this application is required."
   },
   "review": {
     "SQLite": "Debian sqlite3 3.55.0-1 source and packaging from snapshot.debian.org. Build the shared library with Debian patches and flags, then check the patched FTS5 inputs and stripped library by SHA256. The Debian package supplies metadata and copyright, not the final library bytes.",
     "CVE-2026-119586": "https://github.com/sqlite/sqlite/commit/ccfe1dfde637fcb4da93ad07dbd213f83606bde0 (ext/recover/sqlite3recover.c only). The optional recovery tool is not shipped.",
     "CVE-2026-152923": "https://github.com/sqlite/sqlite/commit/3504ed01978e059f6cdc1610d91e6ce77b59cd2b (ext/fts5/fts5_main.c only). FTS5 is enabled. The 2026-12-22 scanner database now assigns MEDIUM. Rechecked the upstream production change, pinned patch and loaded SQLite library. No change to disposition.",
     "CVE-2026-148716": "GLIBC-SA-2026-0037. Local source correction in glibc-res-noaaaa.patch against Debian glibc 2.43-7, not an upstream release. The resolver now writes a defined result on every handled branch, preserving nonpositive transport results and rejecting untranslated responses. Both package records refer to the same glibc source; resolver code resides in libc.so.6.",
-    "probe": "The isolated non-root runtime probe matched the preceding profile except for the Python source closure. Checked 106 application fingerprints. Only backend/research/graph.py changed. The native ELF inventory, SQLite, glibc and locale results are identical.",
+    "probe": "The dependency review replaced the JSON and ImageMath extensions. Each subsequent application probe matched the complete reviewed ELF, SQLite, glibc and locale inventories. Only the Python source closure changed.",
     "CVE-2026-146837": "GLIBC-SA-2026-0035. The pinned glibc-catalog-locale.patch rejects unsafe catalog locale names. The probe confirms the same rebuilt libc as in the preceding review. Both package records now report MEDIUM.",
-    "CVE-2026-146838": "GLIBC-SA-2026-0036. CP1255 locales are absent. The probe requires no locale trees and C or POSIX messages. The build retains glibc-stateful-charmaps.patch. Both package records now report MEDIUM.",
+    "CVE-2026-146838": "GLIBC-SA-2026-0036. Both Debian 2.43-7 records remain affected, now HIGH. The CP1255 and CP1258 converter modules remain installed. The required locale data is absent. Require no locale trees, archives or LC_CTYPE data files, C/POSIX LC_CTYPE with ANSI_X3.4-1968 and no LOCPATH. The glibc payload and reviewed charmap patch are unchanged. External locale mounts are outside this assessment.",
     "CVE-2026-154739": "https://github.com/sqlite/sqlite/commit/2f98790dd224128726c92a5771334d50fbab5f3a (FTS5 page and position-list bounds).",
     "CVE-2026-154740": "https://github.com/sqlite/sqlite/commit/2e21a28e8d6f579abceae3e995797a866e83356e (FTS5 position-list decoding and iterator state).",
     "CVE-2026-154741": "https://github.com/sqlite/sqlite/commit/028c36f0c9d947aae67fe00aa37b7464c6596d7a (typed cursor pointers for auxiliary functions).",
@@ -551,7 +619,10 @@
     "CVE-2026-156333": "https://www.cve.org/CVERecord?id=CVE-2026-156333 lists affected versions below 3.55.0. Upstream change https://sqlite.org/src/info/05f0ce6ccc. The pinned build and runtime probe require 3.55.0.",
     "CVE-2026-156334": "https://www.cve.org/CVERecord?id=CVE-2026-156334 lists affected versions below 3.55.0. Upstream change https://sqlite.org/src/info/0890bfc77a. The pinned build and runtime probe require 3.55.0.",
     "CVE-2026-156335": "https://www.cve.org/CVERecord?id=CVE-2026-156335 lists affected versions below 3.55.0. Upstream change https://sqlite.org/src/info/0f62467761be5d8d. The pinned build and runtime probe require 3.55.0.",
-    "application": "The validator renders analysis gaps without counting free-form review notes from current or saved graph state. Warnings, conflicts, citation checks, partial results and quality decisions remain separate. Regression cases exercise both complete and partial reports.",
-    "orjson": "The CPython 3.11 manylinux x86_64 extension was compared byte for byte to the locked 3.11.9 wheel (sha256:147302878da387104b66bb4a8b0227d1d487e976ce41a8501916161072ed87b1). The three license texts match the corresponding source archive (sha256:4fef17e1f8722c11587a6ef18e35902450221da0028e65dbaaa543619e68e48f). The locked wheel is the only change in the native inventory."
+    "application": "Verified interrupt and resume and observed native serialization in LangSmith and decoding in the LangGraph SDK. Updated langgraph-checkpoint-postgres, langgraph-sdk, langsmith and pymilvus together to remove their orjson requirements. PyMilvus now also installs dnspython.",
+    "meteorjson": "The bound notice archive identifies the upstream source, modified files, commit digests and Rust components. The source archive contains the corresponding modified source. No version alias or registry fallback. Reviewed the installed Linux CPython 3.11 extension (sha256:52d8cc383c5afc1f209b492c4c4107bb4f428c76182c674cb8f88e3ce8e782e3) and the bundled CycloneDX component set. A fresh full scan and exact inventory match remain mandatory.",
+    "CVE-2026-137940": "Bound the complete source recipe and the original wheel selection. The production CPython 3.11 extension matches the independently compiled ImageMath source from python-pillow/Pillow@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08 (sha256:4bf90bef91efc0379bc57f6b2690a058a414a9b97124aba610330f6d0f582b36). Both Agent and verification imports match the updated RECORD. Other native codecs are byte-identical and the original license is retained. The package still reports affected at MEDIUM. The disposition is limited to the exact replacement extension and is not applicable to registry wheels.",
+    "report_reference": "Compared the raw package finding tuples from runs 51008356699 and 51035128948. The three orjson records belong to the removed distribution. The current profile rejects any orjson package and requires a fresh complete report from the actual rebuilt image.",
+    "report-gaps": "The validator renders analysis gaps without counting free-form review notes from current or saved graph state. Warnings, conflicts, citation checks, partial results and quality decisions remain separate. Regression cases exercise both complete and partial reports."
   }
 }
