@@ -23,6 +23,8 @@ import PlatformAdmin from './PlatformAdmin.vue'
 import DocumentCapacity from './DocumentCapacity.vue'
 import {useDocumentLibrary} from './useDocumentLibrary'
 import {useWorkspaceMembers} from './useWorkspaceMembers'
+import {useWorkspaceDiagnostics} from './useWorkspaceDiagnostics'
+import {useResearchMemories} from './useResearchMemories'
 import {useReportPublications} from './useReportPublications'
 import { coverageMismatch, reviewBlocked, evidenceLabel, verificationContract } from './lifecycle'
 const attachmentIds=ref<string[]>([]), attachmentBusy=ref(false), imagePicker=ref<InstanceType<typeof ImageAttachments>|null>(null)
@@ -46,8 +48,8 @@ const reviewCategories:Record<string,string> = {
   retrieval_miss:'漏召回', insufficient_evidence:'证据不足', incorrect_claim:'结论错误', review_rejected:'人工驳回',
 }
 const topic = ref(''), mode = ref('auto'), error = ref(''), busy = ref(false)
-const status = ref<any>(null), memories = ref<any[]>([]), metrics = ref<any>(null)
-const preference = ref(''), editingMemory = ref(''), source = ref<Source|null>(null)
+const status = ref<any>(null)
+const source = ref<Source|null>(null)
 const sourceDrawer = ref<HTMLElement|null>(null)
 const evidenceGroup = ref<Source[]>([])
 const evidenceClaim = ref<ClaimLink|null>(null)
@@ -105,11 +107,17 @@ const userId = ref('')
 const authenticated = ref(false), authMode = ref<'oidc'>('oidc'), threadSwitchId = ref(sessionStorage.getItem('dr-thread') || '')
 const authReady = ref(false), registrationEnabled = ref(false)
 const platformOperator = ref(false)
-const connection = ref<Record<string,any>|null>(null), checking = ref(false), deadLetters = ref<any[]>([]), workspace = ref<any|null>(null), workspaces = ref<any[]>([])
+const connection = ref<Record<string,any>|null>(null), checking = ref(false), workspace = ref<any|null>(null), workspaces = ref<any[]>([])
 const {
   members, memberSubject, memberRole, memberNotice, savingMember, removingMember,
   refreshMembers, upsertMember, removeMember,
 } = useWorkspaceMembers(workspace, safely)
+const {
+  metrics, deadLetters, refreshMetrics, refreshDeadLetters, pollDeadLetters, recoverDeadLetter,
+} = useWorkspaceDiagnostics(workspace, safely)
+const {
+  memories, preference, editingMemory, clearMemories, refreshMemories, saveMemory, deleteMemory, saveRunMemory,
+} = useResearchMemories(workspace, safely)
 const logOpen = ref(false), rename = ref(false), newTitle = ref('')
 const {documents,refreshDocuments,pollDocuments,clearDocuments,selectedDocument,documentChunks,documentQuery,documentResults,documentReasons,documentSearchBusy,versionDocument,uploadBusy,uploadInput,replacementInput,replacingId,upload,deleteDocument,chooseReplacement,replaceDocument,inspectDocument,reindexDocument,searchDocuments}=useDocumentLibrary(workspace,safely)
 let controller: AbortController|null = null, poll: ReturnType<typeof setInterval>|undefined, generation = 0
@@ -215,9 +223,18 @@ async function loadOlderRuns(){
 }
 async function refreshStatus(){status.value=await api('/api/status');serviceCapabilities.value=await api('/api/capabilities')}
 async function openRevisionRun(id:string){await safely(async()=>{
-  const run=await api<Run>(`/api/research/runs/${encodeURIComponent(id)}`)
-  await refreshThreads();await openThread(run.thread_id)
-  if(selected.value?.id!==run.id)await selectRun(run)
+  const epoch=generation, workspaceId=workspace.value?.id
+  const current=()=>epoch===generation && workspaceId===workspace.value?.id
+  let run: Run
+  try {
+    run=await api<Run>(`/api/research/runs/${encodeURIComponent(id)}`)
+    if(!current())return
+    await refreshThreads()
+  } catch (error) {
+    if(current())throw error
+    return
+  }
+  if(current())await openThread(run.thread_id,run)
 })}
 async function refreshWorkspace(){
   workspaces.value=await api<any[]>('/api/workspaces')
@@ -239,7 +256,7 @@ async function switchWorkspace(event:Event){
   dataPolicy.value='internal'
   mode.value='auto'
   sessionStorage.setItem('dr-workspace',id);workspace.value=target
-  threads.value=[];threadCursor.value='';runsCursor.value='';memories.value=[];source.value=null;newResearch()
+  threads.value=[];threadCursor.value='';runsCursor.value='';source.value=null;newResearch()
   await safely(async()=>{await refreshThreads();await refreshStatus()})
 }
 function runSnapshot(id: string) {
@@ -281,15 +298,25 @@ async function selectRun(run: Run) {
   void subscribe(run.id,e=>{if(epoch===generation)events.value.push(e)},
     ()=>refreshRun(run.id,epoch),controller.signal).catch(e=>{if(epoch===generation)error.value=e.message})
 }
-async function openThread(id: string) {
+async function openThread(id: string, requested?: Run) {
   const thread=threads.value.find(item=>item.id===id||item.thread_key===id), resolvedId=thread?.id||id
   controller?.abort();const epoch=++generation;threadId.value=resolvedId;threadSwitchId.value=thread?.thread_key||id;sessionStorage.setItem('dr-thread',resolvedId)
   runs.value=[];selected.value=null;events.value=[];view.value='research';navOpen.value=false
-  const page=await apiPage<Run>(`/api/threads/${resolvedId}/runs`)
-  if(epoch!==generation)return
+  const workspaceId=workspace.value?.id
+  const current=()=>epoch===generation && workspaceId===workspace.value?.id
+  let page
+  try {
+    page=await apiPage<Run>(`/api/threads/${resolvedId}/runs`)
+  } catch (error) {
+    if(current())throw error
+    return
+  }
+  if(!current())return
   const loaded=page.items.sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id))
   runsCursor.value=page.next;runs.value=loaded
-  if(loaded.length)await selectRun(loaded[loaded.length-1])
+  // The requested run can be older than the first page. Select it only while this load still owns the view.
+  const target=requested ? loaded.find(run=>run.id===requested.id) ?? requested : loaded[loaded.length-1]
+  if(target)await selectRun(target)
 }
 function newResearch(){relatedRun.value='';scopeDraft.value=null;runsCursor.value='';attachmentIds.value=[];pendingRequest.value=null;controller?.abort();generation++;threadId.value='';threadSwitchId.value='';sessionStorage.removeItem('dr-thread');runs.value=[];selected.value=null;events.value=[];view.value='research';navOpen.value=false;topic.value='';error.value=''}
 function submitOnEnter(event:KeyboardEvent) {
@@ -390,22 +417,22 @@ async function returnToReport() {
   item?.scrollIntoView({ block:'center' })
 }
 async function cancel(){if(selected.value)await safely(async()=>{const epoch=generation;const run=await api<Run>(`/api/research/runs/${selected.value!.id}/cancel`,{method:'POST'});if(epoch===generation)updateRun(run)})}
-async function recoverDeadLetter(item: any){
-  if(!workspace.value||workspace.value.role!=='admin')return
-  if(!window.confirm('确认从检查点恢复此死信任务？'))return
-  await safely(async()=>{
-    await api(`/api/workspaces/${workspace.value.id}/dead-letters/${item.run_id}/recover`,{method:'POST'})
-    deadLetters.value=await api(`/api/workspaces/${workspace.value.id}/dead-letters`)
-  })
-}
 async function resume(){if(selected.value)await safely(async()=>{const epoch=generation;const run=await api<Run>(`/api/research/runs/${selected.value!.id}/resume`,{method:'POST'});if(epoch===generation){updateRun(run);await selectRun(run)}})}
 async function navigate(next: View){
   view.value=next;navOpen.value=false;error.value=''
   if(next==='documents')return refreshDocuments()
-  await safely(async()=>{if(next==='reports')await refreshPublications();if(next==='memories')memories.value=await api('/api/memories');if(next==='settings'){await refreshStatus();metrics.value=await api('/api/metrics');await refreshWorkspace();await refreshMembers();deadLetters.value=workspace.value?.role==='admin'?await api(`/api/workspaces/${workspace.value.id}/dead-letters`):[]}})
+  if(next==='memories')return safely(refreshMemories)
+  await safely(async()=>{
+    if(next==='reports')await refreshPublications()
+    if(next==='settings'){
+      await refreshStatus()
+      await refreshWorkspace()
+      await refreshMetrics()
+      await refreshMembers()
+      await refreshDeadLetters()
+    }
+  })
 }
-async function saveMemory(){if(!preference.value.trim())return;await safely(async()=>{await api(editingMemory.value?`/api/memories/${editingMemory.value}`:'/api/memories',{method:editingMemory.value?'PUT':'POST',body:JSON.stringify({content:preference.value})});preference.value='';editingMemory.value='';memories.value=await api('/api/memories')})}
-async function deleteMemory(id: string){await safely(async()=>{await api(`/api/memories/${id}`,{method:'DELETE'});memories.value=await api('/api/memories')})}
 async function saveSettings(){await safely(async()=>{
   const requestedThread=threadSwitchId.value.trim()
   if(!/^[a-zA-Z0-9_-]{1,64}$/.test(userId.value))throw new Error('用户标识只能包含字母、数字、下划线和连字符')
@@ -429,7 +456,6 @@ async function downloadDecision(id:string, formal:boolean) {
 }
 async function downloadRun(run: Run){await safely(async()=>{await saveMarkdown(`/api/research/runs/${run.id}/report`,`research-${run.id.slice(0,8)}.md`)})}
 async function downloadConversation(){if(!threadId.value)return;await safely(async()=>{await saveMarkdown(`/api/threads/${threadId.value}/report`,`conversation-${threadId.value.slice(0,8)}.md`)})}
-async function saveRunMemory(){if(!selected.value)return;await safely(async()=>{await api(`/api/research/runs/${selected.value!.id}/memory`,{method:'POST'});memories.value=await api('/api/memories')})}
 async function exportData(){await safely(async()=>{const response=await authenticatedFetch('/api/data/export');if(!response.ok)throw new Error('导出失败');downloadBlob(await response.blob(),'deepresearch-export.zip')})}
 async function purgeData(scope: string){if(!window.confirm(`确定清理${scope==='all'?'全部本地数据':'对应本地数据'}吗？此操作不可恢复。`))return
   const epoch=generation, workspaceId=workspace.value?.id
@@ -437,14 +463,13 @@ async function purgeData(scope: string){if(!window.confirm(`确定清理${scope=
     await api(`/api/data?scope=${scope}`,{method:'DELETE',headers:{'X-Confirm-Delete':'DELETE'}})
     if(workspaceId!==workspace.value?.id)return
     if(scope==='documents'||scope==='all')clearDocuments()
-    if(scope==='memories'||scope==='all')memories.value=[]
+    if(scope==='memories'||scope==='all')clearMemories()
     if(scope==='reports'||scope==='all'){
       await refreshThreads()
       if(epoch===generation)selected.value=null
     }
     if(workspaceId!==workspace.value?.id)return
-    const data=await api('/api/metrics')
-    if(workspaceId===workspace.value?.id)metrics.value=data
+    await refreshMetrics()
   })
 }
 const examples = computed(() => dataPolicy.value === 'internal' ? [
@@ -484,7 +509,7 @@ onMounted(async()=>{
     if(user)await activateUser(user)
   })
   poll=setInterval(()=>{
-    if(view.value==='settings'&&authenticated.value&&workspace.value?.role==='admin')void safely(async()=>{deadLetters.value=await api(`/api/workspaces/${workspace.value.id}/dead-letters`)})
+    if(view.value==='settings'&&authenticated.value)void pollDeadLetters()
     if(view.value==='documents'&&documents.value.some(d=>['indexing','rebuilding'].includes(d.status)))void pollDocuments()
     const activeRuns = runs.value.filter(run=>!terminal(run.status))
     if(selected.value&&!terminal(selected.value.status)&&!activeRuns.some(run=>run.id===selected.value?.id))activeRuns.push(selected.value)
@@ -614,7 +639,7 @@ onUnmounted(()=>{controller?.abort();generation++;clearInterval(poll);window.rem
                 @claim="jumpClaim" @source="showReportSource" @supplement="supplement" @documents="openSupplementDocuments" @adjust="adjustScope(false)"/>
               <ReportVerification :checks="selected.validation.checks" :claims="selected.validation.claim_links"
                 @claim="showClaim" @source="showReportSource"/>
-              <div class="report-actions"><button v-if="selected.status==='completed'" class="text-button" @click="saveRunMemory"><Brain :size="15"/>保存到研究记忆</button><button v-if="!selected.report_submitted&&!selected.publication" class="text-button review-submit" :disabled="serviceCapabilities?.read_only||(!!reviewSubmissionReason)" @click="submitPublication">提交人工审核</button><button v-if="selected.publication" class="text-button" @click="safely(()=>openPublication(selected!.publication!.id))">查看审核记录</button><button class="text-button" @click="downloadRun(selected)"><Download :size="15"/>导出 Markdown</button>
+              <div class="report-actions"><button v-if="selected.status==='completed'" class="text-button" @click="saveRunMemory(selected.id)"><Brain :size="15"/>保存到研究记忆</button><button v-if="!selected.report_submitted&&!selected.publication" class="text-button review-submit" :disabled="serviceCapabilities?.read_only||(!!reviewSubmissionReason)" @click="submitPublication">提交人工审核</button><button v-if="selected.publication" class="text-button" @click="safely(()=>openPublication(selected!.publication!.id))">查看审核记录</button><button class="text-button" @click="downloadRun(selected)"><Download :size="15"/>导出 Markdown</button>
               <button v-if="selected.validation.claim_links?.length" class="text-button" @click="downloadDecision(selected.id, false)">下载决策摘要</button></div><p v-if="reviewSubmissionReason" class="review-guidance">{{reviewSubmissionReason}}</p><p v-else-if="selected.validation?.quality==='partial'&&!selected.report_submitted&&!selected.publication" class="review-guidance">这是一份部分结果。可以送人工审核，但未回答的问题及删除的结论会保留在正式快照中，管理员批准时须说明发布范围。</p><p v-if="selected.publication?.review_reason" class="review-guidance">{{selected.publication.status==='published'?'批准说明':'驳回原因'}}：{{selected.publication.review_reason}}</p><p v-if="selected.publication?.withdrawal_reason" class="review-guidance">撤回原因：{{selected.publication.withdrawal_reason}}</p><details class="technical-details report-metrics"><summary>核验与用量（引用、来源、调用次数）</summary><div class="metrics-grid"><span>引用检查 {{selected.validation.supported_claims||0}} / {{selected.validation.checked_claims||0}} 条结论</span><span>来源 {{selected.validation.evidence_metrics?.source_count||0}} · 域名 {{selected.validation.evidence_metrics?.unique_web_domains||0}}</span><span>模型调用 {{selected.usage.llm_calls||0}} 次</span><span>搜索 {{selected.usage.search_calls||0}} 次</span></div></details></article>
             <div v-if="!selected.report&&!terminal(selected.status)" class="working-placeholder"><div class="orb"><Search :size="26"/></div><h3>正在沿着证据展开研究</h3><p>检索、分析和核查需要一些时间。你可以离开页面，稍后继续查看。</p></div>
           </div><aside class="evidence-panel"><div class="panel-heading"><BookOpen :size="17"/><strong>研究来源</strong><span v-if="localSourceCount">本地资料 {{localSourceCount}}</span><span>{{selected.sources.length}}</span></div><p v-if="!selected.sources.length" class="muted">报告完成后，引用的资料将展示在这里。</p><button v-for="(item,index) in selected.sources" :key="item.id" class="source-card" @click="showSource(item)"><small>{{index+1}} · {{item.kind==='attachment'?'本轮图片':item.kind==='web'?'网络资料':'本地资料库'}}</small><h4>{{item.title}}</h4><p>{{item.trust_label||item.domain||item.locator||(item.access==='summary'?'仅搜索摘要':'已读取正文')}}</p><span>查看证据片段 <ArrowUpRight :size="12"/></span></button><div class="source-note"><ShieldCheck :size="17"/><p>引用可追溯<br><span>重要结论需要正文与独立来源支持。</span></p></div></aside></div>

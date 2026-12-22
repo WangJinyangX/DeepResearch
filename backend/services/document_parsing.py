@@ -7,11 +7,9 @@ import threading
 from contextlib import closing
 from pathlib import Path
 from dataclasses import dataclass
-from PIL import Image
-from docx import Document as WordDocument
-from docx.table import Table
-from pypdf import PdfReader
-from ..infrastructure.providers import ServiceError
+
+from ..core.errors import ServiceError
+
 
 class InvalidDocument(ServiceError):
     """Invalid user-supplied bytes, distinct from an unavailable upstream service."""
@@ -54,6 +52,8 @@ def validate_upload(name: str, content: bytes, *, decode_images: bool = True) ->
             raise InvalidDocument("图片文件签名无效或与扩展名不匹配")
         if not decode_images:
             return suffix
+        from PIL import Image
+
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -184,6 +184,9 @@ def markdown_blocks(text):
 
 
 def docx_blocks(content):
+    from docx import Document as WordDocument
+    from docx.table import Table
+
     document = WordDocument(io.BytesIO(content))
     # These constructs are not reliably represented by python-docx's body iterator.
     unsupported = document.element.xpath('.//w:txbxContent | .//w:object | .//w:footnoteReference | .//w:endnoteReference | .//w:ins | .//w:del | .//w:altChunk | .//*[local-name()="chart"] | .//*[local-name()="relIds"]')
@@ -238,6 +241,8 @@ def docx_blocks(content):
 def pdf_blocks(content):
     import pypdfium2 as pdfium
     from pypdfium2 import raw
+    from pypdf import PdfReader
+
     reader = PdfReader(io.BytesIO(content))
     if reader.is_encrypted:
         raise ServiceError('PDF 已加密，请解密后上传')

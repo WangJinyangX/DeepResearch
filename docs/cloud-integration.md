@@ -92,8 +92,9 @@ Python span/任务日志用 OTLP/gRPC，配置 OTEL_EXPORTER_OTLP_ENDPOINT=https
 
 ```powershell
 python scripts/check_production_config.py --env-file .env.cloud --output .cache/cloud-preflight.json
+# 云端主编排已包含 Java 的仓库根构建上下文。升级时移除单独的 backend-build 覆盖参数。
 # 外部服务/恢复点准备、审批和迁移验收后，在目标机器启动。
-docker compose --project-directory . --env-file .env.cloud -f deployment/compose/compose.cloud.yaml -f deployment/compose/compose.cloud.backend-build.yaml up -d --build --wait --wait-timeout 300
+docker compose --project-directory . --env-file .env.cloud -f deployment/compose/compose.cloud.yaml up -d --build --wait --wait-timeout 300
 python scripts/probe_external.py --base-url https://你的域名
 ```
 
