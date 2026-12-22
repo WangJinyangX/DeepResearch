@@ -2,13 +2,14 @@
 import argparse
 import asyncio
 import signal
+from importlib import import_module
 
 from arq.worker import create_worker
 from prometheus_client import Gauge, start_http_server
 
 from .core.config import Settings
 from .core.queue import redis_settings
-from .core.observability import configure_telemetry, extract_trace_context, tracer
+from .core.observability import configure_task_logger, configure_telemetry, extract_trace_context, tracer
 from .core.metrics import initialize_run_terminal_metrics
 from .core.worker_health import drain_marker, mark_draining, write_state
 from .services.runtime import Runtime
@@ -51,6 +52,14 @@ async def startup(ctx, *, role="research"):
     write_state(settings.worker_health_file, role)
     configure_telemetry(None, settings.otel_exporter_otlp_endpoint, service_name="deepresearch-worker")
     initialize_run_terminal_metrics()
+    if role == "research" and not settings.demo_mode:
+        # Keep the cold SDK import outside the first query's shared embedding/search budget.
+        # Connections and collection checks still happen on demand.
+        try:
+            await asyncio.to_thread(import_module, "pymilvus")
+        except Exception:
+            # SDK configuration errors can include the URI. Preserve the normal on-demand fallback.
+            configure_task_logger(settings.task_log_level).warning("component=vector phase=preload_failed")
     start_http_server(8001)
     runtime = await Runtime(settings, worker_mode=True).start()
     ctx["runtime"] = runtime
