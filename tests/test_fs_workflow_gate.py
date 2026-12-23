@@ -32,6 +32,103 @@ def source_steps(root=ROOT):
     return source_job_steps(yaml.safe_load(source.read_text(encoding='utf-8')))
 
 
+def assert_maven_preparation_contract(steps):
+    setup_index, setup = next((i, step) for i, step in enumerate(steps)
+                              if step.get('uses') == 'actions/setup-java@v5')
+    resolves = [(i, step) for i, step in enumerate(steps)
+                if step.get('working-directory') == 'business-backend']
+    assert len(resolves) == 1
+    resolve_index, resolve = resolves[0]
+    producer_index = next(i for i, step in enumerate(steps) if step.get('id') == 'source_scan')
+    assert setup_index < resolve_index < producer_index
+    assert setup['with']['cache'] == 'maven'
+    assert set(setup['with']['cache-dependency-path'].splitlines()) == {
+        'business-backend/pom.xml', 'business-backend/maven-container-settings.xml'}
+    assert resolve.get('if') is None and not resolve.get('continue-on-error')
+    assert shlex.split(resolve['run']) == [
+        'mvn', '-B', '--strict-checksums', '--settings', 'maven-container-settings.xml',
+        '-Dmaven.artifact.threads=2', 'org.apache.maven.plugins:maven-dependency-plugin:3.9.0:resolve']
+
+
+def test_source_scan_preparation_reuses_exact_maven_mirror_and_preserves_failure():
+    import xml.etree.ElementTree as ET
+
+    steps = source_steps()
+    assert_maven_preparation_contract(steps)
+    settings = ET.parse(ROOT / 'business-backend/maven-container-settings.xml')
+    mirror = settings.find('{*}mirrors/{*}mirror')
+    assert mirror is not None
+    assert mirror.findtext('{*}mirrorOf') == 'central'
+    assert mirror.findtext('{*}url') == 'https://maven-central.storage.googleapis.com/maven2/'
+
+
+@pytest.mark.parametrize('mutation', ['ignored', 'skipped', 'unverified', 'prefix', 'fallback', 'cache'])
+def test_maven_preparation_fail_closed_contract_rejects_weakened_steps(mutation):
+    steps = deepcopy(source_steps())
+    resolve = next(step for step in steps if step.get('working-directory') == 'business-backend')
+    setup = next(step for step in steps if step.get('uses') == 'actions/setup-java@v5')
+    if mutation == 'ignored':
+        resolve['continue-on-error'] = True
+    elif mutation == 'skipped':
+        resolve['if'] = False
+    elif mutation == 'unverified':
+        resolve['run'] = resolve['run'].replace('--strict-checksums', '')
+    elif mutation == 'prefix':
+        resolve['run'] = resolve['run'].replace(
+            'org.apache.maven.plugins:maven-dependency-plugin:3.9.0:resolve', 'dependency:resolve')
+    elif mutation == 'fallback':
+        resolve['run'] += ' || true'
+    else:
+        setup['with']['cache-dependency-path'] = 'business-backend/pom.xml'
+    with pytest.raises(AssertionError):
+        assert_maven_preparation_contract(steps)
+
+
+def assert_codeql_maven_resolution_contract(job):
+    assert job.get('if') is None and not job.get('continue-on-error')
+    assert job['env']['MAVEN_ARGS'].split() == [
+        '--global-settings', '${{', 'github.workspace', '}}/business-backend/maven-container-settings.xml',
+        '--strict-checksums', '-Dmaven.artifact.threads=2']
+    steps = job['steps']
+    setup = next(i for i, s in enumerate(steps) if s.get('uses') == 'actions/setup-java@v5')
+    resolve = next(i for i, s in enumerate(steps) if s.get('working-directory') == 'business-backend')
+    init = next(i for i, s in enumerate(steps) if s.get('uses') == 'github/codeql-action/init@v4')
+    analyze = next(i for i, s in enumerate(steps) if s.get('uses') == 'github/codeql-action/analyze@v4')
+    assert setup < resolve < init < analyze
+    prep = steps[setup:resolve + 1] + [{'id': 'source_scan'}]
+    assert_maven_preparation_contract(prep)
+    assert steps[init]['with'] == {'languages': 'python,javascript-typescript,java-kotlin', 'build-mode': 'none'}
+    assert not steps[init].get('continue-on-error') and not steps[analyze].get('continue-on-error')
+    assert steps[init].get('if') is None and steps[analyze].get('if') is None
+    assert any(step.get('run') == 'python scripts/check_codeql_results.py .cache/codeql'
+               and step.get('if') is None and not step.get('continue-on-error')
+               for step in steps[analyze + 1:])
+
+
+def test_codeql_uses_reviewed_maven_global_settings_without_overriding_generated_user_settings():
+    doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
+    assert_codeql_maven_resolution_contract(doc['jobs']['source-analysis'])
+
+
+@pytest.mark.parametrize('mutation', ['ignored', 'fallback', 'wrong-settings', 'no-checksums', 'build-mode'])
+def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
+    doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
+    job = doc['jobs']['source-analysis']
+    resolve = next(s for s in job['steps'] if s.get('working-directory') == 'business-backend')
+    if mutation == 'ignored':
+        resolve['continue-on-error'] = True
+    elif mutation == 'fallback':
+        resolve['run'] += ' || true'
+    elif mutation == 'wrong-settings':
+        job['env']['MAVEN_ARGS'] = job['env']['MAVEN_ARGS'].replace('--global-settings', '--settings')
+    elif mutation == 'no-checksums':
+        job['env']['MAVEN_ARGS'] = job['env']['MAVEN_ARGS'].replace('--strict-checksums', '')
+    else:
+        next(s for s in job['steps'] if s.get('uses') == 'github/codeql-action/init@v4')['with']['build-mode'] = 'autobuild'
+    with pytest.raises(AssertionError):
+        assert_codeql_maven_resolution_contract(job)
+
+
 def selected_profile(root):
     # Read the owning inventory declaration without executing its authorization
     # or Docker boundaries before a proposed selector has been approved.
