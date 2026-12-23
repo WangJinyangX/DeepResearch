@@ -427,6 +427,9 @@ jobs:
           python scripts/check_agent_full_scope.py --image deepresearch-scan-agent:ci
           --report application-image.json --review-profile agent-meteorjson-20261222
           --output .cache/eval/agent-native/verdict.json
+      - name: Record selected Agent packaged identity (evidence only, not approval)
+        if: always() && matrix.name == 'agent' && hashFiles('application-image.json') != ''
+        run: python scripts/agent_passive_receipt.py
       - name: Preserve complete fresh Tempo findings for exact technical review
         if: matrix.name == 'tempo'
         run: >-
@@ -484,6 +487,14 @@ jobs:
             .cache/eval/go-runtime/native/*.json
             .cache/eval/go-runtime/actual-payload/runtime-manifest.json.gz
             .cache/eval/go-runtime/actual-payload/image-config.json
+      - name: Upload selected Agent evidence-only receipt
+        if: always() && matrix.name == 'agent' && hashFiles('.cache/eval/agent-passive-receipt.json') != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: agent-passive-evidence-only-${{ github.sha }}
+          path: .cache/eval/agent-passive-receipt.json
+          if-no-files-found: error
+          include-hidden-files: true
   source-analysis:
     runs-on: ubuntu-latest
     permissions: { contents: read, security-events: write }
