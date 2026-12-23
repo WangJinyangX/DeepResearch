@@ -87,7 +87,7 @@ docker compose run --rm --no-deps `
   --output .cache/eval/research-quality-extensions.json
 ```
 
-该命令调用真实模型，会产生成本；仅在批准的模型配置下运行。多轮上下文及资料热更新属于状态化场景，不用上述单题脚本冒充覆盖：继续运行 `tests/test_research.py` 的会话连续性测试及 `tests/test_reranker_hot_update.py` 的资料版本切换测试。固定题和状态化测试均需注明执行日期、提交、配置、失败样本。
+该命令调用真实模型，会产生成本；仅在批准的模型配置下运行。多轮上下文及资料热更新属于状态化场景，不用上述单题脚本冒充覆盖：继续运行 `tests/research/test_research.py` 的会话连续性测试及 `tests/documents/test_reranker_hot_update.py` 的资料版本切换测试。固定题和状态化测试均需注明执行日期、提交、配置、失败样本。
 
 正式邀请试用者前，按 [`local-pilot-operations.md`](local-pilot-operations.md) 记录：未参与调优的人工盲评、真实告警收件、机外备份与异机恢复、业务及技术值守人。缺任一项就维持“单机演示、受控试用准备”的表述。代码和离线工具无法代替真实评审人、外部告警接收方或另一台恢复主机。
 

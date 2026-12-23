@@ -7,7 +7,7 @@
   "scanner": "0.75.0",
   "source_review_evidence": {
     "path": "deployment/security/agent-meteorjson-20261222-evidence.json",
-    "sha256": "77dfb085d3ab747c171b43c2f1d692c10f50c0b6ee5507352d77519d82a94221"
+    "sha256": "ec59cecaa93c906f23e9b25aad4e47e6ee89674e87c53f4075890f7841f26ad4"
   },
   "native_elf_closure": {
     "files": 514,

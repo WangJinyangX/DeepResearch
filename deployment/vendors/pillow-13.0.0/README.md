@@ -8,4 +8,4 @@
 
 [构建后端](build.py)根据解释器和平台在[清单](wheels.json)中选择由原锁固定的官方 wheel，按 URL 和 SHA-256 作为隔离构建输入。只编译 `_imagingmath`，保留原来的编解码器、许可和包版本，标记 `Build: 1dr` 并重建 `RECORD`。安装目标限本机和项目镜像，不发布单独的重打包 wheel。Linux amd64 Agent 额外校验 CPython 3.11 扩展摘要和完整原生清单。保留所有原始扫描结果。
 
-维护时从仓库根执行 `python deployment/vendors/pillow-13.0.0/pack.py` 生成归档，再运行 `uv lock`，复核源码、平台输入和锁差异。用 `uv sync --frozen --all-groups` 验证新装和从原始 wheel 换源。运行 `uv run --frozen pytest -q tests/test_pillow_distribution.py tests/test_image_attachments.py tests/test_document_security.py`，并重验生产和验证镜像。新上游发行版可用并确认包含修复后，恢复官方依赖来源，移除本目录及相应构建步骤，重新审核。
+维护时从仓库根执行 `python deployment/vendors/pillow-13.0.0/pack.py` 生成归档，再运行 `uv lock`，复核源码、平台输入和锁差异。用 `uv sync --frozen --all-groups` 验证新装和从原始 wheel 换源。运行 `uv run --frozen pytest -q tests/test_pillow_distribution.py tests/documents/test_image_attachments.py tests/documents/test_document_security.py`，并重验生产和验证镜像。新上游发行版可用并确认包含修复后，恢复官方依赖来源，移除本目录及相应构建步骤，重新审核。

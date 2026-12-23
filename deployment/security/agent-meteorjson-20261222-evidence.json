@@ -554,7 +554,7 @@
     },
     {
       "path": "deployment/vendors/pillow-13.0.0/README.md",
-      "sha256": "29c1336e208660d1df6624f0b98a70d4eb6ba3298382d688fc6c5b2647d5521b"
+      "sha256": "13a97a43b47698e11a38876d174b69a31f657bc7e9355b62234599975ae7bb75"
     },
     {
       "path": "deployment/vendors/pillow-13.0.0/src/_imagingmath.c",

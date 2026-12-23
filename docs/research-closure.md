@@ -14,4 +14,4 @@
 
 ## 固定回归
 
-`eval/research_closure_cases.json` 定义开发用例和独立验收用例。隔离浏览器入口 `frontend/e2e/research-closure.e2e.ts` 使用固定资料和确定性提供方响应，业务数据库、权限、Worker、报告审核与读回走实际应用。结果保存每题报告、引用、输入、核验状态和调用量。长段末尾遗漏限制的同题回归另由 `tests/test_research_stability.py` 覆盖。此入口使用合成资料，真实供应商质量可以通过原有 `scripts/evaluate_research.py` 在明确预算下验收。
+`eval/research_closure_cases.json` 定义开发用例和独立验收用例。隔离浏览器入口 `frontend/e2e/research-closure.e2e.ts` 使用固定资料和确定性提供方响应，业务数据库、权限、Worker、报告审核与读回走实际应用。结果保存每题报告、引用、输入、核验状态和调用量。长段末尾遗漏限制的同题回归另由 `tests/research/test_research_stability.py` 覆盖。此入口使用合成资料，真实供应商质量可以通过原有 `scripts/evaluate_research.py` 在明确预算下验收。

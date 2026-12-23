@@ -11,7 +11,7 @@
 | `keycloak/` | 身份服务的公共配置与初始化材料 |
 | `observability/` | Prometheus、Grafana、日志与追踪配置 |
 | `scripts/` | 开发、运维、备份恢复、验证与评测工具；按需阅读，不批量运行 |
-| `tests/` | Python 回归测试；运行前区分离线、组件与外部服务场景 |
+| `tests/` | 研究编排与引用核验见 [research](../tests/research/)，资料解析与检索见 [documents](../tests/documents/)，真实组件测试见 [integration](../tests/integration/) |
 | `eval/` | 固定评测集、来源、策略、评分与历史验证证据 |
 | `docs/examples/` | 单份研究资料和多文档对照示例 |
 | `deployment/compose/` | 开发、资源受限、验收、组件验证、性能与告警测试编排 |
@@ -37,7 +37,7 @@
 - 工作空间切换时，[资料库](../frontend/src/useDocumentLibrary.ts) 管理文档刷新、版本和替换状态，[报告发布](../frontend/src/useReportPublications.ts) 管理列表、详情和审核表单。页面只触发这些操作。切换空间或角色后，先前请求的结果不得写入新视图。
 - [研究记忆](../frontend/src/useResearchMemories.ts)的偏好草稿跟随登录账号。列表同时包含按当前工作空间和来源权限筛选的研究摘要，因此切换空间或角色后必须重新加载，只有最新一次查询可以更新列表。
 - [工作空间诊断](../frontend/src/useWorkspaceDiagnostics.ts)按当前工作空间展示研究指标，只有管理员可加载和恢复死信任务。切换空间或角色时清空旧数据，恢复后的刷新优先于先前发出的轮询。
-- 研究上下文由 [research_context.py](../backend/services/research_context.py) 筛选，向量检索后重查工作空间角色和资料授权。权限回归见 [test_document_acl.py](../tests/test_document_acl.py)。
+- 研究上下文由 [research_context.py](../backend/services/research_context.py) 筛选，向量检索后重查工作空间角色和资料授权。权限回归见 [test_document_acl.py](../tests/documents/test_document_acl.py)。
 - 启动器与运行时共用 [provider_keys.py](../backend/core/provider_keys.py)。配置改动验证 [test_local_delivery.py](../tests/test_local_delivery.py)。
 - 工作空间成员操作由 [useWorkspaceMembers.ts](../frontend/src/useWorkspaceMembers.ts) 维护。前端代理和成员回归随 Vitest 运行。
 - 数据库迁移和历史数据升级见 [migrations](../migrations/README.md)。真实组件测试位于 [tests/integration](../tests/integration)，使用独立环境。

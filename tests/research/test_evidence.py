@@ -1,6 +1,5 @@
 import pytest
 
-from backend.services.document_parsing import split_document
 from backend.research.graph import merge_evidence, sanitize_claims, supported_indices
 from backend.domain.models import ClaimCheck, ReportDraft, Verification
 from backend.infrastructure.providers import ServiceError
@@ -86,16 +85,6 @@ async def test_proxy_mixed_with_other_ranges_is_rejected(monkeypatch, extra):
     monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", resolve)
     with pytest.raises(ServiceError, match="已阻止"):
         await public_addresses("example.com", 443)
-
-
-def test_document_chunk_locations_and_limits():
-    chunks = split_document("notes.md", ("研究资料。"*800).encode())
-    assert len(chunks) > 1
-    assert all("字符" in row["locator"] and len(row["text"]) <= 1500 for row in chunks)
-    with pytest.raises(ServiceError):
-        split_document("bad.exe", b"abc")
-    with pytest.raises(ServiceError):
-        split_document("empty.txt", b"   ")
 
 
 def test_article_reader_preserves_nested_blocks_code_and_ignores_hidden_content():

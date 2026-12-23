@@ -220,7 +220,7 @@
         "deployment/security/grafana-source-20261112-evidence/historical-source-bridge-20261113.json": "144ae827c66236a369b7b7b7f64875f8698f8ecce0ccb08c1e9fb586b8aba877",
         "deployment/security/grafana-source-20261112-evidence/source-python-scope-20261113.json": "34acad929e59d408d97e5fc9686aa497a53936984655ef548e55001649f936f3",
         "deployment/security/minio-os-20261113-evidence/review-advisory-provenance.json": "7a8bf1d7f18776704b9938e4440acb960b980d46634495fa4305ce1cd331da00",
-        "scripts/check_agent_full_scope.py": "19b6f2afeb7d17cfe6dc79e4f53029db4a7bd89eb3e0d39268f27f4ac658281c",
+        "scripts/check_agent_full_scope.py": "508adb598d0781341be61bd4691d85484f08946b2ae0d703bf2fdd154fbf8f29",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/actual-source-import-scope.json": "d79549662b069559d287d9d2e564750e5e72dd2a48252f5dc0b2ff437f11345e",
         "deployment/security/agent-soupsieve-paths-evidence-20261113.json": "2b2dd46f4d9ea2480ce627b83ae04202c67209e9a4f35ea697da0b4fb0d1e228",
         "deployment/security/agent-soupsieve-paths-profile-20261113.json": "b4fb5109ddaaa15acd93ea9cbcd5c4003a6c4d95c3f478371cd928f2d7574e6b",
@@ -1589,5 +1589,14 @@
     },
     "scope": "The standalone cloud manifest now includes the repository build context and Java recipe previously supplied by the overlay. The preflight uses that single manifest. The PostgreSQL recipe and single-host production overlay moved byte-for-byte. The database builds still use the root context with the updated default exclusion. No copy source, frontend webroot, reviewed finding identity or runtime privileges changed.",
     "context": "Exclude all .local directories in the default context. Verified with synthetic root and nested inputs. Historical recipe-specific contexts remain separate. No change to the reviewed application behavior."
+  },
+  "test_locations_20261222": {
+    "changes": {
+      "scripts/check_agent_full_scope.py": {
+        "before": "19b6f2afeb7d17cfe6dc79e4f53029db4a7bd89eb3e0d39268f27f4ac658281c",
+        "after": "508adb598d0781341be61bd4691d85484f08946b2ae0d703bf2fdd154fbf8f29"
+      }
+    },
+    "scope": "The Pillow maintenance instructions now run the relocated document tests. Only the documentation digest and the dependent review references changed. Package, runtime and finding checks are unchanged."
   }
 }
