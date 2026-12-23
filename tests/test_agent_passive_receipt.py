@@ -98,6 +98,8 @@ class PassiveReceiptTests(unittest.TestCase):
         with patch.object(receipt, "run", return_value=b"\t".join(json.dumps(x).encode() for x in fields)) as run:
             result = receipt.identity(self.image)
         fmt = run.call_args.args[-2]
+        self.assertIn("{{json .ID}}", fmt)
+        self.assertNotIn("{{json .Id}}", fmt)
         self.assertIn("{{if .Config.Entrypoint}}{{len .Config.Entrypoint}}{{else}}0{{end}}", fmt)
         self.assertIn("{{if .Config.Cmd}}{{len .Config.Cmd}}{{else}}0{{end}}", fmt)
         self.assertNotIn("Config.Env", fmt)

@@ -111,7 +111,7 @@ def run(*args, stdin=None):
 
 def identity(image):
     # Select only fixed fields. Never request Config.Env or the raw config.
-    fmt = ("{{json .Id}}\t{{json .Os}}\t{{json .Architecture}}\t"
+    fmt = ("{{json .ID}}\t{{json .Os}}\t{{json .Architecture}}\t"
            "{{json .RootFS.Layers}}\t{{json .Config.User}}\t"
            "{{json .Config.WorkingDir}}\t"
            "{{if .Config.Entrypoint}}{{len .Config.Entrypoint}}{{else}}0{{end}}\t"
