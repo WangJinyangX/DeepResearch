@@ -70,3 +70,20 @@ def test_rebuild_fails_on_missing_or_non_executable_backend(tmp_path):
     (args[2] / "fixture0/gpx_fixture_linux_amd64").write_bytes(b"not an ELF")
     with pytest.raises(ValueError, match="ELF"):
         helper().generate(*args)
+
+
+@pytest.mark.parametrize('change', ['manifest', 'source_map', 'bundle', 'license', 'superseded'])
+def test_csv_assets_must_match_the_rebuilt_module(change):
+    from scripts.build_grafana_20261211 import CSV_ASSETS, PUBLIC_BUILD, verify_csv_assets
+
+    files = dict(CSV_ASSETS)
+    verify_csv_assets(files)
+    if change == 'superseded':
+        files[PUBLIC_BUILD + '6026.a4f4422139da1648ec9b.js'] = 'superseded'
+    else:
+        suffix = {'manifest': 'assets-manifest.json', 'source_map': '.js.map',
+                  'bundle': '.js', 'license': '/LICENSE'}[change]
+        path, = (name for name in files if name.endswith(suffix))
+        files[path] = 'changed'
+    with pytest.raises(ValueError, match='Grafana CSV'):
+        verify_csv_assets(files)

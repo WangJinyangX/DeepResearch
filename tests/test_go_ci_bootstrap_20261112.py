@@ -44,7 +44,7 @@ def assert_locked_bootstrap(steps):
         assert setup[0][1].get('if') == sync[0][1].get('if')
         if builder.get('if'):
             assert builder['if'] in {"matrix.source_build_profile == 'grafana-source-20261114'",
-                                     "matrix.source_build_profile == 'grafana-source-20261211'",
+                                     "matrix.source_build_profile == 'grafana-source-20261222'",
                                      "matrix.artifact == 'grafana' && matrix.source_build_profile != ''",
                                      "matrix.source_build_profile == 'minio-alpine-source-20261121'",
                                      "matrix.source_build_profile == 'minio-otel-source-20261115'"}

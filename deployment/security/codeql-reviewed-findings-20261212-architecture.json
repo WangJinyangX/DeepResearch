@@ -86,7 +86,7 @@
         "deployment/security/agent-native-evidence/supplement-20261107/sqlite-release-3_54_1.html": "69bf98f8cb8730c88b01414cdc4436fb3c65443dae405957b40efab9976f1e12",
         "deployment/security/agent-native-fixed-code-supplement-20261107.json": "f0960cbc117072656b5038706634e11f79281fe876f84642fa234953f25338df",
         "scripts/check_agent_native_packages.py": "f58993e9d958b39e8dad90883cd1af2ece225fcc2ee6f0f5d60ed8df92a04ac7",
-        "compose.yaml": "c118bcd83645a5a1299ec75689a7f10c12f44e3a747feebe71689e6d2a47173e",
+        "compose.yaml": "d5d6071b60abec7f12abd522ced862c37a7f28fa1f95069175e61fda26ae4dff",
         "frontend/Dockerfile": "8715f9ee403d18ebc23640fd590570654043f99f89a021194a6f35cd341c802e",
         "frontend/nginx.conf": "9dfa67b7fe4d3159b2dabf772c51a82e625b3757de35ca37bd36db297c15ccb2",
         "Dockerfile": "89635ea6b688e1e529cb9635038b751ad12b850a977a17132f4168c47428e06e",
@@ -199,7 +199,7 @@
         "scripts/prefetch_go_security_modules_20261112.py": "2b6864129c0f8e1d2b555cd135eef9f1aba90a0146af06f22bd7d21b15bad391",
         "scripts/prefetch_minio_os_inputs_20261113.py": "2cb68b0a148f496c37aa42cd066d9e62702ebfff1d5d3a4daad33c6e6d6fac34",
         "scripts/prefetch_minio_source_20261112.py": "97f8de995d1fb62e8210b778193b9571c2bf5f86a9011640959531676e4b859b",
-        "scripts/runtime_ci_inventory.py": "970f3352cc024a0d8f6a044ec1d1c374f04c7193cd4872ba78d6da417ca74563",
+        "scripts/runtime_ci_inventory.py": "412c916fb323a598ef638ef55ebca04c3c096c74188e63eb980b3e4235ced693",
         "deployment/security/codeql-native-defaults-addendum-20261113.json": "f6cfccdfe4cac220810a059e64d1d58f8da5deaa959d300cc350e4cea12fc77f",
         ".env.example": "bd40d42bb12c7075cb63d83372492580e1337135f6410c967cb2e737f81a9882",
         "deployment/security/codeql-search-timeout-defaults-addendum-20261113.json": "60c012109985248c7409d87d289e1458098eb2884e6fcfe0c6c708496982ea77",
@@ -1598,5 +1598,26 @@
       }
     },
     "scope": "The Pillow maintenance instructions now run the relocated document tests. Only the documentation digest and the dependent review references changed. Package, runtime and finding checks are unchanged."
+  },
+  "grafana_csv_20261222": {
+    "changes": {
+      "compose.yaml": {
+        "before": "c118bcd83645a5a1299ec75689a7f10c12f44e3a747feebe71689e6d2a47173e",
+        "after": "d5d6071b60abec7f12abd522ced862c37a7f28fa1f95069175e61fda26ae4dff"
+      },
+      ".github/workflows/security.yml": {
+        "before": "51c2bfad9bc1f3d23aed9fa089bdd5d5c8f15607a2bac5d6aabdc5ab2656fb05",
+        "after": "3969dd20506257f27e8ce437662767c7d17b8f14c5405d7d799d50b90ad3465a"
+      },
+      "scripts/runtime_ci_inventory.py": {
+        "before": "970f3352cc024a0d8f6a044ec1d1c374f04c7193cd4872ba78d6da417ca74563",
+        "after": "412c916fb323a598ef638ef55ebca04c3c096c74188e63eb980b3e4235ced693"
+      },
+      "tests/test_fs_workflow_gate.py": {
+        "before": "13e71e151d03e2afb9c81e05a9aad7ce9483fafd6643c5d7655b1bc513bc654a",
+        "after": "70b9855c7ba87fd4f94e16e06704b8ef313f22ce7a768daacd7d850ba83a49a9"
+      }
+    },
+    "scope": "Rebuild and verify the pinned CSV browser module for Grafana. Updated the exact source-build tag and workflow selector. No change to finding identities or dispositions."
   }
 }

@@ -63,6 +63,11 @@ def graph_fingerprint(packages):
 
 def verify_payload(path, proof, graph_output=None):
     with tarfile.open(path) as image:
+        files = dict.fromkeys(image.getnames())
+        for name in runtime.CSV_ASSETS:
+            with image.extractfile(name) as asset:
+                files[name] = hashlib.file_digest(asset, 'sha256').hexdigest()
+        runtime.verify_csv_assets(files)
         for name, expected in {**proof['native_sha256'], 'bin/busybox': proof['busybox_sha256']}.items():
             with image.extractfile(name) as binary:
                 require(hashlib.file_digest(binary, 'sha256').hexdigest() == expected,

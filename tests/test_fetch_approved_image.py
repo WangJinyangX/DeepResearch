@@ -415,6 +415,8 @@ def test_source_grafana_inventory_binds_selected_recipe_and_does_not_claim_old_a
     reviewed = tmp_path / REVIEW
     reviewed.parent.mkdir(parents=True)
     reviewed.write_text('synthetic security review\n')
+    csv_build = tmp_path / 'deployment/docker/grafana-csv.cjs'
+    csv_build.write_text('synthetic CSV build')
     active_dockerfile = tmp_path / inventory.GRAFANA_1328_DOCKERFILE
     active_dockerfile.write_text('FROM checked-donor\n')
     profile_path = tmp_path / inventory.SOURCE_PROFILE_PATH
@@ -431,6 +433,7 @@ def test_source_grafana_inventory_binds_selected_recipe_and_does_not_claim_old_a
     assert selection['recipe_sha256'] == inventory.candidate.file_hash(active_dockerfile)
     assert selection['subject'] == {
         'build_profile': inventory.GRAFANA_1328_PROFILE,
+        'csv_build_sha256': inventory.candidate.file_hash(csv_build),
         'security_review_sha256': inventory.candidate.file_hash(reviewed),
     }
     assert selection['retained_asset_source'] == {'build_profile': inventory.SOURCE_PROFILE,

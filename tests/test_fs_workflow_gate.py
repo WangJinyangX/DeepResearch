@@ -15,7 +15,7 @@ PROFILE_CONTRACTS = {
     'grafana-source-20261110': ('check_grafana_source_scan_20261110.py', {}, 'check_grafana_source_build_20261110'),
     'grafana-source-20261112': ('check_grafana_source_scan_20261112.py', {}, 'check_grafana_source_build_20261112'),
     'grafana-source-20261114': ('check_grafana_source_scan_20261121.py', {}, 'check_grafana_source_build_20261114'),
-    'grafana-source-20261211': ('check_grafana_source_scan_20261121.py', {}, 'check_grafana_source_build_20261114'),
+    'grafana-source-20261222': ('check_grafana_source_scan_20261121.py', {}, 'check_grafana_source_build_20261114'),
 }
 BASE = '.cache/eval/'
 SOURCE_READY = "always() && steps.source_scan.outcome == 'success'"
@@ -215,7 +215,7 @@ def assert_source_gate_contract(steps, profile):
     assert producer_index < old_index < new_index < final_index
     assert inventory_index < final_index and not current_args
     assert current.get('if') in (None, SOURCE_READY) and not current.get('continue-on-error')
-    recorded = {'--record-verdict': True} if profile == 'grafana-source-20261211' else {}
+    recorded = {'--record-verdict': True} if profile == 'grafana-source-20261222' else {}
     assert all(step.get('continue-on-error') is (None if recorded else True) for step in (old, new))
     assert old.get('if') in (None, SOURCE_READY) and new.get('if') == SOURCE_READY
     # The current gate independently recomputes the intermediate verdicts.
@@ -390,7 +390,7 @@ def test_minio_native_repair_requires_new_producer_complete_scans_and_strict_con
     prefetch_index, prefetch = next((i, step) for i, step in enumerate(steps)
                                     if step.get('uses') == './.github/actions/minio-native-inputs')
     historic_steps = [step for step in steps if not any(profile in step.get('if', '') for profile in
-                      ('minio-alpine-source-20261121', 'grafana-source-20261211'))]
+                      ('minio-alpine-source-20261121', 'grafana-source-20261222'))]
     _, native, native_args = command(historic_steps, 'collect_minio_os_native_20261113.py')
     native_index = steps.index(native)
     gate_index, gate, gate_args = command(steps, 'check_minio_otel_20261115.py')
@@ -496,5 +496,5 @@ def test_enterprise_and_compose_consume_source_image_without_a_second_uncontroll
         BASE + 'grafana-1328-build/build-receipt.json', BASE + 'grafana-1328-build/image-inspect.json',
         BASE + 'grafana-1328-build/actual-payload/runtime-manifest.json.gz'}
     grafana = yaml.safe_load((ROOT / 'compose.yaml').read_text(encoding='utf-8'))['services']['grafana']
-    assert grafana['image'] == 'deepresearch-grafana-source:20261211' and 'build' not in grafana
-    assert grafana['x-deepresearch-source-build'] == 'grafana-source-20261211' and grafana['pull_policy'] == 'never'
+    assert grafana['image'] == 'deepresearch-grafana-source:20261222' and 'build' not in grafana
+    assert grafana['x-deepresearch-source-build'] == 'grafana-source-20261222' and grafana['pull_policy'] == 'never'
