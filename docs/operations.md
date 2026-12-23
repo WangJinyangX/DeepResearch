@@ -4,7 +4,7 @@
 
 默认Compose用于个人本地研究和团队功能验证。外部服务与多副本部署见[接入手册](cloud-integration.md)。个人功能交付已可进入按需维护阶段，当前验证基线和启动入口见[README](../README.md)。
 
-自动备份按本机策略停用；升级前准备并核验手动恢复点。下文保留备份与隔离恢复工具的使用步骤。
+升级前核对目标环境的备份计划、最近一次成功记录和可用恢复点。未启用自动备份时，先[手动冷备并验证恢复](deployment-security-operations.md#现有数据升级)。
 
 ## 启动与检查
 
@@ -20,7 +20,7 @@
 
 上传资料先进入隔离区并由 ClamAV 扫描。只有 `ready` 的资料可检索或引用；`quarantined` 和 `scan_failed` 不能建立索引、检索、研究或导出。资料索引由可恢复任务处理，服务重启后会重新处理仍处于 `indexing` 的已通过扫描资料。
 
-## 备份、恢复与回滚工具（当前本机停用）
+## 备份、恢复与回滚工具
 
 - Windows 包装脚本需要仓库的 `.venv/Scripts/python.exe`，可按[开发环境](../CONTRIBUTING.md#开发环境)准备。使用自定义项目名、多个 Compose 文件或冻结配置时，按[现有数据升级](deployment-security-operations.md#现有数据升级)显式指定备份来源。
 - 仅在默认 Compose 解析结果与实际部署一致时，才在维护窗口等待在途任务结束后运行 `scripts/backup.ps1`。脚本短暂停止服务、归档数据和精确镜像、保存私有部署快照及哈希，最后恢复原先运行状态。历史验证见[生命周期说明](evidence-lifecycle.md)与[交付记录](lifecycle-delivery-20261020.md)。

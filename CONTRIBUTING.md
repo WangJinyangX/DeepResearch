@@ -67,6 +67,14 @@ Python、Java 和前端由三个独立作业执行。完整自动检查由 [CI](
 
 修改评测用例时说明原判定为何不符合预期，并补充正反回归；同义表达修正不放宽无依据事实、引用或拒答约束。保留修改前的原始结果，区分历史输出重新判分与新的真实调用。
 
+### 真实联网浏览器验收
+
+[联网用例](frontend/e2e/enterprise.e2e.ts)会调用模型和搜索服务。获得费用授权后，在独立终端准备 Playwright Chromium，确认测试库、卷和身份服务均与日常环境分离。
+
+1. 用 `E2E_COMPOSE_PROJECT` 指定隔离项目，`E2E_COMPOSE_FILES` 按加载顺序列出编排文件，用分号分隔。将 `E2E_BASE_URL`、`E2E_KEYCLOAK_BASE_URL` 分别设为该项目 Web 和 Keycloak 的 HTTP 回环地址，核对端口与 OIDC 回调。通过私密环境变量提供隔离项目的 `E2E_KEYCLOAK_ADMIN_PASSWORD`。[启动脚本](scripts/e2e-enterprise.mjs)会创建临时账号并清理测试数据。中断后先核对残留。
+2. 保持 `CI` 和 `E2E_PREVIEW` 未设置，避免自动重试和预览站点。仅在本轮设置 `E2E_LIVE=1`，将 `E2E_GREP` 设为 `live research workflow`，为 `E2E_LIVE_ROUND` 选用新名称（如 `run-01`）。从仓库根目录运行 `npm run test:e2e:enterprise --prefix frontend`，在 `.cache/eval/live-browser/<轮次>/` 核对[三道题](eval/live_research_cases.json)的结果和失败记录。`partial` 只计为部分回答。
+3. 独立评分也会调用真实模型。确认评分费用获授权且三份结果齐全后，在根目录运行 `uv run --frozen python scripts/evaluate_research.py --live --cases eval/live_research_cases.json --external-results .cache/eval/live-browser/run-01 --output .cache/eval/run-01-review.json`。将两处 `run-01` 换成本轮名称，确保评分文件尚不存在。分别记录研究与评分用量。原始结果和浏览器跟踪文件留在本机。
+
 ## 接口、数据和部署材料
 
 数据库改动新增 Alembic 迁移，保留已执行版本；同步角色授权白名单与旧数据升级验证。共享表新增字段时明确 Java、Python 的写入方。账号、资料与报告变更覆盖权限、并发和重复请求场景。
