@@ -52,6 +52,8 @@
 | 任务 | 入口与效果 |
 | --- | --- |
 | 部署与迁移 | [prepare_service_credentials.py](../scripts/prepare_service_credentials.py) 补齐本机配置中的服务凭据；Compose 的迁移作业调用 [migrate_services.py](../scripts/migrate_services.py)，执行 Alembic、索引回填和数据库授权。 |
+| 隔离验证 | [验证脚本](../scripts/verification/)分别检查 Linux 解析子进程、PostgreSQL 可靠性与用量、数据库权限、存储身份和回环告警投递。从仓库根目录运行 `python -m scripts.verification.reliability_postgres --help` 查看参数，涉及写入的检查仅在对应隔离环境运行。容器复验时保留仓库内的完整目录结构及脚本依赖，历史记录中复制单文件到临时目录的命令只适用于原版本。可靠性检查默认只输出到终端，指定 `--output` 时只新建报告，不覆盖原件。 |
+| 用量并发验证 | 在隔离网络的 `postgres:5432` 上准备专用库 `dr_opt_usage`，完成角色初始化和迁移，创建 ID 与测试用户 ID 相同的工作空间并授予该用户成员身份。只向探针进程注入 `ISOLATED_USAGE_PROBE=dr-opt-acceptance` 和该库 `dr_python` 的 `ISOLATED_USAGE_DB_PASSWORD`，运行 `python -m scripts.verification.usage_postgres --workspace <测试用户ID>`。探针不读取 `.env`，不使用应用的 `DATABASE_URL`，核实实际库、角色和成员关系后写入合成用量记录。 |
 | 离线基线 | `uv run --frozen python scripts/evaluate.py --verify` 在临时 SQLite 和演示模式下运行 [固定用例](../eval/frozen_cases.json)。只检查完成状态、路由事件、来源数量和核验计数，保留 JSON 和 Markdown 摘要。 |
 | 评测 | [回答质量工作流](../.github/workflows/answer-quality.yml) 调用 [evaluate_research.py](../scripts/evaluate_research.py)；[检索质量工作流](../.github/workflows/rag-quality.yml) 默认只准备环境。真实供应商评测会产生费用。 |
 | 压测 | [k6 场景](../scripts/k6/) 仅用于隔离环境。[健康检查](../scripts/k6/load-health.js) 通过 `BASE_URL` 选择目标，`VUS` 和 `DURATION` 控制负载。[认证读取](../scripts/k6/load-authenticated-read.js) 需要隔离环境签发的测试令牌。 |

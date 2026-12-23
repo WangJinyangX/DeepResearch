@@ -1,13 +1,19 @@
-"""Explicit isolated PostgreSQL accounting probe; no supplier or HTTP transport is used."""
+"""Run the accounting probe on postgres:5432/dr_opt_usage inside the isolated network.
+
+Set ISOLATED_USAGE_PROBE=dr-opt-acceptance and provide ISOLATED_USAGE_DB_PASSWORD
+for the fixture's dr_python role. No supplier or HTTP transport is used.
+"""
 import argparse
 import asyncio
 import json
+import os
 import time
 from pathlib import Path
 import sys
 from unittest.mock import patch
+from urllib.parse import quote
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from backend.core.config import Settings  # noqa: E402
 from backend.core.postgres import PostgresDatabase  # noqa: E402
 from backend.core.reliability import ServiceError  # noqa: E402
@@ -15,13 +21,20 @@ from backend.core.usage_governance import UsageGovernance, paid_scope  # noqa: E
 
 
 async def verify(workspace):
-    settings = Settings()
-    if 'dr-opt-acceptance' not in settings.database_url and not __import__('os').environ.get('ISOLATED_USAGE_PROBE') == 'dr-opt-acceptance':
+    if os.environ.get('ISOLATED_USAGE_PROBE') != 'dr-opt-acceptance':
         raise ValueError('Explicit isolated candidate marker required')
+    password = os.environ.get('ISOLATED_USAGE_DB_PASSWORD')
+    if not password:
+        raise ValueError('ISOLATED_USAGE_DB_PASSWORD required')
+    url = f"postgresql://dr_python:{quote(password, safe='')}@postgres:5432/dr_opt_usage"
+    settings = Settings(_env_file=None, database_url=url)
     db = PostgresDatabase(settings.database_url)
     await db.init()
     try:
-        if (await db.one('SELECT current_user AS role'))['role'] != 'dr_python':
+        identity = await db.one('SELECT current_database() AS db_name, current_user AS role')
+        if identity['db_name'] != 'dr_opt_usage':
+            raise ValueError('Probe requires the isolated dr_opt_usage database')
+        if identity['role'] != 'dr_python':
             raise ValueError('Probe must run with the actual least-privilege Python identity')
         if not await db.membership(workspace, workspace):
             raise ValueError('Use the isolated author fixture workspace')
@@ -59,7 +72,7 @@ async def verify(workspace):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workspace', required=True)
     args = parser.parse_args()
     print(json.dumps(asyncio.run(verify(args.workspace))))
