@@ -59,6 +59,7 @@ MODULES = [
     ('github.com/lib/pq', 'v1.12.3'),
     ('github.com/mithrandie/csvq', 'v1.18.1'),
     ('github.com/pierrec/lz4/v4', 'v4.1.29'),
+    ('github.com/pierrec/lz4/v4', 'v4.1.33'),
     ('github.com/thomaspoignant/go-feature-flag', 'v1.42.0'),
     ('github.com/xrash/smetrics', 'v0.0.0-20240521201337-686a1a2994c1'),
     ('go.etcd.io/etcd/client/v3', 'v3.6.9'),

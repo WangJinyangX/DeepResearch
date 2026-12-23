@@ -87,3 +87,16 @@ def test_csv_assets_must_match_the_rebuilt_module(change):
         files[path] = 'changed'
     with pytest.raises(ValueError, match='Grafana CSV'):
         verify_csv_assets(files)
+
+
+def test_grafana_prefetch_preserves_both_reviewed_lz4_versions():
+    import ast
+
+    path = Path(__file__).resolve().parents[1] / "scripts/build_grafana_20261211.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    modules = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                   and any(isinstance(target, ast.Name) and target.id == "MODULES" for target in node.targets))
+    pairs = ast.literal_eval(modules)
+    assert ("github.com/pierrec/lz4/v4", "v4.1.29") in pairs
+    assert ("github.com/pierrec/lz4/v4", "v4.1.33") in pairs
+    assert len(pairs) == len(set(pairs))

@@ -79,3 +79,29 @@ class PassiveReceiptTests(unittest.TestCase):
         self.assertEqual(upload["with"]["path"], ".cache/eval/agent-passive-receipt.json")
         self.assertIs(upload["with"]["include-hidden-files"], True)
         self.assertTrue(upload["with"]["name"].startswith("agent-passive-evidence-only-"))
+
+    def test_phase_errors_never_include_input_values(self):
+        def fail():
+            raise ValueError("SYNTHETIC_PRIVATE_VALUE")
+        with self.assertRaises(receipt.EvidenceUnavailable) as error:
+            receipt.stage("scan_identity_inventory", fail)
+        self.assertEqual(error.exception.stage, "scan_identity_inventory")
+        self.assertEqual(error.exception.error_type, "ValueError")
+        self.assertNotIn("SYNTHETIC_PRIVATE_VALUE", str(error.exception))
+        with self.assertRaises(ValueError):
+            receipt.stage("unreviewed_arbitrary_phase", fail)
+
+    def test_optional_docker_entrypoint_and_command_counts(self):
+        import json
+        from unittest.mock import patch
+        fields = [self.image, "linux", "amd64", self.layers, "10001:10001", "/app", 0, 0]
+        with patch.object(receipt, "run", return_value=b"\t".join(json.dumps(x).encode() for x in fields)) as run:
+            result = receipt.identity(self.image)
+        fmt = run.call_args.args[-2]
+        self.assertIn("{{if .Config.Entrypoint}}{{len .Config.Entrypoint}}{{else}}0{{end}}", fmt)
+        self.assertIn("{{if .Config.Cmd}}{{len .Config.Cmd}}{{else}}0{{end}}", fmt)
+        self.assertNotIn("Config.Env", fmt)
+        self.assertEqual(result["entrypoint_count"], 0)
+        self.assertEqual(result["command_count"], 0)
+        self.assertNotIn("10001:10001", str(result))
+        self.assertNotIn("/app", str(result))
