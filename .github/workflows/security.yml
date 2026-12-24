@@ -388,6 +388,7 @@ jobs:
         if: matrix.name == 'milvus'
         run: python scripts/build_milvus_legacy.py --native-archive-sha256 "${{ steps.native.outputs.sha256 }}"
       - run: python scripts/build_ci_image.py
+        id: standard-build
         env:
           SCAN_BUILD_CONTEXT: ${{ matrix.context }}
           SCAN_DOCKERFILE: ${{ matrix.dockerfile }}
@@ -493,6 +494,18 @@ jobs:
         with:
           name: agent-passive-evidence-only-${{ github.sha }}
           path: .cache/eval/agent-passive-receipt.json
+          if-no-files-found: error
+          include-hidden-files: true
+      - name: Collect installed Agent distribution inventory (evidence only)
+        id: agent-distribution-inventory
+        if: always() && matrix.name == 'agent' && steps.standard-build.outcome == 'success'
+        run: python scripts/agent_distribution_inventory.py
+      - name: Upload installed Agent distribution inventory
+        if: always() && matrix.name == 'agent' && steps.agent-distribution-inventory.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: agent-distribution-inventory-${{ github.sha }}
+          path: .cache/eval/agent-distribution-inventory.json
           if-no-files-found: error
           include-hidden-files: true
   source-analysis:
