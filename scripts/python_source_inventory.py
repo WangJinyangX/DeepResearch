@@ -115,10 +115,11 @@ def verify_source_inventory(root: Path, scan: dict) -> dict[str, str]:
 def reviewed_pillow_source(root: Path, scan: dict) -> dict:
     """Bind the version-only report to the reviewed package recipe, never a stock 13.0.0 wheel."""
     # python-pillow/Pillow@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08
+    # Reviewed pypdf-only workspace/lock continuation; Pillow source and advisory checks remain exact.
     directory = "deployment/vendors/pillow-13.0.0/"
     inputs = {
-        "pyproject.toml": "238c8d36da7cc911f4615100b38c17ccb99eebef829632723fb560fa158047c6",
-        "uv.lock": "5a67fc7a169f8a48c071693ead2a70785ca6e0c3f27e8c2db47ed2e0545f807b",
+        "pyproject.toml": "2153bda2255afe752cb46451b6154af8de5be851916868c169a2a1268619994a",
+        "uv.lock": "643676160a69bcdf66896e07c9a76d870cfe83498656f69b3d19e88664d09304",
         directory + "pillow-13.0.0.tar.gz": "b045f7453365936027e5343ddedda685917d1fce4c170aede273dfed2a2b783c",
         directory + "src/_imagingmath.c": "d697d3af7939a965bd9d1d8778b4e5a65d9393cbaa9b74f8146e1f6a3de7d1dc",
         directory + "build.py": "ae08d67810560b724a31560b4228847b03f38d39e3c707b170ba1af68b7a3a29",

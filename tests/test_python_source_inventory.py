@@ -37,7 +37,7 @@ def scan():
 def test_complete_source_inventories_preserve_raw_report(scan):
     original = deepcopy(scan)
     assert verify_source_inventory(ROOT, scan) == {
-        "uv.lock": "3920e632e46709152afd61262cfeb81e37eefa7dcd86e9b87a883b129b90fb4f",
+        "uv.lock": "e3ef2f0db1d679ed7b650fefd7df07e9949e8194375af454fc02d861fca76638",
         CARGO: "20933bf69d09669121d409320e16abf433f7116f99d63a72e299002c7fb5f3a0",
     }
     assert scan == original
@@ -150,6 +150,14 @@ def test_backport_requires_review_when_advisory_changes(scan, field, value):
 @pytest.mark.parametrize("name", ["src/_imagingmath.c", "build.py", "pillow-13.0.0.tar.gz"])
 def test_backport_cannot_be_applied_to_different_code(exported, scan, name):
     target = exported / "deployment/vendors/pillow-13.0.0" / name
+    target.write_bytes(target.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="ImageMath backport input changed"):
+        reviewed_pillow_source(exported, scan)
+
+
+@pytest.mark.parametrize("path", ["pyproject.toml", "uv.lock"])
+def test_backport_rejects_unreviewed_workspace_source_input(exported, scan, path):
+    target = exported / path
     target.write_bytes(target.read_bytes() + b"\n")
     with pytest.raises(ValueError, match="ImageMath backport input changed"):
         reviewed_pillow_source(exported, scan)
