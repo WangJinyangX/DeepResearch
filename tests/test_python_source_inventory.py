@@ -37,7 +37,7 @@ def scan():
 def test_complete_source_inventories_preserve_raw_report(scan):
     original = deepcopy(scan)
     assert verify_source_inventory(ROOT, scan) == {
-        "uv.lock": "e3ef2f0db1d679ed7b650fefd7df07e9949e8194375af454fc02d861fca76638",
+        "uv.lock": "8af00907c97e2a52910a5035528338a978b2dcfe9ebe0c01124f25c28e50ae3e",
         CARGO: "20933bf69d09669121d409320e16abf433f7116f99d63a72e299002c7fb5f3a0",
     }
     assert scan == original
@@ -161,3 +161,14 @@ def test_backport_rejects_unreviewed_workspace_source_input(exported, scan, path
     target.write_bytes(target.read_bytes() + b"\n")
     with pytest.raises(ValueError, match="ImageMath backport input changed"):
         reviewed_pillow_source(exported, scan)
+
+def test_psycopg_old_binary_source_inventory_is_not_the_current_lock(scan):
+    result = next(result for result in scan["Results"] if result["Target"] == "uv.lock")
+    previous = [item for item in result["Packages"] if item["Name"] in {"psycopg", "psycopg-binary"}]
+    assert len(previous) == 2 and all(item["Version"] == "3.3.11" for item in previous)
+    for item in previous:
+        item["Version"] = "3.3.5"
+        item["ID"] = item["Name"] + "@3.3.5"
+        item["Identifier"]["PURL"] = "pkg:pypi/" + item["ID"]
+    with pytest.raises(ValueError, match="Incomplete or unexpected package inventory"):
+        verify_source_inventory(ROOT, scan)

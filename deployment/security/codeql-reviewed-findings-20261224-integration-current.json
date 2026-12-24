@@ -227,7 +227,7 @@
         "deployment/security/minio-os-20261113-evidence/review-advisory-root.json": "90c7567f681de443311b119bd7341f68515dd335cafd4bbdc27c1a9a783f9d5b",
         "deployment/security/minio-os-source-20261113-profile.json": "91eb135d5d78dfa9e32b5a0a65a6a4b0c1e015d61d92699d5ec2fbc8316383b1",
         "scripts/check_minio_os_20261113.py": "6423f6ed690c964d3c19bdbfd38d9c4d4e11b3d6ac545f0b9f8fdcb7323e1113",
-        "uv.lock": "643676160a69bcdf66896e07c9a76d870cfe83498656f69b3d19e88664d09304",
+        "uv.lock": "748ba068d66422afbfe70b4579b38ef798fc1402e496d32ccb3c359ef4009842",
         "deployment/docker/Dockerfile.keycloak": "04f1890573b39b96d353e7b74565413b4d060ebaa061a6eab566547dae9b8bf2",
         "deployment/security/minio-os-20261113-evidence/orchestration-amendment-20261113.json": "0352d7934fcf35923b8aacea5a38aa6d3f0664a79eea8adf70e76bfbc74e3ca4",
         "backend/core/security.py": "a3e78789f9a7daf40c4414e0cf02cb8ffebee6b57a2704713459a1e953a65acf",
@@ -408,7 +408,7 @@
         "deployment/security/grafana-source-20261110-evidence/runtime/runtime-manifest-canonical.json.gz": "e7eac53d6007f52858ba1e8c8cdfa33bc4e387a8e2e500bfe8b4e394ff8d559a",
         "scripts/ci_compose_build.py": "5f8228753e251d3904ad493b3a46dcb0fd72ea980c2fd100d0ec0eac969783b2",
         "tests/test_ci_compose_build.py": "0ba51e48b7e423702f383f1acf2471c6ca09c2e219c581b08aa7a3d4605e2999",
-        "tests/test_fs_workflow_gate.py": "e89739261c76fa4f76e9f40542431005844b6e47f3b04a366485ef05027561b1",
+        "tests/test_fs_workflow_gate.py": "f35361b5143a2b0eba8694e13494f9a59cc59082633faa84efb3a50d246c629a",
         "scripts/build_codeql_ci_disk_review_20261114.py": "c3957cb702e9d93b1d0b276277c71d21b95266daa7bd7dab9acd4926879379a7",
         ".gitattributes": "4927929116c3dfc5bd85e88555a5185fa0445f8a7dccd3f8eaa63c5926a91cde",
         "deployment/security/codeql-reviewed-findings-20261113-exact-image-cache.json": "1648a79bd36430717a266da278afe733711d28ec183893335d01f140cc4bdb78",
@@ -461,7 +461,7 @@
         "deployment/vendors/agent-native-20261122/CVE-2026-84785.patch": "7b6bdb5946612d7a0f6e6a920a92af3fab3ba625c91f205dacd55aa6e3233298",
         "deployment/vendors/busybox-20261127/archives.lock": "db96ee99d576fab4873dd9988b1d563861d95caa35df35c2ac7e28c33374c8f1",
         "deployment/vendors/busybox-20261127/source.lock.json": "179019e43a9123c20ee14546dd33cabca3644164537c23c58d4223d760ab62e6",
-        "scripts/check_grafana_source_scan_20261121.py": "e95b5e3ab420fea17379bbc81608ebc6b7a41155f4cd1794733b1d1cf83026a5",
+        "scripts/check_grafana_source_scan_20261121.py": "a4e545b7d89f1b0305eb296a52d84d5852d8f2e124d7fb294bf1994266450ed5",
         "deployment/security/backend-jetty-source-inventory-20261127.json": "568958dc206ba8065080cb38fb7c6721232d19ab8c4653c55afe6822dd0839d9",
         "frontend/src/useWorkspaceMembers.ts": "557bb598f6ad2b126e22afda69b004b3644ae42ac11cf9f8c85cad29ac6a997f",
         "frontend/vite.config.ts": "59401cd82a12f249bcc1d93a6ca2650391c51eb88b81fa0c0d6da675747bb257",
@@ -1677,6 +1677,21 @@
           "scripts/check_agent_full_scope.py": "4d5ce28f55a0d9d83a785b18b2662d24e729bd7291ca60630b5fb0f538a9a591",
           ".github/workflows/security.yml": "a7f7e6434621e9b859efa45c993301fe02d35a807ae26f2f183e4304ce763070"
         }
+      },
+      "psycopg_input_followup_unscanned": {
+        "prior_local_commit": "b2bb1f16186bb0d55cec58602765e6d1816bad2e",
+        "candidate_source_scope": "Official targeted Psycopg and binary rows 3.3.5 to 3.3.11. Pool unchanged, raw source inventory requirement remains exact, observed finding checks unchanged. No new actual CodeQL or security approval.",
+        "bound_paths_before_sha256": {
+          "uv.lock": "643676160a69bcdf66896e07c9a76d870cfe83498656f69b3d19e88664d09304",
+          "scripts/check_grafana_source_scan_20261121.py": "e95b5e3ab420fea17379bbc81608ebc6b7a41155f4cd1794733b1d1cf83026a5",
+          "tests/test_fs_workflow_gate.py": "e89739261c76fa4f76e9f40542431005844b6e47f3b04a366485ef05027561b1"
+        },
+        "bound_paths_after_sha256": {
+          "uv.lock": "748ba068d66422afbfe70b4579b38ef798fc1402e496d32ccb3c359ef4009842",
+          "scripts/check_grafana_source_scan_20261121.py": "a4e545b7d89f1b0305eb296a52d84d5852d8f2e124d7fb294bf1994266450ed5",
+          "tests/test_fs_workflow_gate.py": "f35361b5143a2b0eba8694e13494f9a59cc59082633faa84efb3a50d246c629a"
+        },
+        "scope_additional_test_correction": "The existing Maven CodeQL workflow regression previously expected the historical implicit review path. The current exact review argument is asserted for both original unskippable gates without relaxing any original checks."
       }
     },
     "binding_continuation": [
@@ -1706,15 +1721,15 @@
           },
           "uv.lock": {
             "before_sha256": "5a67fc7a169f8a48c071693ead2a70785ca6e0c3f27e8c2db47ed2e0545f807b",
-            "after_sha256": "643676160a69bcdf66896e07c9a76d870cfe83498656f69b3d19e88664d09304"
+            "after_sha256": "748ba068d66422afbfe70b4579b38ef798fc1402e496d32ccb3c359ef4009842"
           },
           "tests/test_fs_workflow_gate.py": {
             "before_sha256": "13e71e151d03e2afb9c81e05a9aad7ce9483fafd6643c5d7655b1bc513bc654a",
-            "after_sha256": "e89739261c76fa4f76e9f40542431005844b6e47f3b04a366485ef05027561b1"
+            "after_sha256": "f35361b5143a2b0eba8694e13494f9a59cc59082633faa84efb3a50d246c629a"
           },
           "scripts/check_grafana_source_scan_20261121.py": {
             "before_sha256": "22bf61ac0021bff7671a2131bbf2947f424031447141a390bde2698d1100136d",
-            "after_sha256": "e95b5e3ab420fea17379bbc81608ebc6b7a41155f4cd1794733b1d1cf83026a5"
+            "after_sha256": "a4e545b7d89f1b0305eb296a52d84d5852d8f2e124d7fb294bf1994266450ed5"
           }
         }
       }
@@ -1724,9 +1739,9 @@
       "Dockerfile": "The added native build step applies the precisely verified upstream maintenance backport against the same stable OpenSSL base using the existing build process. All unchanged source/proof paths and reviewed runtime evidence boundaries remain subject to the original contract. Actual rebuilt Agent is still required.",
       ".github/workflows/security.yml": "Keep both original CodeQL jobs, query configuration, threshold, artifact and failure behavior. Pin only the renewed exact review file in both existing gate commands; earlier inventory collection remains independent of gate decisions. The additional selected native digest-only diagnostic runs after the unchanged original gate and depends on successful original standard build and same-run passive identity; it has no approval semantics. The new collection and upload also require the job not to have been cancelled.",
       "scripts/check_agent_full_scope.py": "The pypdf version-specific source/closure continuation requires exact bound inputs and preserves the old observed finding identities; additional observed findings still fail the original gate. The previously required Meteor locale and fixed-release checks also apply to its PYPDF continuation; preserve the original constraints.",
-      "uv.lock": "The updated exact Python lock is independently matched to the source inventory continuation; historical dependency closure evidence is not represented as proof of the new runtime artifact.",
-      "tests/test_fs_workflow_gate.py": "Add coverage of exact Maven resolution preparation and failure, current source profile routing, source-scan identity and historical source verification. The original production gate has not been replaced by the tests.",
-      "scripts/check_grafana_source_scan_20261121.py": "The renewed current exact dependency inventory preserves historical identities, the current observed-result comparison and original requirement that additional findings remain unresolved. The actual 954 source/dependency job succeeded; rebuilt Agent and both renewed CodeQL jobs still must pass."
+      "uv.lock": "The updated exact Python lock is independently matched to the source inventory continuation; historical dependency closure evidence is not represented as proof of the new runtime artifact. The actual targeted resolver changes the official Psycopg and Psycopg-binary rows from 3.3.5 to 3.3.11 only; pool and all other package rows remain exact.",
+      "tests/test_fs_workflow_gate.py": "Add coverage of exact Maven resolution preparation and failure, current source profile routing, source-scan identity and historical source verification. The original production gate has not been replaced by the tests. The current two CodeQL gates must explicitly use exactly the renewed review path; existing strict Maven and analyzer checks stay.",
+      "scripts/check_grafana_source_scan_20261121.py": "The renewed current exact dependency inventory preserves historical identities, the current observed-result comparison and original requirement that additional findings remain unresolved. The actual 954 source/dependency job succeeded; rebuilt Agent and both renewed CodeQL jobs still must pass. The deterministic exact current 114-package inventory changes only these two versions; historical source proof and requirement to compare all observed findings remain unchanged. New actual source scan is still required."
     },
     "severity_threshold": 7.0,
     "same_four_exact_identities": true,

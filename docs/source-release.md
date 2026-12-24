@@ -41,6 +41,8 @@ python scripts/local.py stop
 
 使用当前分支的源码时，`uv sync --frozen` 还会按[锁定配方](../deployment/vendors/pillow-13.0.0/README.md)重建 Pillow 的 ImageMath 扩展。保留整个构建归档。Windows 上使用 MSVC 开发者命令行，或将 `CC` 设为匹配目标架构的 LLVM-MinGW 编译器。更新已有虚拟环境后，运行 `uv run --frozen pytest -q tests/test_pillow_distribution.py` 确认加载了新扩展。
 
+当前锁定 Psycopg 3.3.11，沿用官方 binary 与 pool 安装方式，以保留 Windows/Linux 源码安装及企业检查点接口。该 wheel 随附独立的原生客户端库；系统 OpenSSL 回补不会自动修改 wheel 内部 OpenSSL。正式交付需按实际镜像分别核对系统与 wheel 内组件的来源、许可、扫描及运行依赖。默认项目使用 PostgreSQL 检查点；不把默认业务连接的验证范围扩大为所有外部配置或可选 LDAP/GSS 连接模式的安全结论。对仍待官方维护发布的组件限制应如实记录，不以版本升级或模拟结果替代实际验收。
+
 ## 安装 v1.0.0
 
 以下兼容步骤仅用于新检出的 [v1.0.0](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0)。该标签发布后仓库所有者更名，镜像名称空间需要更新。

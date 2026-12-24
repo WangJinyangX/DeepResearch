@@ -100,7 +100,8 @@ def assert_codeql_maven_resolution_contract(job):
     assert steps[init]['with'] == {'languages': 'python,javascript-typescript,java-kotlin', 'build-mode': 'none'}
     assert not steps[init].get('continue-on-error') and not steps[analyze].get('continue-on-error')
     assert steps[init].get('if') is None and steps[analyze].get('if') is None
-    assert any(step.get('run') == 'python scripts/check_codeql_results.py .cache/codeql'
+    assert any(step.get('run') == ('python scripts/check_codeql_results.py .cache/codeql --reviewed-findings '
+                                    'deployment/security/codeql-reviewed-findings-20261224-integration-current.json')
                and step.get('if') is None and not step.get('continue-on-error')
                for step in steps[analyze + 1:])
 
@@ -127,6 +128,22 @@ def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
         next(s for s in job['steps'] if s.get('uses') == 'github/codeql-action/init@v4')['with']['build-mode'] = 'autobuild'
     with pytest.raises(AssertionError):
         assert_codeql_maven_resolution_contract(job)
+
+
+def test_both_codeql_jobs_use_the_current_exact_review_without_bypass():
+    doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
+    review = 'deployment/security/codeql-reviewed-findings-20261224-integration-current.json'
+    for job_name, directory in [('source-analysis', '.cache/codeql'),
+                                ('source-analysis-bootstrap', '.cache/codeql-bootstrap')]:
+        steps = doc['jobs'][job_name]['steps']
+        analyze = next(i for i, step in enumerate(steps) if step.get('uses') == 'github/codeql-action/analyze@v4')
+        gates = [(i, step) for i, step in enumerate(steps)
+                 if step.get('run', '').startswith('python scripts/check_codeql_results.py ')]
+        assert len(gates) == 1
+        index, gate = gates[0]
+        assert index > analyze and gate['run'] == (
+            f'python scripts/check_codeql_results.py {directory} --reviewed-findings {review}')
+        assert gate.get('if') is None and not gate.get('continue-on-error')
 
 
 def selected_profile(root):

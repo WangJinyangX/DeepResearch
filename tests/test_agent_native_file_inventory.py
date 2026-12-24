@@ -43,8 +43,8 @@ def test_changed_native_path_set_is_not_emitted(tmp_path, mutation):
 @pytest.mark.parametrize("mutation", ["row-content", "raw-path", "wrong-aggregate", "wrong-path-set", "duplicate"])
 def test_host_rejects_changed_or_raw_inventory(tmp_path, monkeypatch, mutation):
     _, rows, path_set = selected_fixture(tmp_path)
-    monkeypatch.setattr(inventory, "BASELINE_FILES", 2)
-    monkeypatch.setattr(inventory, "BASELINE_PATH_SET_SHA256", path_set)
+    monkeypatch.setattr(inventory, "EXPECTED_FILES", 2)
+    monkeypatch.setattr(inventory, "EXPECTED_PATH_SET_SHA256", path_set)
     report = inventory.opaque_inventory(rows, expected_count=2, expected_path_set=path_set)
     native = {"files": 2, "sha256": report["native_sha256"]}
     assert inventory.validate_inventory(report, native) == report
@@ -66,9 +66,9 @@ def test_current_same_build_passive_receipt_and_original_gate_contract():
     source, tree, run_id, attempt, image, layers = "a" * 40, "b" * 40, "1", "1", "sha256:" + "c" * 64, "d" * 64
     passive_receipt = {"source": source, "tree": tree, "run_id": run_id, "run_attempt": attempt,
                        "image": image, "layers_sha256": layers, "approval": False,
-                       "closures": {"native_selected": {"files": 514, "sha256": "e" * 64}}}
+                       "closures": {"native_selected": {"files": 513, "sha256": "e" * 64}}}
     assert inventory.validate_passive(passive_receipt, source, tree, run_id, attempt, image, layers) == {
-        "files": 514, "sha256": "e" * 64}
+        "files": 513, "sha256": "e" * 64}
     for name in ("source", "tree", "run_id", "run_attempt", "image", "layers_sha256"):
         bad = passive_receipt | {name: "wrong"}
         with pytest.raises(ValueError, match="identity or shape differs"):
@@ -92,8 +92,8 @@ def test_current_same_build_passive_receipt_and_original_gate_contract():
 
 def test_host_collection_uses_same_immutable_read_only_image_and_exact_output(tmp_path, monkeypatch):
     _, rows, path_set = selected_fixture(tmp_path)
-    monkeypatch.setattr(inventory, "BASELINE_FILES", 2)
-    monkeypatch.setattr(inventory, "BASELINE_PATH_SET_SHA256", path_set)
+    monkeypatch.setattr(inventory, "EXPECTED_FILES", 2)
+    monkeypatch.setattr(inventory, "EXPECTED_PATH_SET_SHA256", path_set)
     part = inventory.opaque_inventory(rows, expected_count=2, expected_path_set=path_set)
     source, tree, job, attempt = "a" * 40, "b" * 40, "1", "1"
     image, layers = "sha256:" + "c" * 64, ["sha256:" + "d" * 64]
@@ -104,6 +104,10 @@ def test_host_collection_uses_same_immutable_read_only_image_and_exact_output(tm
     receipt = tmp_path / "passive.json"
     receipt.write_text(json.dumps(passive_receipt), encoding="utf-8")
     output = tmp_path / "inventory.json"
+    lock = tmp_path / "uv.lock"
+    lock.write_bytes(b"exact frozen lock")
+    monkeypatch.setattr(inventory, "LOCK", lock)
+    monkeypatch.setattr(inventory, "EXPECTED_LOCK_SHA256", hashlib.sha256(lock.read_bytes()).hexdigest())
     monkeypatch.setattr(inventory, "PASSIVE", receipt)
     monkeypatch.setattr(inventory, "OUTPUT", output)
     monkeypatch.setattr(passive, "checkout_identity", lambda: (source, tree, job, attempt))
@@ -123,8 +127,17 @@ def test_host_collection_uses_same_immutable_read_only_image_and_exact_output(tm
     result = json.loads(output.read_bytes())
     assert result["approval"] is False and result["native_inventory"] == part
     assert set(result) == {"purpose", "scope", "source", "tree", "run_id", "run_attempt", "image",
-                           "layers_sha256", "baseline_native_sha256", "native_inventory", "approval"}
+                           "layers_sha256", "baseline_native_sha256", "baseline_files", "baseline_path_set_sha256",
+                           "expected_lock_sha256", "native_inventory", "approval"}
     assert set(result["native_inventory"]) == {"files", "native_sha256", "path_set_sha256", "opaque_rows_sha256", "rows"}
     assert all(set(row) == {"path_sha256", "content_sha256"} for row in result["native_inventory"]["rows"])
     with pytest.raises(FileExistsError):
+        inventory.collect()
+
+def test_wrong_dependency_lock_is_rejected_before_docker(tmp_path, monkeypatch):
+    lock = tmp_path / "uv.lock"
+    lock.write_text("different lock", encoding="utf-8")
+    monkeypatch.setattr(inventory, "LOCK", lock)
+    monkeypatch.setattr(passive, "checkout_identity", lambda: pytest.fail("must not start collection"))
+    with pytest.raises(ValueError, match="identity or shape differs"):
         inventory.collect()
