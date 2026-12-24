@@ -1,6 +1,7 @@
 from copy import deepcopy
 import json
 import hashlib
+import io
 from pathlib import Path
 import subprocess
 import sys
@@ -8,15 +9,18 @@ import shutil
 
 import pytest
 
-from scripts.check_codeql_results import REVIEW, blocking_findings, finding_identity, reviewed_findings
+from scripts.check_codeql_results import blocking_findings, finding_identity, reviewed_findings
 
 RULE = {'id': 'java/ssrf', 'properties': {'security-severity': '9.1', 'tags': ['security']}}
 RELEASED_REVIEW = Path('deployment/security/codeql-reviewed-findings-20261114-otel-migration.json')
+ARCHITECTURE_REVIEW = Path('deployment/security/codeql-reviewed-findings-20261212-architecture.json')
+CURRENT_REVIEW = Path('deployment/security/codeql-reviewed-findings-20261224-integration-current.json')
 
 
 def test_current_review_keeps_the_four_exact_findings_and_matches_checkout():
     root = Path(__file__).resolve().parents[1]
-    current = json.loads(REVIEW.read_bytes())
+    current = json.loads((root / CURRENT_REVIEW).read_bytes())
+    previous = json.loads((root / ARCHITECTURE_REVIEW).read_bytes())
     released = json.loads((root / RELEASED_REVIEW).read_bytes())
     expected = [row['identity'] for row in released['findings']]
     for identity in expected:
@@ -25,8 +29,88 @@ def test_current_review_keeps_the_four_exact_findings_and_matches_checkout():
             identity['start_line'] -= 1
             identity['end_line'] -= 1
     assert [row['identity'] for row in current['findings']] == expected
-    assert reviewed_findings([], REVIEW, root) == ([], [])
+    continuation = current['integration_current_20261224']
+    assert continuation['prior_review']['path'] == ARCHITECTURE_REVIEW.as_posix()
+    assert continuation['prior_review']['sha256'] == hashlib.sha256(
+        (root / ARCHITECTURE_REVIEW).read_bytes()).hexdigest()
+    assert continuation['same_four_exact_identities'] is True
+    assert continuation['same_original_reasons_and_justifications'] is True
+    assert continuation['severity_threshold'] == 7.0
+    assert continuation['new_findings_exempted'] is False
+    assert continuation['risk_acceptance'] is False
+    assert continuation['final_codeql_gate_claimed'] is False
+    assert [row['identity'] for row in previous['findings']] == expected
+    recorded_changes = {}
+    for index, (before, after) in enumerate(zip(previous['findings'], current['findings'], strict=True)):
+        assert {key: value for key, value in before.items() if key != 'evidence_sha256'} == {
+            key: value for key, value in after.items() if key != 'evidence_sha256'}
+        previous_bindings, current_bindings = before['evidence_sha256'], after['evidence_sha256']
+        assert previous_bindings.keys() == current_bindings.keys()
+        changed = {name: {'before_sha256': digest, 'after_sha256': current_bindings[name]}
+                   for name, digest in previous_bindings.items() if digest != current_bindings[name]}
+        if changed:
+            recorded_changes[index] = changed
+    assert recorded_changes == {
+        item['finding_index']: item['binding_changes'] for item in continuation['binding_continuation']}
+    assert reviewed_findings([], root / CURRENT_REVIEW, root) == ([], [])
 
+
+def test_architecture_review_retains_exact_historical_evidence(tmp_path):
+    """Read recorded evidence bytes from genuine Git commits, not the changed checkout."""
+    root = Path(__file__).resolve().parents[1]
+    historical_review = root / ARCHITECTURE_REVIEW
+    previous = json.loads(historical_review.read_bytes())
+    current = json.loads((root / CURRENT_REVIEW).read_bytes())
+    continuation = current['integration_current_20261224']
+    fixture = continuation['historical_evidence_fixture']
+    expected = {ARCHITECTURE_REVIEW.as_posix(): continuation['prior_review']['sha256']}
+    for record in previous['findings']:
+        for name, digest in record['evidence_sha256'].items():
+            assert expected.setdefault(name, digest) == digest
+    assert len(expected) == fixture['exact_path_count'] == 401
+    names = sorted(expected)
+    overrides = fixture['path_commit_overrides']
+    assert set(overrides) <= set(names)
+    for revision in {fixture['base_commit'], *overrides.values()}:
+        subprocess.run(['git', 'merge-base', '--is-ancestor', revision, 'HEAD'],
+                       cwd=root, check=True, capture_output=True)
+    specifications = [f"{overrides.get(name, fixture['base_commit'])}:{name}" for name in names]
+    raw = subprocess.check_output(['git', 'cat-file', '--batch'], cwd=root,
+                                  input=('\n'.join(specifications) + '\n').encode())
+    with io.BytesIO(raw) as evidence:
+        for name in names:
+            source = Path(name)
+            assert not source.is_absolute() and '..' not in source.parts
+            _object_id, kind, size = evidence.readline().split()
+            assert kind == b'blob'
+            contents = evidence.read(int(size))
+            assert evidence.read(1) == b'\n'
+            assert hashlib.sha256(contents).hexdigest() == expected[name]
+            destination = tmp_path / source
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(contents)
+        assert not evidence.read()
+    assert reviewed_findings([], tmp_path / ARCHITECTURE_REVIEW, tmp_path) == ([], [])
+
+
+@pytest.mark.parametrize('changed_path', ['business-backend/pom.xml', '.github/workflows/security.yml'])
+def test_current_review_rejects_changed_bound_proof(monkeypatch, changed_path):
+    root = Path(__file__).resolve().parents[1]
+    original = Path.read_bytes
+
+    def changed_bytes(path):
+        contents = original(path)
+        return contents + b'\n' if path.resolve() == (root / changed_path).resolve() else contents
+
+    monkeypatch.setattr(Path, 'read_bytes', changed_bytes)
+    with pytest.raises(ValueError, match='reviewed source or proof changed'):
+        reviewed_findings([], root / CURRENT_REVIEW, root)
+
+
+def test_current_review_does_not_exempt_new_identity(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    findings, _, _ = reviewed_example(tmp_path)
+    assert reviewed_findings(findings, root / CURRENT_REVIEW, root) == ([], findings)
 
 def sarif(extension=True, severity='9.1'):
     rule = deepcopy(RULE)
