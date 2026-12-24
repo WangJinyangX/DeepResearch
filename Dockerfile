@@ -95,12 +95,13 @@ FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d5
 # The fixed 3.5.10 release includes the preceding 3.5 fixes.
 COPY --from=agent-native-sources /openssl.tar.gz /tmp/openssl.tar.gz
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential perl && rm -rf /var/lib/apt/lists/*
-COPY deployment/vendors/agent-native-20261122/CVE-2026-95690.patch deployment/vendors/agent-native-20261122/CVE-2026-121481.patch /patches/
+COPY deployment/vendors/agent-native-20261122/CVE-2026-95690.patch deployment/vendors/agent-native-20261122/CVE-2026-121481.patch deployment/vendors/agent-native-20261122/CVE-2026-120664.patch /patches/
 WORKDIR /src
 RUN echo '809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  /tmp/openssl.tar.gz' | sha256sum -c - \
     && tar -xzf /tmp/openssl.tar.gz --strip-components=1 \
     && patch -p1 --fuzz=0 < /patches/CVE-2026-95690.patch \
     && patch -p1 --fuzz=0 < /patches/CVE-2026-121481.patch \
+    && patch -p1 --fuzz=0 < /patches/CVE-2026-120664.patch \
     && ./Configure linux-x86_64 shared no-tests --prefix=/usr --libdir=lib/x86_64-linux-gnu --openssldir=/usr/lib/ssl \
     && SOURCE_DATE_EPOCH=1794873600 make -j4 build_libs \
     && strip --strip-unneeded libcrypto.so.3 libssl.so.3 \
