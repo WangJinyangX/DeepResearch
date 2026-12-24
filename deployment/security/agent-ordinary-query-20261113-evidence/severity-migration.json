@@ -5,10 +5,10 @@
   "current_raw_sha256": "7f247d82312eb42f9074f25d2a733a36f29e77e4be852adba793a3beea3df293",
   "current_scan": {
     "command": [
-      "E:\\project\\DeepResearch\\.cache\\security-fix-20261105\\trivy.exe",
+      "[historical local value redacted 0001]",
       "image",
       "--cache-dir",
-      "E:\\project\\DeepResearch\\.cache\\release-followup-20261113\\agent-profile-20261113\\trivy-cache",
+      "[historical local value redacted 0002]",
       "--db-repository",
       "ghcr.io/aquasecurity/trivy-db:2",
       "--scanners",
@@ -23,7 +23,7 @@
       "--format",
       "json",
       "--output",
-      "E:\\project\\DeepResearch\\.cache\\release-followup-20261113\\agent-profile-20261113\\trivy-04\\raw.private.json",
+      "[historical local value redacted 0003]",
       "sha256:e0bbf28eb040febb1ab9c04b615e0ac7f185d6a6919461d3508dfffaa176dd89"
     ],
     "started_epoch": 1794544344.2845583,

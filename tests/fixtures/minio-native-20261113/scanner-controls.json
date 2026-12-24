@@ -6,7 +6,7 @@
         "output": [
           "json"
         ],
-        "file": "E:\\project\\DeepResearch\\.cache\\release-followup-20261113\\security-minio\\final-native-grype-03\\full-grype.json",
+        "file": "[historical local value redacted 0001]",
         "pretty": false,
         "distro": "",
         "add-cpes-if-none": false,
@@ -181,7 +181,7 @@
           "enable-eol-distro-warnings": true
         },
         "db": {
-          "cache-dir": "E:\\project\\DeepResearch\\.cache\\release-followup-20261113\\security-minio\\grype-own-db\\verified-import-nlbh5iuv",
+          "cache-dir": "[historical local value redacted 0002]",
           "update-url": "https://grype.anchore.io/databases",
           "ca-cert": "",
           "auto-update": false,

@@ -1,4 +1,4 @@
-E:\project\DeepResearch\.cache\pr13-security\minio\mcli-independent-replay.elf: go1.27.3
+[historical local command/path line redacted; original bytes identified in historical evidence projection manifest]
 	path	github.com/minio/mc
 	mod	github.com/minio/mc	v0.0.0-20251106162529-77f82e18b540
 	=>	github.com/pgsty/mc	v0.0.0-20261017101407-fa3b8bf72458	h1:f3kbkjtjj6D7PXmsIeKrv8phXncq1OVrxKM2e4I6rVk=

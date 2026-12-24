@@ -90,6 +90,8 @@ def assert_codeql_maven_resolution_contract(job):
         '--global-settings', '${{', 'github.workspace', '}}/business-backend/maven-container-settings.xml',
         '--strict-checksums', '-Dmaven.artifact.threads=2']
     steps = job['steps']
+    checkout = next(s for s in steps if s.get('uses') == 'actions/checkout@v7')
+    assert checkout.get('with', {}).get('fetch-depth') == 0
     setup = next(i for i, s in enumerate(steps) if s.get('uses') == 'actions/setup-java@v5')
     resolve = next(i for i, s in enumerate(steps) if s.get('working-directory') == 'business-backend')
     init = next(i for i, s in enumerate(steps) if s.get('uses') == 'github/codeql-action/init@v4')
@@ -101,7 +103,7 @@ def assert_codeql_maven_resolution_contract(job):
     assert not steps[init].get('continue-on-error') and not steps[analyze].get('continue-on-error')
     assert steps[init].get('if') is None and steps[analyze].get('if') is None
     assert any(step.get('run') == ('python scripts/check_codeql_results.py .cache/codeql --reviewed-findings '
-                                    'deployment/security/codeql-reviewed-findings-20261224-agent-current.json')
+                                    'deployment/security/codeql-reviewed-findings-20261224-privacy-current.json --verified-historical-evidence')
                and step.get('if') is None and not step.get('continue-on-error')
                for step in steps[analyze + 1:])
 
@@ -111,7 +113,7 @@ def test_codeql_uses_reviewed_maven_global_settings_without_overriding_generated
     assert_codeql_maven_resolution_contract(doc['jobs']['source-analysis'])
 
 
-@pytest.mark.parametrize('mutation', ['ignored', 'fallback', 'wrong-settings', 'no-checksums', 'build-mode'])
+@pytest.mark.parametrize('mutation', ['ignored', 'fallback', 'wrong-settings', 'no-checksums', 'build-mode', 'shallow-history'])
 def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
     doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
     job = doc['jobs']['source-analysis']
@@ -124,6 +126,8 @@ def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
         job['env']['MAVEN_ARGS'] = job['env']['MAVEN_ARGS'].replace('--global-settings', '--settings')
     elif mutation == 'no-checksums':
         job['env']['MAVEN_ARGS'] = job['env']['MAVEN_ARGS'].replace('--strict-checksums', '')
+    elif mutation == 'shallow-history':
+        next(s for s in job['steps'] if s.get('uses') == 'actions/checkout@v7')['with']['fetch-depth'] = 1
     else:
         next(s for s in job['steps'] if s.get('uses') == 'github/codeql-action/init@v4')['with']['build-mode'] = 'autobuild'
     with pytest.raises(AssertionError):
@@ -132,17 +136,19 @@ def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
 
 def test_both_codeql_jobs_use_the_current_exact_review_without_bypass():
     doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
-    review = 'deployment/security/codeql-reviewed-findings-20261224-agent-current.json'
+    review = 'deployment/security/codeql-reviewed-findings-20261224-privacy-current.json'
     for job_name, directory in [('source-analysis', '.cache/codeql'),
                                 ('source-analysis-bootstrap', '.cache/codeql-bootstrap')]:
         steps = doc['jobs'][job_name]['steps']
+        checkout = next(s for s in steps if s.get('uses') == 'actions/checkout@v7')
+        assert checkout.get('with', {}).get('fetch-depth') == 0
         analyze = next(i for i, step in enumerate(steps) if step.get('uses') == 'github/codeql-action/analyze@v4')
         gates = [(i, step) for i, step in enumerate(steps)
                  if step.get('run', '').startswith('python scripts/check_codeql_results.py ')]
         assert len(gates) == 1
         index, gate = gates[0]
         assert index > analyze and gate['run'] == (
-            f'python scripts/check_codeql_results.py {directory} --reviewed-findings {review}')
+            f'python scripts/check_codeql_results.py {directory} --reviewed-findings {review} --verified-historical-evidence')
         assert gate.get('if') is None and not gate.get('continue-on-error')
 
 

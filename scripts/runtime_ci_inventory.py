@@ -46,9 +46,9 @@ def load_grafana_binding(root):
 
 
 def load_grafana_source_profile(root):
-    from scripts import check_grafana_source_build_20261114 as source_candidate
+    from scripts.current_historical_profiles import load_exact_grafana_profile
 
-    profile = source_candidate.load_profile(root)
+    profile = load_exact_grafana_profile(root)
     if (profile['profile'] != SOURCE_PROFILE or profile['image'] != SOURCE_GRAFANA
             or profile['context'] != '.' or profile['dockerfile'] != SOURCE_DOCKERFILE
             or profile['source_inputs'].get(SOURCE_DOCKERFILE) != candidate.file_hash(root / SOURCE_DOCKERFILE)):

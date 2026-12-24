@@ -228,6 +228,9 @@ def load_observability_context(profile, root=ROOT):
 
 def load_tempo_proof():
     from scripts import check_tempo_app_exact1 as high
+    from scripts.current_historical_profiles import ExactReviewedEvidence
+
+    exact_evidence = ExactReviewedEvidence(ROOT)
     path = ROOT / TEMPO_PROOF
     require(hashlib.sha256(path.read_bytes()).hexdigest() == TEMPO_PROOF_SHA256,
             'Exact supplementary Tempo source proof changed')
@@ -247,10 +250,12 @@ def load_tempo_proof():
             and proof['current_source_commit'] == review['scope']['upstream_commit'],
             'Supplementary Tempo source scope differs from the original exact ELF review')
     for relative, expected in proof['evidence_sha256'].items():
-        require(shared.digest(shared.checked(ROOT, relative)) == expected,
+        require(hashlib.sha256(exact_evidence.read(relative, expected)).hexdigest() == expected,
                 'Supplementary exact Tempo source evidence changed: ' + relative)
     compiled = proof['compiled_files_context']
-    raw = gzip.decompress(shared.checked(ROOT, compiled['path']).read_bytes())
+    require(compiled['path'] in proof['evidence_sha256'], 'The compiled-file context must bind its original compressed bytes')
+    compressed = exact_evidence.read(compiled['path'], proof['evidence_sha256'][compiled['path']])
+    raw = gzip.decompress(compressed)
     require(len(raw) == compiled['raw_bytes'] and hashlib.sha256(raw).hexdigest() == compiled['raw_sha256'],
             'The independently reviewed Tempo compiled-file graph changed')
     return proof

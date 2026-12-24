@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -87,11 +88,18 @@ def finding_identity(finding):
             'message': result['message']['text']}
 
 
-def reviewed_findings(findings, review_path, root=ROOT):
+def reviewed_findings(findings, review_path, root=ROOT, *, history=None):
     """Account for proved false positives without filtering the uploaded SARIF."""
     review = json.loads(review_path.read_text(encoding='utf-8'))
     if review['schema'] != 'codeql-exact-reviewed-findings-v1':
         raise ValueError('Unsupported CodeQL review record')
+    historical_manifest = review.get('historical_projection_manifest_sha256')
+    if history is None:
+        if historical_manifest is not None:
+            raise ValueError('Explicit verified historical evidence is required for this review')
+    elif (historical_manifest != history.manifest_sha256
+          or history.root != root.resolve()):
+        raise ValueError('Historical projection manifest or current review root differs')
     records = review['findings']
     identities = []
     for record in records:
@@ -104,7 +112,21 @@ def reviewed_findings(findings, review_path, root=ROOT):
         bindings = record['evidence_sha256']
         if identity['path'] not in bindings or len(bindings) < 2:
             raise ValueError('CodeQL review must bind both the source and its proof')
+        declared = record.get('historical_evidence_paths', [])
+        if (not isinstance(declared, list) or not all(isinstance(name, str) for name in declared)
+                or len(declared) != len(set(declared))):
+            raise ValueError('Invalid explicit historical evidence scope')
+        historical = set() if history is None else {
+            name for name in bindings if name in history.entries and history.entries[name].historical
+        }
+        if set(declared) != historical or identity['path'] in historical:
+            raise ValueError('Historical evidence cannot replace current finding source or unlisted proof')
         for name, expected in bindings.items():
+            if name in historical:
+                # Exact original immutable Git proof AND current public projection
+                # must independently match; never fall back after a current-source mismatch.
+                history.original_bytes(name, expected)
+                continue
             path = (root / name).resolve()
             if not path.is_relative_to(root.resolve()) or not path.is_file():
                 raise ValueError('Missing or escaping CodeQL review evidence')
@@ -124,9 +146,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('--reviewed-findings', type=Path, default=REVIEW)
+    parser.add_argument('--verified-historical-evidence', action='store_true')
     args = parser.parse_args()
     findings = blocking_findings(args.directory)
-    reviewed, unresolved = reviewed_findings(findings, args.reviewed_findings)
+    history = None
+    if args.verified_historical_evidence:
+        sys.path.insert(0, str(ROOT))
+        from scripts.historical_evidence import project_history
+        history = project_history(ROOT)
+        history.verify_all()
+    reviewed, unresolved = reviewed_findings(findings, args.reviewed_findings, history=history)
     for finding in unresolved:
         print(f"{finding['sarif']}: {finding['rule_id']}")
     print(f'CodeQL HIGH/CRITICAL security findings: {len(findings)}')

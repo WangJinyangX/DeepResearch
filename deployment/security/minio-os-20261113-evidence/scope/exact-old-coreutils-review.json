@@ -13,7 +13,7 @@
   "uniq_vendor_diff_excluding_index_sha256": "d4869f0fa650ffbd52cd480f14218c75e08a8e2a5e6255ef083d9916ce5050b0",
   "all_exact_old_patches_touching_uniq": [
     {
-      "file": "E:\\project\\DeepResearch\\.cache\\release-followup-20261113\\security-minio\\old-source-verify-01\\sources\\coreutils\\coreutils-i18n.patch",
+      "file": "[historical local value redacted 0001]",
       "sha256": "2c4e2ed25e2fbbebd2afb3badce09d68b93df152b17d6f27fa60fed598ded11f"
     }
   ],

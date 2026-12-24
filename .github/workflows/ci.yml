@@ -80,7 +80,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --all-groups --frozen
       - run: uv run ruff check backend tests scripts main.py
-      - run: uv run pytest -q
+      - run: uv run python scripts/run_history_aware_quality.py
       - run: QUEUE_BACKEND=local DOCUMENT_SCAN_MODE=disabled OBJECT_STORE_BACKEND=filesystem uv run python scripts/evaluate.py --verify
   java:
     runs-on: ubuntu-latest

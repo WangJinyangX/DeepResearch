@@ -1,4 +1,4 @@
-E:\project\DeepResearch\.cache\pr13-security\minio\silo-independent-replay.elf: go1.27.3
+[historical local command/path line redacted; original bytes identified in historical evidence projection manifest]
 	path	github.com/minio/minio
 	mod	github.com/minio/minio	v0.0.0-20261018143912-0cd388c666f8+dirty	
 	dep	aead.dev/mem	v0.2.0	h1:ufgkESS9+lHV/GUjxgc2ObF43FLZGSemh+W+y27QFMI=

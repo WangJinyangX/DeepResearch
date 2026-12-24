@@ -302,7 +302,9 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
            and row != pillow_row]
     current.require(new == review['additional_historical_otel_findings'] and not minio_rows,
                     'Additional source findings exceed the exact reviewed migration scope')
-    profile = current.load_profile(root)
+    from scripts.current_historical_profiles import load_exact_grafana_profile
+
+    profile = load_exact_grafana_profile(root)
     current_proofs = verify_current_proofs(previous_root, historical, profile)
     for row in new:
         current.require(row['id'] == 'CVE-2026-128085' and row['severity'] == 'MEDIUM'
