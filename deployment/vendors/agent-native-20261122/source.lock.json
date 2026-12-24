@@ -156,6 +156,18 @@
         "upstream": "https://github.com/openssl/openssl/pull/33652",
         "upstream_review_head": "f4c021ea8b904d86cebccf6a74347ab9d8103d4d",
         "origin": "Production checks adapted to the scalar 3.5.10 entry points and HTTP client."
+      },
+      {
+        "file": "CVE-2026-120664.patch",
+        "sha256": "25dd46f37a9fb8a67df235d36a2d1a21c16c4da36401461fa6627470f0777f2e",
+        "advisories": [
+          "CVE-2026-120664"
+        ],
+        "upstream": "https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9",
+        "upstream_review_head": "7b8b76968ed09e0d9b9e4a920f269c4b639953f9",
+        "upstream_parent": "342372c5b4cc0c961af31f50bc7819bbbfe4785e",
+        "upstream_mail_sha256": "2c2a48ed62307c0bddde95ee08f51b8becbd80cf54f42a602cc11a90a202bc7c",
+        "origin": "Exact official maintenance production diff on the released 3.5.10 stable source; both pre/post source Git blobs matched with zero fuzz. No development version or handwritten changes."
       }
     ]
   }

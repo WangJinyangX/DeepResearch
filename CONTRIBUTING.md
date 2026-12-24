@@ -28,7 +28,7 @@ python scripts/local.py stop --project-name deepresearch-dev --compose-file depl
 
 覆盖文件只把 Python `backend/` 只读挂入 Agent／Worker，并让 Agent 使用 `--reload`；Java 和 Web 仍按正常 Docker 配方构建。新项目名不能避免宿主端口冲突，端口覆盖需显式追加，启动与停止保持同一顺序。
 
-需要观测组件时，启动和停止都追加 `--observability`。源码启动器准备 MinIO 和 Milvus，观测栈还会构建本地镜像 `deepresearch-grafana-source:20261211`。使用 `--no-build` 仍要校验已有镜像和构建收据。Grafana 没有作为公开第三方 Packages 分发，具体依赖与命令见[源码启动](docs/source-release.md#运行依赖如何获取)。
+需要观测组件时，启动和停止都追加 `--observability`。源码启动器准备 MinIO 和 Milvus，观测栈还会构建本地镜像 `deepresearch-grafana-source:20261222`。从旧版升级时先备份 Grafana 数据卷，重新构建并检查仪表板与 CSV 导出。新配方更新网页资源、源码映射及完整性摘要，旧标签不能代替新镜像。使用 `--no-build` 仍要校验已有镜像和构建收据。Grafana 没有作为公开第三方 Packages 分发，具体依赖与命令见[源码启动](docs/source-release.md#运行依赖如何获取)。
 
 前端联调时先启动独立开发栈，再执行 `npm run dev --prefix frontend`，使用 `http://localhost:5173` 登录。Vite 默认通过 `http://127.0.0.1:8080` 访问 Java 业务入口。网关使用其他端口时，在运行前将环境变量 `DEEPRESEARCH_DEV_PROXY_TARGET` 设为网关的 HTTP(S) 源地址。直接连接 Python 会缺少研究预检、成员管理和审核接口。不要将开发进程指向日常数据库。
 

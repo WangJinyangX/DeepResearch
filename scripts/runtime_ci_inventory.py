@@ -21,8 +21,8 @@ SOURCE_PROFILE_PATH = Path('deployment/security/grafana-source-20261114-profile.
 GRAFANA_1326 = 'deepresearch-grafana-source:20261122'
 GRAFANA_1326_PROFILE = 'grafana-source-20261122'
 GRAFANA_1326_DOCKERFILE = 'deployment/docker/Dockerfile.grafana-20261122'
-GRAFANA_1328 = 'deepresearch-grafana-source:20261211'
-GRAFANA_1328_PROFILE = 'grafana-source-20261211'
+GRAFANA_1328 = 'deepresearch-grafana-source:20261222'
+GRAFANA_1328_PROFILE = 'grafana-source-20261222'
 GRAFANA_1328_DOCKERFILE = 'deployment/docker/Dockerfile.grafana-20261211'
 GRAFANA_IMAGES = {APPROVED_GRAFANA, SOURCE_GRAFANA, GRAFANA_1326, GRAFANA_1328}
 SOURCE_MINIO = 'deepresearch-minio-source:20261115'
@@ -61,10 +61,11 @@ def grafana_selection(root):
     digest = candidate.file_hash(root / SOURCE_PROFILE_PATH)
     from scripts import build_grafana_20261211 as grafana
 
-    return {'image': GRAFANA_1328, 'profile': 'grafana-source-20261211',
+    return {'image': GRAFANA_1328, 'profile': 'grafana-source-20261222',
             'recipe_sha256': candidate.file_hash(root / GRAFANA_1328_DOCKERFILE),
             'mode': 'source_build', 'published': False,
             'subject': {'build_profile': GRAFANA_1328_PROFILE,
+                        'csv_build_sha256': candidate.file_hash(root / 'deployment/docker/grafana-csv.cjs'),
                         'security_review_sha256': candidate.file_hash(root / grafana.REVIEW)},
             'retained_asset_source': {'build_profile': SOURCE_PROFILE, 'profile_sha256': digest}}
 

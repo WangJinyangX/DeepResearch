@@ -49,6 +49,17 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     && go list -mod=readonly -deps -json ./pkg/cmd/grafana > /out/main-graph.json \
     && cp go.mod go.sum go.work go.work.sum /out/
 
+FROM node:22.23.4-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS csv-assets
+WORKDIR /csv
+ADD --checksum=sha256:c78b4aa4a792378059ebcfc71b91601a310e0456f431999c8e95b6f4b614b85c https://registry.npmjs.org/papaparse/-/papaparse-5.7.1.tgz papa.tgz
+ADD --checksum=sha256:f30a35f6af8c347d01b8ff2f8662272f7d986cf21b916704d86c249a90b97e25 https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz codec.tgz
+COPY deployment/docker/grafana-csv.cjs ./
+RUN --network=none --mount=type=bind,from=upstream-release,source=/usr/share/grafana/public/build,target=/input \
+    mkdir -p node_modules/@jridgewell/sourcemap-codec out \
+    && tar -xzf codec.tgz -C node_modules/@jridgewell/sourcemap-codec --strip-components=1 \
+    && tar -xzf papa.tgz package/papaparse.min.js package/LICENSE \
+    && node grafana-csv.cjs /input package out
+
 FROM reviewed AS runtime
 USER 0
 # Retain the reviewed static shell and its wget fix while applying the signed Alpine package update.
@@ -61,6 +72,9 @@ RUN cp /bin/busybox /tmp/reviewed-busybox \
     && test -r /etc/ssl/certs/ca-certificates.crt \
     && test -d /usr/share/grafana/public && rm -rf /usr/share/grafana/public
 COPY --from=upstream-release /usr/share/grafana/public/ /usr/share/grafana/public/
+COPY --from=csv-assets /csv/out/ /usr/share/grafana/public/build/
+COPY --from=csv-assets /csv/package/LICENSE /usr/share/doc/papaparse/LICENSE
+RUN rm /usr/share/grafana/public/build/6026.a4f4422139da1648ec9b.js /usr/share/grafana/public/build/6026.a4f4422139da1648ec9b.js.map
 COPY --from=upstream-release /usr/share/grafana/conf/defaults.ini /usr/share/grafana/conf/defaults.ini
 COPY --from=backends /out/plugins/ /usr/share/grafana/data/plugins-bundled/
 COPY --from=build /out/grafana /usr/share/grafana/bin/grafana
@@ -74,7 +88,7 @@ ENV PATH=/usr/share/grafana/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bi
     GF_PATHS_LOGS=/var/log/grafana GF_PATHS_PLUGINS=/var/lib/grafana/plugins \
     GF_PATHS_PROVISIONING=/etc/grafana/provisioning
 LABEL org.opencontainers.image.source="https://github.com/grafana/grafana" \
-    org.opencontainers.image.version="13.2.8-source-maintenance-20261211" \
+    org.opencontainers.image.version="13.2.8-source-maintenance-20261222" \
     org.deepresearch.upstream.grafana_revision="db943fe6f93c5dcb22699c02e4afa046369dd8cf" \
     org.deepresearch.binary-redistribution-approved="false"
 USER 472

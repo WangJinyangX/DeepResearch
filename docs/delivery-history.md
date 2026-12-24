@@ -2,6 +2,12 @@
 
 这些记录描述对应日期的验收，不代表当前版本的自动验证结果。当前使用方法见 [README](../README.md)。
 
+## 2026 年 9 月至 10 月的验证材料
+
+专题记录包括[回答质量评测范围](evidence/verification/answer-quality-scope-fix-20260913.md)、[回答质量稳定性](evidence/verification/answer-quality-stability-20261016.md)、[浏览器与长报告阅读](evidence/verification/frontend-ux-verification.md)、[功能与并发](evidence/verification/functional-concurrency-verification-20260929.md)、[多模态资料](evidence/verification/multimodal-validation-20260913.md)、[性能、限流与故障隔离](evidence/verification/performance-resilience-20260918.md)、[报告审核与发布](evidence/verification/report-publication-verification-20260923.md)、[重排性能](evidence/verification/reranker-performance-20260919.md)、[研究流程耗时](evidence/verification/research-flow-performance-20260912.md)。
+
+9 月的统计与基准见[范围修复](../eval/evidence/answer-quality-scope-fix-20260913.json)、[评测审计](../eval/evidence/audit-20260911.json)、[本地检索基准](../eval/evidence/benchmark_results.md)、[交付验收](../eval/evidence/delivery-results.json)、[本地试点部署](../eval/evidence/local-pilot-deployment-20260913.json)、[可靠性](../eval/evidence/reliability-acceptance-20260913.json)、[研究耗时](../eval/evidence/research-flow-performance-20260912.json)、[固定证据评测](../eval/evidence/research-full-20260912.json)、[术语回归](../eval/evidence/terminology-regression-20260912.json)。
+
 ## 2026-12-14 v1.0.0
 
 [正式发布](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0)对应提交 `754cf7e3a6a789961cf8d91d409fce2b94f9bd61`。[CI 7 项](https://github.com/WangJinyangX/DeepResearch/actions/runs/49104565937)、[Security 22 项](https://github.com/WangJinyangX/DeepResearch/actions/runs/49104565940)和[应用镜像发布](https://github.com/WangJinyangX/DeepResearch/actions/runs/49200293184)通过。核验 46 个附件的大小和摘要，并按摘要匿名拉取三个 Linux/amd64 应用镜像。隔离整栈验证与[评测结果](evaluation-closeout.md)分开记录。日常环境仅切换 9 个应用角色和重排配置，保留原依赖与数据卷，企业冒烟和 3 项浏览器测试通过。
@@ -117,7 +123,7 @@ CI 的完整 Compose 构建、存活/就绪检查、企业冒烟和浏览器流�
 
 在 Windows Docker Desktop 保留默认数据卷重建全栈，结束时恢复 Web、Java、Agent、两个 Worker 等服务；企业冒烟和本机部署检查通过。Python 全量测试 **240 通过、4 跳过**（在本轮最后的结构化输出约束修订前执行），修订后的相关定向测试 49 通过、provider 回归 17 通过；Java 28 通过，前端 12 通过且生产构建成功。真实 OIDC 浏览器流程覆盖权限、会话、研究、资料索引与检索、双人报告审核、撤回和导出；人工查看桌面与 390px 手机界面后，修正了公开/内部资料策略的误导性文案。
 
-真实模型的 `live-redis` 首次扩展浏览器用例失败，后续重跑又暴露结构化输出长度边界；调整数据模型约束、提示词和回归测试后，单独重跑成功，但报告仍为 `partial`，不能视为稳定的完整回答。隔离栈用 64 个临时 OIDC 用户和确定性上游持续 30 秒测试 `GET /api/threads`：200/250 次每秒全部返回 200；300 次每秒有 **1253/9001** 次被 429/503 保护性拒绝。5 秒目标 500 次每秒的短压测出现排队，完成 2500 次请求耗时 21.07 秒、P95 18.64 秒，不能算作 500 次每秒容量。以上不代表真实模型研究吞吐或生产 SLA。完整覆盖、失败与未测项目见[本轮功能与并发记录](../docs/functional-concurrency-verification-20260929.md)；个人导学与面经自2026-10-20起保留在本地，不再随仓库分发。
+真实模型的 `live-redis` 首次扩展浏览器用例失败，后续重跑又暴露结构化输出长度边界；调整数据模型约束、提示词和回归测试后，单独重跑成功，但报告仍为 `partial`，不能视为稳定的完整回答。隔离栈用 64 个临时 OIDC 用户和确定性上游持续 30 秒测试 `GET /api/threads`：200/250 次每秒全部返回 200；300 次每秒有 **1253/9001** 次被 429/503 保护性拒绝。5 秒目标 500 次每秒的短压测出现排队，完成 2500 次请求耗时 21.07 秒、P95 18.64 秒，不能算作 500 次每秒容量。以上不代表真实模型研究吞吐或生产 SLA。完整覆盖、失败与未测项目见[本轮功能与并发记录](evidence/verification/functional-concurrency-verification-20260929.md)；个人导学与面经自2026-10-20起保留在本地，不再随仓库分发。
 
 交付复核中，首次提交 `774b96e` 的普通 CI 因 Quay 上固定 MinIO 镜像无法匿名拉取而失败；同次真实模型门禁在 `negation-2` 出现无来源的关系推断，新增版本冲突题也出现“旧版已被替代”与“能否替代待确认”的矛盾。现以固定版本的官方 MinIO 发布文件和 SHA-256 校验构建镜像，并对两类无依据结论加确定性门控；隔离组件测试 4/4 通过。真实模型题的单次重跑和后续 CI 须分别记录通过与失败，不能据此宣称模型稳定。该 MinIO 版本仅用于当前单机试用验证，正式运行前仍需评估受维护的对象存储方案。
 
@@ -127,11 +133,11 @@ CI 的完整 Compose 构建、存活/就绪检查、企业冒烟和浏览器流�
 
 ## 报告人工审核与发布（2026-09-23）
 
-迁移 `0012_report_publication` 增加 Java 独占写入的审核快照。任务作者可提交已完成、有已核验引用的 `complete` 或 `partial` 报告；低质量、未核验及作者不明的历史任务会在报告页显示不能提交的原因。`partial` 表示部分问题仍未回答或部分结论未获支持：它可以进入人工审核，但列表和正式详情必须标示“部分结果”，管理员批准时必须写明发布范围及缺口，不能将其当作完整回答。另一位工作空间管理员审核；在“工作台设置 → 工作空间成员”中，管理员可输入对方在设置页复制的账号 ID，添加为管理员，也可移除不再需要访问的成员，双方无需调用接口。移除立即撤销该成员后续访问并留下审计，不删除已有任务、正式报告或审核记录；创建者、当前操作者和最后一位管理员不能通过此入口移除。批准后，工作空间成员从独立的“正式报告”列表读取冻结的正文、证据、位置、文档版本和内容哈希；驳回及撤回必须填写原因，撤回会立即停止成员访问。草稿任务、会话导出、SSE 和图片附件仅作者及管理员可见。含审核记录的会话或研究数据不能直接清理，管理员须先撤回并显式清理审核记录，操作进入审计日志。原始资料热更新或删除后，快照仍保留，但页面会标示原文是否仍可访问。生成与检索仍由 Python Agent 负责，发布状态、权限和审计由 Java 负责。详见 [职责与数据契约](../docs/java-python-ownership.md)及[本轮验收记录](../docs/report-publication-verification-20260923.md)。
+迁移 `0012_report_publication` 增加 Java 独占写入的审核快照。任务作者可提交已完成、有已核验引用的 `complete` 或 `partial` 报告；低质量、未核验及作者不明的历史任务会在报告页显示不能提交的原因。`partial` 表示部分问题仍未回答或部分结论未获支持：它可以进入人工审核，但列表和正式详情必须标示“部分结果”，管理员批准时必须写明发布范围及缺口，不能将其当作完整回答。另一位工作空间管理员审核；在“工作台设置 → 工作空间成员”中，管理员可输入对方在设置页复制的账号 ID，添加为管理员，也可移除不再需要访问的成员，双方无需调用接口。移除立即撤销该成员后续访问并留下审计，不删除已有任务、正式报告或审核记录；创建者、当前操作者和最后一位管理员不能通过此入口移除。批准后，工作空间成员从独立的“正式报告”列表读取冻结的正文、证据、位置、文档版本和内容哈希；驳回及撤回必须填写原因，撤回会立即停止成员访问。草稿任务、会话导出、SSE 和图片附件仅作者及管理员可见。含审核记录的会话或研究数据不能直接清理，管理员须先撤回并显式清理审核记录，操作进入审计日志。原始资料热更新或删除后，快照仍保留，但页面会标示原文是否仍可访问。生成与检索仍由 Python Agent 负责，发布状态、权限和审计由 Java 负责。详见 [职责与数据契约](../docs/java-python-ownership.md)及[本轮验收记录](evidence/verification/report-publication-verification-20260923.md)。
 
 本轮在默认 Docker Compose 重建 Java 与 Web 服务，`0012_report_publication` 迁移保持有效；两个真实 OIDC 账号通过网页完成成员添加、作者提交部分结果、异人管理员审核、成员读取冻结快照、撤回和成员移除。移除后原线程报告访问返回 403，审计记录仍在。最新 Java 28/28（其中 PostgreSQL Testcontainers 22 项）、前端单测 12/12 和构建均通过；浏览器企业套件 6 项通过、4 项条件性跳过。上轮 Python 237 通过/4 跳过，另行运行的三份实时报告图外评分均通过，本轮未重新运行付费实时模型评测。隔离环境中 11 个卷和两份 PostgreSQL 逻辑备份冷恢复成功，观察恢复时间 253.47 秒。固定研究质量门禁上轮为 **29/30、整体通过**，其中 `compare-1` 单题未通过，不能描述为 30/30。
 
-隔离压测使用 64 个临时 OIDC 用户和确定性 Agent 替身。对 `GET /api/threads` 的 30 秒恒定到达测试，200 与 250 QPS 分别完成 6000/6000、7501/7501 次 HTTP 200；300 QPS 有 1253/9001 次被 429/503 保护性拒绝。因而本机可复现的短时**只读控制面**容量约为 250 QPS；这不代表真实模型研究任务吞吐、长时间稳定容量或生产 SLA。24 个慢上游并发请求中 16 个在 500 ms 内拒绝，同时控制面请求 20/20 成功。详细负载条件和失败边界见[本轮验收记录](../docs/report-publication-verification-20260923.md)。
+隔离压测使用 64 个临时 OIDC 用户和确定性 Agent 替身。对 `GET /api/threads` 的 30 秒恒定到达测试，200 与 250 QPS 分别完成 6000/6000、7501/7501 次 HTTP 200；300 QPS 有 1253/9001 次被 429/503 保护性拒绝。因而本机可复现的短时**只读控制面**容量约为 250 QPS；这不代表真实模型研究任务吞吐、长时间稳定容量或生产 SLA。24 个慢上游并发请求中 16 个在 500 ms 内拒绝，同时控制面请求 20/20 成功。详细负载条件和失败边界见[本轮验收记录](evidence/verification/report-publication-verification-20260923.md)。
 
 ## 此前进展：Java 控制面与 RAG 链路加固（2026-09-19）
 
@@ -170,11 +176,11 @@ CI 的完整 Compose 构建、存活/就绪检查、企业冒烟和浏览器流�
 | 当前主机部署 | 迁移 `0008_reliability`，API/研究 Worker/文档 Worker 采集正常，9 条告警规则已加载 | 未验证外部告警收件或长期稳定运行 |
 | 当前主机冷备恢复 | 11 个数据卷、两套 SQL 恢复、OIDC 配置和两组向量检索通过；观察 129.89 秒 | 隔离恢复副本不执行研究任务；同机恢复不等于异机容灾 |
 
-详细说明见 [可靠性设计与边界](../docs/internal-pilot-reliability.md)、[本机运维与人工验收表](../docs/local-pilot-operations.md)、[测试汇总](../eval/reliability-acceptance-20260913.json)和[部署恢复证据](../eval/local-pilot-deployment-20260913.json)。备份、密钥和原始评审正文保留在本机，不提交仓库。
+详细说明见 [可靠性设计与边界](../docs/internal-pilot-reliability.md)、[本机运维与人工验收表](../docs/local-pilot-operations.md)、[测试汇总](../eval/evidence/reliability-acceptance-20260913.json)和[部署恢复证据](../eval/evidence/local-pilot-deployment-20260913.json)。备份、密钥和原始评审正文保留在本机，不提交仓库。
 
 **尚未完成的试用放行项**：机外备份、独立监控、告警收件验证、人工盲评及值守人员安排。下方注明 2026-09-11/12 的性能与质量记录为历史结果，不能用来代表本次改动后的吞吐或稳定性。
 
-后续质量回归：提交 `184b52b` 的远程 Answer Quality Gate 为 **28/30**，比较题出现来源口径扩写，关键注入题出现“结论仅有一条”的无依据排他范围，门禁正确失败。随后在业务链加入保守的枚举范围检查，并约束写作、核验和局部修订；没有降低门槛或改题。修复后本地完整 30 题一次通过，但远程门禁必须按修复提交另行确认。原始失败与验证边界见 [范围误扩张修复记录](../docs/answer-quality-scope-fix-20260913.md)。
+后续质量回归：提交 `184b52b` 的远程 Answer Quality Gate 为 **28/30**，比较题出现来源口径扩写，关键注入题出现“结论仅有一条”的无依据排他范围，门禁正确失败。随后在业务链加入保守的枚举范围检查，并约束写作、核验和局部修订；没有降低门槛或改题。修复后本地完整 30 题一次通过，但远程门禁必须按修复提交另行确认。原始失败与验证边界见 [范围误扩张修复记录](evidence/verification/answer-quality-scope-fix-20260913.md)。
 
 ## 历史改进（2026-09-12）：长任务登录续期、结构化重试与研究提速
 
@@ -195,7 +201,7 @@ CI 的完整 Compose 构建、存活/就绪检查、企业冒烟和浏览器流�
 
 最终样本约 **2 分 19 秒**，比原始样本少约 75 秒。**这不是稳定提速 35% 的证明**：各版只有一次真实运行，最终版少补搜一轮，网页缓存、检索结果和模型输出也不同。固定相同结论与原文的核验请求体去重后缩小 **59.23%**，这是字节数变化，不是时延或 token 指标。
 
-本次相关后端回归 **88 项通过**、前端 **12 项通过**及生产构建通过；真实模型聚焦复测 `conflict-1`、`negation-2`、`injection-1` 三项通过，**未重跑完整 30 题质量集**。最终联网运行仍有 writer `too_long` 首次失败、重试成功，未消除所有模型输出重试；任务在令牌有效期内结束，不能作为自动续期的真实长任务验收。详细口径见 [流程优化实测记录](../docs/research-flow-performance-20260912.md) 与 [脱敏汇总](../eval/research-flow-performance-20260912.json)。
+本次相关后端回归 **88 项通过**、前端 **12 项通过**及生产构建通过；真实模型聚焦复测 `conflict-1`、`negation-2`、`injection-1` 三项通过，**未重跑完整 30 题质量集**。最终联网运行仍有 writer `too_long` 首次失败、重试成功，未消除所有模型输出重试；任务在令牌有效期内结束，不能作为自动续期的真实长任务验收。详细口径见 [流程优化实测记录](evidence/verification/research-flow-performance-20260912.md) 与 [脱敏汇总](../eval/evidence/research-flow-performance-20260912.json)。
 
 升级后刷新页面并重新登录一次，以便保存新版所需的 Refresh Token。运行中的研究日志可用 `docker compose logs -f agent worker` 查看，Java 业务入口日志使用 `docker compose logs -f backend`。
 

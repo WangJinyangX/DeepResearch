@@ -1,6 +1,7 @@
 """Boundary and counterexample tests for real fixed-library facts; no provider calls."""
 from copy import deepcopy
 from datetime import datetime, timezone, timedelta
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -236,6 +237,28 @@ def test_required_agent_workflow_keeps_complete_scan_and_final_gate():
     assert '--list-all-pkgs' in full[0]['run'] and '--scanners vuln,secret' in full[0]['run']
     assert '--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL' in full[0]['run']
     assert final[0].get('if') == "matrix.name == 'agent'" and not final[0].get('continue-on-error')
-    assert '--review-profile agent-meteorjson-20261222' in final[0]['run']
+    assert '--review-profile agent-openssl-psycopg-20261224' in final[0]['run']
     assert not any(s.get('continue-on-error') for s in full)
     json.dumps(gate.load_lock())
+
+def test_openssl_stable_release_build_applies_exact_upstream_production_backport():
+    root = Path(__file__).resolve().parents[1]
+    vendor = root / "deployment/vendors/agent-native-20261122"
+    lock = json.loads((vendor / "source.lock.json").read_bytes())
+    release = lock["openssl_release_20261202"]
+    assert release["version"] == "3.5.10"
+    patches = release["patches"]
+    assert [item["file"] for item in patches] == [
+        "CVE-2026-95690.patch", "CVE-2026-121481.patch", "CVE-2026-120664.patch",
+    ]
+    assert all(hashlib.sha256((vendor / item["file"]).read_bytes()).hexdigest() == item["sha256"]
+               for item in patches)
+    official = patches[-1]
+    assert official["upstream_review_head"] == "7b8b76968ed09e0d9b9e4a920f269c4b639953f9"
+    assert official["upstream"].endswith(official["upstream_review_head"])
+    dockerfile = (root / "Dockerfile").read_text("utf-8")
+    stage = dockerfile.split(" AS openssl-security\n", 1)[1].split("\nFROM ", 1)[0]
+    assert stage.count("deployment/vendors/agent-native-20261122/" + official["file"]) == 1
+    assert stage.count("patch -p1 --fuzz=0 < /patches/" + official["file"]) == 1
+    assert stage.index("patch -p1 --fuzz=0 < /patches/" + official["file"]) < stage.index("./Configure")
+    assert "openssl-3.5.10" in stage

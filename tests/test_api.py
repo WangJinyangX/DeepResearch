@@ -1,6 +1,7 @@
 import asyncio
 import io
 import json
+import zipfile
 from unittest.mock import AsyncMock
 
 import httpx
@@ -190,14 +191,10 @@ async def test_runtime_never_exposes_development_login(api_client):
     _, client = api_client
     assert (await client.post("/api/auth/development/login")).status_code == 404
 
-async def test_oidc_mode_exposes_issuer_but_refuses_development_auto_login(tmp_path):
-    from backend.core.config import Settings
-
-    settings = Settings(
-        _env_file=None, demo_mode=True, data_dir=tmp_path, auth_mode="oidc", queue_backend="local", document_scan_mode="disabled",
-        oidc_issuer="http://localhost:8180/realms/deepresearch",
-        oidc_jwks_url="http://keycloak:8080/realms/deepresearch/protocol/openid-connect/certs",
-    )
+async def test_oidc_mode_exposes_issuer_but_refuses_development_auto_login(settings):
+    settings.auth_mode = "oidc"
+    settings.oidc_issuer = "http://localhost:8180/realms/deepresearch"
+    settings.oidc_jwks_url = "http://keycloak:8080/realms/deepresearch/protocol/openid-connect/certs"
     app = create_app(settings)
     async with app.router.lifespan_context(app):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
@@ -218,3 +215,34 @@ async def test_alert_forwarding_is_disabled_without_webhook(settings):
                                          json={"alerts": [{"annotations": {"summary": "test"}}]})
     assert response.status_code == 200
     assert response.json() == {"delivered": False, "reason": "not_configured"}
+
+
+async def test_export_and_confirmed_data_cleanup(api_client):
+    app, client = api_client
+    created = (await client.post("/api/research/runs", json={"data_policy":"public","topic": "研究流程", "client_request_id": "export001"})).json()
+    await app.state.runtime.tasks[created["id"]]
+    assert (await client.post(f"/api/research/runs/{created['id']}/memory")).status_code == 201
+    exported = await client.get("/api/data/export")
+    assert exported.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
+        assert {"research.json", "memories.json", "documents.json"} <= set(archive.namelist())
+    assert (await client.delete("/api/data?scope=memories")).status_code == 400
+    assert (await client.delete("/api/data?scope=memories", headers={"X-Confirm-Delete": "DELETE"})).status_code == 200
+    assert (await client.get("/api/memories")).json() == []
+
+
+async def test_metrics_are_isolated_by_user(api_client):
+    app, client = api_client
+    created = await client.post(
+        "/api/research/runs",
+        json={"data_policy": "public", "topic": "研究流程", "client_request_id": uid()},
+    )
+    assert created.status_code == 202
+    task = app.state.runtime.tasks.get(created.json()["id"])
+    if task is not None:
+        await task
+    own = await client.get("/api/metrics")
+    other = await client.get("/api/metrics", headers={"X-User-ID": "bob"})
+    assert own.status_code == other.status_code == 200
+    assert own.json()["runs"] == 1
+    assert other.json()["runs"] == 0

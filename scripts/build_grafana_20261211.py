@@ -19,8 +19,15 @@ from scripts.go_stdlib_rebuild_20261112 import require  # noqa: E402
 from scripts.grafana_source_build_facts_20261110 import capture  # noqa: E402
 from scripts.verify_grafana_source_archive_20261122 import tree_fingerprint  # noqa: E402
 
-PROFILE = 'grafana-source-20261211'
-IMAGE = 'deepresearch-grafana-source:20261211'
+PUBLIC_BUILD = 'usr/share/grafana/public/build/'
+CSV_ASSETS = {
+    PUBLIC_BUILD + '6026.d5d1a0356af9ae41bb1f.js': 'a198529ba44735f16b5251e409ce29d60ef5c4122a2766e81a9986750e214b54',
+    PUBLIC_BUILD + '6026.d5d1a0356af9ae41bb1f.js.map': 'f4a07951c4d4c10773528ea6cbd72d84d4236015ad9b6dcb9cea22fab278002e',
+    PUBLIC_BUILD + 'assets-manifest.json': 'fa4bcfbac224ec7cb70b32d8acaaa666bf29d4a40fa7390128591b4ef3c648bc',
+    'usr/share/doc/papaparse/LICENSE': '99aa68e4b42758b09828a46515f70369e5463458ab7a990189f641af2b8d9b4e',
+}
+PROFILE = 'grafana-source-20261222'
+IMAGE = 'deepresearch-grafana-source:20261222'
 DOCKERFILE = 'deployment/docker/Dockerfile.grafana-20261211'
 VERSION = '13.2.8'
 COMMIT = 'db943fe6f93c5dcb22699c02e4afa046369dd8cf'
@@ -52,6 +59,7 @@ MODULES = [
     ('github.com/lib/pq', 'v1.12.3'),
     ('github.com/mithrandie/csvq', 'v1.18.1'),
     ('github.com/pierrec/lz4/v4', 'v4.1.29'),
+    ('github.com/pierrec/lz4/v4', 'v4.1.33'),
     ('github.com/thomaspoignant/go-feature-flag', 'v1.42.0'),
     ('github.com/xrash/smetrics', 'v0.0.0-20240521201337-686a1a2994c1'),
     ('go.etcd.io/etcd/client/v3', 'v3.6.9'),
@@ -91,17 +99,25 @@ def prepare(output, source_archive, module_transport):
     return source, module_transport
 
 
+def verify_csv_assets(files):
+    for path, digest in CSV_ASSETS.items():
+        require(files.get(path) == digest, 'Grafana CSV asset differs: ' + path)
+    require(not any(path.startswith(PUBLIC_BUILD + '6026.') and path not in CSV_ASSETS for path in files),
+            'Unexpected Grafana CSV bundle or source map')
+
+
 def verify_image(output):
     proof = json.loads((ROOT / REVIEW).read_bytes())
     facts = capture(IMAGE, output / 'actual-payload', save_config=True)
     inspection = facts['inspection']
     config = inspection['Config']
     rows = {row['path']: row for row in facts['runtime_manifest']}
+    verify_csv_assets({name: row.get('sha256') for name, row in rows.items()})
     require(facts['diff_ids'][1:] in ([], [EMPTY_LAYER]) and facts['diff_ids'][0] != EMPTY_LAYER
             and inspection['Architecture'] == 'amd64' and inspection['Os'] == 'linux'
             and config['Entrypoint'] == ['/run.sh'] and config['User'] == '472'
             and config['WorkingDir'] == '/usr/share/grafana' and set(config['ExposedPorts']) == {'3000/tcp'}
-            and config['Labels']['org.opencontainers.image.version'] == VERSION + '-source-maintenance-20261211'
+            and config['Labels']['org.opencontainers.image.version'] == VERSION + '-source-maintenance-20261222'
             and config['Labels']['org.deepresearch.upstream.grafana_revision'] == COMMIT
             and config['Labels']['org.deepresearch.binary-redistribution-approved'] == 'false',
             'Grafana platform, runtime contract or source revision differs')

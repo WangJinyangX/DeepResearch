@@ -21,8 +21,18 @@ jobs:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0, fetch-tags: true }
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: "21", cache: maven }
-      - run: mvn -B dependency:resolve
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: |
+            business-backend/pom.xml
+            business-backend/maven-container-settings.xml
+      - name: Resolve Java dependencies using the reviewed Central mirror
+        run: >-
+          mvn -B --strict-checksums --settings maven-container-settings.xml
+          -Dmaven.artifact.threads=2
+          org.apache.maven.plugins:maven-dependency-plugin:3.9.0:resolve
         working-directory: business-backend
       # Full raw preserves all severities; independent exact2 compiled facts keep the original HIGH,CRITICAL source threshold.
       - uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6, same installer as trivy-action v0.36.0
@@ -141,7 +151,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Build Grafana 13.2.8 using the thirteen reviewed backends
-        if: matrix.source_build_profile == 'grafana-source-20261211'
+        if: matrix.source_build_profile == 'grafana-source-20261222'
         run: uv run --frozen --no-dev python scripts/build_grafana_20261211.py --output-dir .cache/eval/grafana-1328-build
       - uses: ./.github/actions/minio-native-inputs
         if: matrix.source_build_profile == 'minio-otel-source-20261115'
@@ -283,15 +293,15 @@ jobs:
           --scanner-exit-code 0 --grype-exit-code 0
           --output .cache/eval/grafana-ci-disposition.json
       - name: Collect the complete Grafana 13.2.8 inventory and raw Grype report
-        if: matrix.source_build_profile == 'grafana-source-20261211' && steps.approved_scan.outcome == 'success'
+        if: matrix.source_build_profile == 'grafana-source-20261222' && steps.approved_scan.outcome == 'success'
         run: >-
           python scripts/collect_minio_os_native_20261113.py
-          --image deepresearch-grafana-source:20261211
+          --image deepresearch-grafana-source:20261222
           --build-receipt .cache/eval/grafana-1328-build/build-receipt.json
           --output-dir .cache/eval/grafana-native
           --db-cache .cache/eval/grafana-grype-db
       - name: Enforce the actual Grafana 13.2.8 image and all original scanner results
-        if: matrix.source_build_profile == 'grafana-source-20261211' && steps.approved_scan.outcome == 'success'
+        if: matrix.source_build_profile == 'grafana-source-20261222' && steps.approved_scan.outcome == 'success'
         run: >-
           python scripts/check_grafana_20261211.py
           --build-dir .cache/eval/grafana-1328-build
@@ -378,6 +388,7 @@ jobs:
         if: matrix.name == 'milvus'
         run: python scripts/build_milvus_legacy.py --native-archive-sha256 "${{ steps.native.outputs.sha256 }}"
       - run: python scripts/build_ci_image.py
+        id: standard-build
         env:
           SCAN_BUILD_CONTEXT: ${{ matrix.context }}
           SCAN_DOCKERFILE: ${{ matrix.dockerfile }}
@@ -415,8 +426,12 @@ jobs:
         if: matrix.name == 'agent'
         run: >-
           python scripts/check_agent_full_scope.py --image deepresearch-scan-agent:ci
-          --report application-image.json --review-profile agent-meteorjson-20261222
+          --report application-image.json --review-profile agent-openssl-psycopg-20261224
           --output .cache/eval/agent-native/verdict.json
+      - name: Record selected Agent packaged identity (evidence only, not approval)
+        id: agent-passive-receipt
+        if: always() && matrix.name == 'agent' && hashFiles('application-image.json') != ''
+        run: python scripts/agent_passive_receipt.py
       - name: Preserve complete fresh Tempo findings for exact technical review
         if: matrix.name == 'tempo'
         run: >-
@@ -474,16 +489,66 @@ jobs:
             .cache/eval/go-runtime/native/*.json
             .cache/eval/go-runtime/actual-payload/runtime-manifest.json.gz
             .cache/eval/go-runtime/actual-payload/image-config.json
+      - name: Upload selected Agent evidence-only receipt
+        if: always() && matrix.name == 'agent' && hashFiles('.cache/eval/agent-passive-receipt.json') != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: agent-passive-evidence-only-${{ github.sha }}
+          path: .cache/eval/agent-passive-receipt.json
+          if-no-files-found: error
+          include-hidden-files: true
+      - name: Collect installed Agent distribution inventory (evidence only)
+        id: agent-distribution-inventory
+        if: always() && matrix.name == 'agent' && steps.standard-build.outcome == 'success'
+        run: python scripts/agent_distribution_inventory.py
+      - name: Upload installed Agent distribution inventory
+        if: always() && matrix.name == 'agent' && steps.agent-distribution-inventory.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: agent-distribution-inventory-${{ github.sha }}
+          path: .cache/eval/agent-distribution-inventory.json
+          if-no-files-found: error
+          include-hidden-files: true
+      - name: Collect fixed native file correspondence (evidence only)
+        id: agent-native-file-inventory
+        if: always() && !cancelled() && matrix.name == 'agent' && steps.standard-build.outcome == 'success' && steps.agent-passive-receipt.outcome == 'success'
+        run: python scripts/agent_native_file_inventory.py
+      - name: Upload fixed native file correspondence
+        if: always() && !cancelled() && matrix.name == 'agent' && steps.agent-native-file-inventory.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: agent-native-file-inventory-${{ github.sha }}
+          path: .cache/eval/agent-native-file-inventory.json
+          if-no-files-found: error
+          include-hidden-files: true
   source-analysis:
     runs-on: ubuntu-latest
     permissions: { contents: read, security-events: write }
+    env:
+      MAVEN_ARGS: >-
+        --global-settings ${{ github.workspace }}/business-backend/maven-container-settings.xml
+        --strict-checksums -Dmaven.artifact.threads=2
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: |
+            business-backend/pom.xml
+            business-backend/maven-container-settings.xml
+      - name: Resolve Java dependencies using the reviewed Central mirror
+        run: >-
+          mvn -B --strict-checksums --settings maven-container-settings.xml
+          -Dmaven.artifact.threads=2
+          org.apache.maven.plugins:maven-dependency-plugin:3.9.0:resolve
+        working-directory: business-backend
       - uses: github/codeql-action/init@v4
         with: { languages: "python,javascript-typescript,java-kotlin", build-mode: none }
       - uses: github/codeql-action/analyze@v4
         with: { output: .cache/codeql }
-      - run: python scripts/check_codeql_results.py .cache/codeql
+      - run: python scripts/check_codeql_results.py .cache/codeql --reviewed-findings deployment/security/codeql-reviewed-findings-20261224-agent-current.json
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -504,7 +569,7 @@ jobs:
         working-directory: scripts/storage-bootstrap
       - uses: github/codeql-action/analyze@v4
         with: { output: .cache/codeql-bootstrap }
-      - run: python scripts/check_codeql_results.py .cache/codeql-bootstrap
+      - run: python scripts/check_codeql_results.py .cache/codeql-bootstrap --reviewed-findings deployment/security/codeql-reviewed-findings-20261224-agent-current.json
       - uses: actions/upload-artifact@v6
         if: always()
         with:

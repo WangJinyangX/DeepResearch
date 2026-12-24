@@ -31,6 +31,8 @@ from scripts.source_dependency_migration_20261115 import (  # noqa: E402
 
 BACKEND_INVENTORY_REVIEW = 'deployment/security/backend-jetty-source-inventory-20261127.json'
 BACKEND_INVENTORY_REVIEW_SHA256 = '568958dc206ba8065080cb38fb7c6721232d19ab8c4653c55afe6822dd0839d9'
+BACKEND_INVENTORY_CONTINUATION = 'deployment/security/backend-spring-boot-source-continuation-20261224.json'
+BACKEND_INVENTORY_CONTINUATION_SHA256 = 'ef93f11040a77819f7a6aa3934b0654b2490f13b699e4d44c0ca02551f6be00e'
 SOURCE_ONLY_FINDINGS = {
     ('GO-2026-5932', 'deployment/vendors/tempo/go.mod', 'golang.org/x/crypto', 'v0.58.0', 'UNKNOWN'):
         ('tempo',),
@@ -75,6 +77,37 @@ OPENPGP_CONTEXTS = {
 }
 
 
+def reviewed_backend_inventory(root, inventories, observed):
+    prior_path = prior_build.checked(root, BACKEND_INVENTORY_REVIEW)
+    current.require(current.digest(prior_path) == BACKEND_INVENTORY_REVIEW_SHA256,
+                    'Reviewed Backend source inventory changed')
+    backend = prior.old.json_loads(prior_path.read_bytes())
+    target = backend['target']
+    current.require(inventories.get(target) == backend['previous_inventory_sha256'],
+                    'The preceding exact Backend inventory differs')
+    continuation_path = prior_build.checked(root, BACKEND_INVENTORY_CONTINUATION)
+    current.require(current.digest(continuation_path) == BACKEND_INVENTORY_CONTINUATION_SHA256,
+                    'Reviewed current Backend source inventory changed')
+    continuation = prior.old.json_loads(continuation_path.read_bytes())
+    old_review = continuation['prior_review']
+    current.require(continuation['schema'] == 'backend-source-inventory-continuation-v1'
+                    and continuation['approval'] is False and continuation['target'] == target
+                    and old_review['path'] == BACKEND_INVENTORY_REVIEW
+                    and old_review['sha256'] == BACKEND_INVENTORY_REVIEW_SHA256
+                    and old_review['pom_sha256'] == backend['pom_sha256']
+                    and old_review['inventory_sha256'] == backend['inventory_sha256']
+                    and old_review['package_count'] == backend['package_count'] == continuation['package_count'],
+                    'Backend source continuation differs from its exact previous review')
+    current.require(current.digest(prior_build.checked(root, target)) == continuation['pom_sha256']
+                    and observed['target_inventory_sha256'].get(target) == continuation['inventory_sha256'],
+                    'The current Backend POM or complete source inventory differs')
+    current.require(continuation['source_scan']['vulnerabilities'] == 0
+                    and continuation['source_scan']['secrets'] == 0
+                    and not any(row['target'] == target for row in observed['findings']),
+                    'An unreviewed Backend source finding remains')
+    return target, continuation['inventory_sha256']
+
+
 def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
             source_commit, tracked_clean, historical, historical_root, root):
     lock_upgrade.verify_locks(root)
@@ -84,25 +117,18 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
     observed, counts, findings = prior.source_facts(scan)
     current.require(not any(prior_build.finding_key(row) in SOURCE_ONLY_FINDINGS for row in observed['findings']),
                     'An upgraded Go source dependency still reports its original alert')
-    backend_review = prior_build.checked(root, BACKEND_INVENTORY_REVIEW)
-    current.require(current.digest(backend_review) == BACKEND_INVENTORY_REVIEW_SHA256,
-                    'Reviewed Backend source inventory changed')
-    backend = prior.old.json_loads(backend_review.read_bytes())
     inventories = review['target_inventory_sha256'] | lock_upgrade.SCAN_INVENTORIES
-    target = backend['target']
-    current.require(current.digest(prior_build.checked(root, target)) == backend['pom_sha256']
-                    and inventories[target] == backend['previous_inventory_sha256'],
-                    'The Backend POM or preceding exact inventory differs')
-    inventories[target] = backend['inventory_sha256']
+    target, inventory_digest = reviewed_backend_inventory(root, inventories, observed)
+    inventories[target] = inventory_digest
     # Both local distributions keep their upstream name and version. Include every
     # marker-specific version, development package and bundled Cargo component.
     python_inventories = verify_source_inventory(root, scan)
-    current.require(current.digest(prior_build.checked(root, 'uv.lock')) == '5a67fc7a169f8a48c071693ead2a70785ca6e0c3f27e8c2db47ed2e0545f807b'
+    current.require(current.digest(prior_build.checked(root, 'uv.lock')) == '748ba068d66422afbfe70b4579b38ef798fc1402e496d32ccb3c359ef4009842'
                     and current.digest(prior_build.checked(root, CARGO)) == 'e8c03f5c333e8638cb801f41ee54c23e31e9e275147e029667dcfe345b1009d1'
                     and inventories['uv.lock'] == '283c667e69da74e1743fc3b8e6c87be79a3da48c5a6d3559d6f7ec48ab80a75b'
                     and CARGO not in inventories
                     and python_inventories == {
-                        'uv.lock': '3920e632e46709152afd61262cfeb81e37eefa7dcd86e9b87a883b129b90fb4f',
+                        'uv.lock': '8af00907c97e2a52910a5035528338a978b2dcfe9ebe0c01124f25c28e50ae3e',
                         CARGO: '20933bf69d09669121d409320e16abf433f7116f99d63a72e299002c7fb5f3a0',
                     }, 'The reviewed Python or Rust lock and full inventory differ')
     inventories.update(python_inventories)

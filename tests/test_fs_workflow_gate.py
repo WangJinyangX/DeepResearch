@@ -15,7 +15,7 @@ PROFILE_CONTRACTS = {
     'grafana-source-20261110': ('check_grafana_source_scan_20261110.py', {}, 'check_grafana_source_build_20261110'),
     'grafana-source-20261112': ('check_grafana_source_scan_20261112.py', {}, 'check_grafana_source_build_20261112'),
     'grafana-source-20261114': ('check_grafana_source_scan_20261121.py', {}, 'check_grafana_source_build_20261114'),
-    'grafana-source-20261211': ('check_grafana_source_scan_20261121.py', {}, 'check_grafana_source_build_20261114'),
+    'grafana-source-20261222': ('check_grafana_source_scan_20261121.py', {}, 'check_grafana_source_build_20261114'),
 }
 BASE = '.cache/eval/'
 SOURCE_READY = "always() && steps.source_scan.outcome == 'success'"
@@ -30,6 +30,120 @@ def source_job_steps(document):
 def source_steps(root=ROOT):
     source = root / '.github/workflows/security.yml'
     return source_job_steps(yaml.safe_load(source.read_text(encoding='utf-8')))
+
+
+def assert_maven_preparation_contract(steps):
+    setup_index, setup = next((i, step) for i, step in enumerate(steps)
+                              if step.get('uses') == 'actions/setup-java@v5')
+    resolves = [(i, step) for i, step in enumerate(steps)
+                if step.get('working-directory') == 'business-backend']
+    assert len(resolves) == 1
+    resolve_index, resolve = resolves[0]
+    producer_index = next(i for i, step in enumerate(steps) if step.get('id') == 'source_scan')
+    assert setup_index < resolve_index < producer_index
+    assert setup['with']['cache'] == 'maven'
+    assert set(setup['with']['cache-dependency-path'].splitlines()) == {
+        'business-backend/pom.xml', 'business-backend/maven-container-settings.xml'}
+    assert resolve.get('if') is None and not resolve.get('continue-on-error')
+    assert shlex.split(resolve['run']) == [
+        'mvn', '-B', '--strict-checksums', '--settings', 'maven-container-settings.xml',
+        '-Dmaven.artifact.threads=2', 'org.apache.maven.plugins:maven-dependency-plugin:3.9.0:resolve']
+
+
+def test_source_scan_preparation_reuses_exact_maven_mirror_and_preserves_failure():
+    import xml.etree.ElementTree as ET
+
+    steps = source_steps()
+    assert_maven_preparation_contract(steps)
+    settings = ET.parse(ROOT / 'business-backend/maven-container-settings.xml')
+    mirror = settings.find('{*}mirrors/{*}mirror')
+    assert mirror is not None
+    assert mirror.findtext('{*}mirrorOf') == 'central'
+    assert mirror.findtext('{*}url') == 'https://maven-central.storage.googleapis.com/maven2/'
+
+
+@pytest.mark.parametrize('mutation', ['ignored', 'skipped', 'unverified', 'prefix', 'fallback', 'cache'])
+def test_maven_preparation_fail_closed_contract_rejects_weakened_steps(mutation):
+    steps = deepcopy(source_steps())
+    resolve = next(step for step in steps if step.get('working-directory') == 'business-backend')
+    setup = next(step for step in steps if step.get('uses') == 'actions/setup-java@v5')
+    if mutation == 'ignored':
+        resolve['continue-on-error'] = True
+    elif mutation == 'skipped':
+        resolve['if'] = False
+    elif mutation == 'unverified':
+        resolve['run'] = resolve['run'].replace('--strict-checksums', '')
+    elif mutation == 'prefix':
+        resolve['run'] = resolve['run'].replace(
+            'org.apache.maven.plugins:maven-dependency-plugin:3.9.0:resolve', 'dependency:resolve')
+    elif mutation == 'fallback':
+        resolve['run'] += ' || true'
+    else:
+        setup['with']['cache-dependency-path'] = 'business-backend/pom.xml'
+    with pytest.raises(AssertionError):
+        assert_maven_preparation_contract(steps)
+
+
+def assert_codeql_maven_resolution_contract(job):
+    assert job.get('if') is None and not job.get('continue-on-error')
+    assert job['env']['MAVEN_ARGS'].split() == [
+        '--global-settings', '${{', 'github.workspace', '}}/business-backend/maven-container-settings.xml',
+        '--strict-checksums', '-Dmaven.artifact.threads=2']
+    steps = job['steps']
+    setup = next(i for i, s in enumerate(steps) if s.get('uses') == 'actions/setup-java@v5')
+    resolve = next(i for i, s in enumerate(steps) if s.get('working-directory') == 'business-backend')
+    init = next(i for i, s in enumerate(steps) if s.get('uses') == 'github/codeql-action/init@v4')
+    analyze = next(i for i, s in enumerate(steps) if s.get('uses') == 'github/codeql-action/analyze@v4')
+    assert setup < resolve < init < analyze
+    prep = steps[setup:resolve + 1] + [{'id': 'source_scan'}]
+    assert_maven_preparation_contract(prep)
+    assert steps[init]['with'] == {'languages': 'python,javascript-typescript,java-kotlin', 'build-mode': 'none'}
+    assert not steps[init].get('continue-on-error') and not steps[analyze].get('continue-on-error')
+    assert steps[init].get('if') is None and steps[analyze].get('if') is None
+    assert any(step.get('run') == ('python scripts/check_codeql_results.py .cache/codeql --reviewed-findings '
+                                    'deployment/security/codeql-reviewed-findings-20261224-agent-current.json')
+               and step.get('if') is None and not step.get('continue-on-error')
+               for step in steps[analyze + 1:])
+
+
+def test_codeql_uses_reviewed_maven_global_settings_without_overriding_generated_user_settings():
+    doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
+    assert_codeql_maven_resolution_contract(doc['jobs']['source-analysis'])
+
+
+@pytest.mark.parametrize('mutation', ['ignored', 'fallback', 'wrong-settings', 'no-checksums', 'build-mode'])
+def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
+    doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
+    job = doc['jobs']['source-analysis']
+    resolve = next(s for s in job['steps'] if s.get('working-directory') == 'business-backend')
+    if mutation == 'ignored':
+        resolve['continue-on-error'] = True
+    elif mutation == 'fallback':
+        resolve['run'] += ' || true'
+    elif mutation == 'wrong-settings':
+        job['env']['MAVEN_ARGS'] = job['env']['MAVEN_ARGS'].replace('--global-settings', '--settings')
+    elif mutation == 'no-checksums':
+        job['env']['MAVEN_ARGS'] = job['env']['MAVEN_ARGS'].replace('--strict-checksums', '')
+    else:
+        next(s for s in job['steps'] if s.get('uses') == 'github/codeql-action/init@v4')['with']['build-mode'] = 'autobuild'
+    with pytest.raises(AssertionError):
+        assert_codeql_maven_resolution_contract(job)
+
+
+def test_both_codeql_jobs_use_the_current_exact_review_without_bypass():
+    doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
+    review = 'deployment/security/codeql-reviewed-findings-20261224-agent-current.json'
+    for job_name, directory in [('source-analysis', '.cache/codeql'),
+                                ('source-analysis-bootstrap', '.cache/codeql-bootstrap')]:
+        steps = doc['jobs'][job_name]['steps']
+        analyze = next(i for i, step in enumerate(steps) if step.get('uses') == 'github/codeql-action/analyze@v4')
+        gates = [(i, step) for i, step in enumerate(steps)
+                 if step.get('run', '').startswith('python scripts/check_codeql_results.py ')]
+        assert len(gates) == 1
+        index, gate = gates[0]
+        assert index > analyze and gate['run'] == (
+            f'python scripts/check_codeql_results.py {directory} --reviewed-findings {review}')
+        assert gate.get('if') is None and not gate.get('continue-on-error')
 
 
 def selected_profile(root):
@@ -118,7 +232,7 @@ def assert_source_gate_contract(steps, profile):
     assert producer_index < old_index < new_index < final_index
     assert inventory_index < final_index and not current_args
     assert current.get('if') in (None, SOURCE_READY) and not current.get('continue-on-error')
-    recorded = {'--record-verdict': True} if profile == 'grafana-source-20261211' else {}
+    recorded = {'--record-verdict': True} if profile == 'grafana-source-20261222' else {}
     assert all(step.get('continue-on-error') is (None if recorded else True) for step in (old, new))
     assert old.get('if') in (None, SOURCE_READY) and new.get('if') == SOURCE_READY
     # The current gate independently recomputes the intermediate verdicts.
@@ -293,7 +407,7 @@ def test_minio_native_repair_requires_new_producer_complete_scans_and_strict_con
     prefetch_index, prefetch = next((i, step) for i, step in enumerate(steps)
                                     if step.get('uses') == './.github/actions/minio-native-inputs')
     historic_steps = [step for step in steps if not any(profile in step.get('if', '') for profile in
-                      ('minio-alpine-source-20261121', 'grafana-source-20261211'))]
+                      ('minio-alpine-source-20261121', 'grafana-source-20261222'))]
     _, native, native_args = command(historic_steps, 'collect_minio_os_native_20261113.py')
     native_index = steps.index(native)
     gate_index, gate, gate_args = command(steps, 'check_minio_otel_20261115.py')
@@ -399,5 +513,5 @@ def test_enterprise_and_compose_consume_source_image_without_a_second_uncontroll
         BASE + 'grafana-1328-build/build-receipt.json', BASE + 'grafana-1328-build/image-inspect.json',
         BASE + 'grafana-1328-build/actual-payload/runtime-manifest.json.gz'}
     grafana = yaml.safe_load((ROOT / 'compose.yaml').read_text(encoding='utf-8'))['services']['grafana']
-    assert grafana['image'] == 'deepresearch-grafana-source:20261211' and 'build' not in grafana
-    assert grafana['x-deepresearch-source-build'] == 'grafana-source-20261211' and grafana['pull_policy'] == 'never'
+    assert grafana['image'] == 'deepresearch-grafana-source:20261222' and 'build' not in grafana
+    assert grafana['x-deepresearch-source-build'] == 'grafana-source-20261222' and grafana['pull_policy'] == 'never'

@@ -11,7 +11,7 @@
 | `keycloak/` | 身份服务的公共配置与初始化材料 |
 | `observability/` | Prometheus、Grafana、日志与追踪配置 |
 | `scripts/` | 开发、运维、备份恢复、验证与评测工具；按需阅读，不批量运行 |
-| `tests/` | Python 回归测试；运行前区分离线、组件与外部服务场景 |
+| `tests/` | 研究编排与引用核验见 [research](../tests/research/)，资料解析与检索见 [documents](../tests/documents/)，真实组件测试见 [integration](../tests/integration/) |
 | `eval/` | 固定评测集、来源、策略、评分与历史验证证据 |
 | `docs/examples/` | 单份研究资料和多文档对照示例 |
 | `deployment/compose/` | 开发、资源受限、验收、组件验证、性能与告警测试编排 |
@@ -36,7 +36,8 @@
 
 - 工作空间切换时，[资料库](../frontend/src/useDocumentLibrary.ts) 管理文档刷新、版本和替换状态，[报告发布](../frontend/src/useReportPublications.ts) 管理列表、详情和审核表单。页面只触发这些操作。切换空间或角色后，先前请求的结果不得写入新视图。
 - [研究记忆](../frontend/src/useResearchMemories.ts)的偏好草稿跟随登录账号。列表同时包含按当前工作空间和来源权限筛选的研究摘要，因此切换空间或角色后必须重新加载，只有最新一次查询可以更新列表。
-- 研究上下文由 [research_context.py](../backend/services/research_context.py) 筛选，向量检索后重查工作空间角色和资料授权。权限回归见 [test_document_acl.py](../tests/test_document_acl.py)。
+- [工作空间诊断](../frontend/src/useWorkspaceDiagnostics.ts)按当前工作空间展示研究指标，只有管理员可加载和恢复死信任务。切换空间或角色时清空旧数据，恢复后的刷新优先于先前发出的轮询。
+- 研究上下文由 [research_context.py](../backend/services/research_context.py) 筛选，向量检索后重查工作空间角色和资料授权。权限回归见 [test_document_acl.py](../tests/documents/test_document_acl.py)。
 - 启动器与运行时共用 [provider_keys.py](../backend/core/provider_keys.py)。配置改动验证 [test_local_delivery.py](../tests/test_local_delivery.py)。
 - 工作空间成员操作由 [useWorkspaceMembers.ts](../frontend/src/useWorkspaceMembers.ts) 维护。前端代理和成员回归随 Vitest 运行。
 - 数据库迁移和历史数据升级见 [migrations](../migrations/README.md)。真实组件测试位于 [tests/integration](../tests/integration)，使用独立环境。
@@ -51,6 +52,8 @@
 | 任务 | 入口与效果 |
 | --- | --- |
 | 部署与迁移 | [prepare_service_credentials.py](../scripts/prepare_service_credentials.py) 补齐本机配置中的服务凭据；Compose 的迁移作业调用 [migrate_services.py](../scripts/migrate_services.py)，执行 Alembic、索引回填和数据库授权。 |
+| 隔离验证 | [验证脚本](../scripts/verification/)分别检查 Linux 解析子进程、PostgreSQL 可靠性与用量、数据库权限、存储身份和回环告警投递。从仓库根目录运行 `python -m scripts.verification.reliability_postgres --help` 查看参数，涉及写入的检查仅在对应隔离环境运行。容器复验时保留仓库内的完整目录结构及脚本依赖，历史记录中复制单文件到临时目录的命令只适用于原版本。可靠性检查默认只输出到终端，指定 `--output` 时只新建报告，不覆盖原件。 |
+| 用量并发验证 | 在隔离网络的 `postgres:5432` 上准备专用库 `dr_opt_usage`，完成角色初始化和迁移，创建 ID 与测试用户 ID 相同的工作空间并授予该用户成员身份。只向探针进程注入 `ISOLATED_USAGE_PROBE=dr-opt-acceptance` 和该库 `dr_python` 的 `ISOLATED_USAGE_DB_PASSWORD`，运行 `python -m scripts.verification.usage_postgres --workspace <测试用户ID>`。探针不读取 `.env`，不使用应用的 `DATABASE_URL`，核实实际库、角色和成员关系后写入合成用量记录。 |
 | 离线基线 | `uv run --frozen python scripts/evaluate.py --verify` 在临时 SQLite 和演示模式下运行 [固定用例](../eval/frozen_cases.json)。只检查完成状态、路由事件、来源数量和核验计数，保留 JSON 和 Markdown 摘要。 |
 | 评测 | [回答质量工作流](../.github/workflows/answer-quality.yml) 调用 [evaluate_research.py](../scripts/evaluate_research.py)；[检索质量工作流](../.github/workflows/rag-quality.yml) 默认只准备环境。真实供应商评测会产生费用。 |
 | 压测 | [k6 场景](../scripts/k6/) 仅用于隔离环境。[健康检查](../scripts/k6/load-health.js) 通过 `BASE_URL` 选择目标，`VUS` 和 `DURATION` 控制负载。[认证读取](../scripts/k6/load-authenticated-read.js) 需要隔离环境签发的测试令牌。 |

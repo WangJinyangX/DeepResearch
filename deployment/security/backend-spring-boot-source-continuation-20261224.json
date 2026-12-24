@@ -1,0 +1,348 @@
+{
+  "approval": false,
+  "historical_source_scope": "The previous reviewed source inventory was exactly reconstructed from its verified prior raw report and the existing Jetty review transition. This current observation is not the historical raw scan or a new image finding disposition.",
+  "inventory_sha256": "7c8971c5ef0e3599db4f47e32406d1e569dee1faba30e9818cd2e12ec43e6773",
+  "no_dependency_names_added_or_removed": true,
+  "ordinary_dependency_version_changes": {
+    "io.micrometer:micrometer-commons": {
+      "after": "1.16.10",
+      "before": "1.16.7"
+    },
+    "io.micrometer:micrometer-core": {
+      "after": "1.16.10",
+      "before": "1.16.7"
+    },
+    "io.micrometer:micrometer-jakarta9": {
+      "after": "1.16.10",
+      "before": "1.16.7"
+    },
+    "io.micrometer:micrometer-observation": {
+      "after": "1.16.10",
+      "before": "1.16.7"
+    },
+    "io.micrometer:micrometer-registry-prometheus": {
+      "after": "1.16.10",
+      "before": "1.16.7"
+    },
+    "io.netty:netty-buffer": {
+      "after": "4.2.22.Final",
+      "before": "4.2.17.Final"
+    },
+    "io.netty:netty-codec-base": {
+      "after": "4.2.22.Final",
+      "before": "4.2.17.Final"
+    },
+    "io.netty:netty-codec-dns": {
+      "after": "4.2.22.Final",
+      "before": "4.2.17.Final"
+    },
+    "io.netty:netty-common": {
+      "after": "4.2.22.Final",
+      "before": "4.2.17.Final"
+    },
+    "io.netty:netty-handler": {
+      "after": "4.2.22.Final",
+      "before": "4.2.17.Final"
+    },
+    "io.netty:netty-resolver": {
+      "after": "4.2.22.Final",
+      "before": "4.2.17.Final"
+    },
+    "io.netty:netty-resolver-dns": {
+      "after": "4.2.22.Final",
+      "before": "4.2.17.Final"
+    },
+    "io.netty:netty-transport": {
+      "after": "4.2.22.Final",
+      "before": "4.2.17.Final"
+    },
+    "io.netty:netty-transport-native-unix-common": {
+      "after": "4.2.22.Final",
+      "before": "4.2.17.Final"
+    },
+    "io.projectreactor:reactor-core": {
+      "after": "3.8.10",
+      "before": "3.8.7"
+    },
+    "org.apache.logging.log4j:log4j-api": {
+      "after": "2.25.6",
+      "before": "2.25.5"
+    },
+    "org.apache.logging.log4j:log4j-to-slf4j": {
+      "after": "2.25.6",
+      "before": "2.25.5"
+    },
+    "org.hibernate.validator:hibernate-validator": {
+      "after": "9.0.3.Final",
+      "before": "9.0.1.Final"
+    },
+    "org.postgresql:postgresql": {
+      "after": "42.7.15",
+      "before": "42.7.13"
+    },
+    "org.slf4j:jul-to-slf4j": {
+      "after": "2.0.20",
+      "before": "2.0.18"
+    },
+    "org.slf4j:slf4j-api": {
+      "after": "2.0.20",
+      "before": "2.0.18"
+    },
+    "org.springframework.boot:spring-boot": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-actuator": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-actuator-autoconfigure": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-autoconfigure": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-data-commons": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-data-redis": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-health": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-http-converter": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-jackson": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-jdbc": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-jetty": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-micrometer-metrics": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-micrometer-observation": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-netty": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-persistence": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-security": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-security-oauth2-resource-server": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-servlet": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-sql": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-actuator": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-data-redis": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-jackson": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-jdbc": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-jetty": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-jetty-runtime": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-logging": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-micrometer-metrics": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-security": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-validation": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-starter-webmvc": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-transaction": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-validation": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-web-server": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.boot:spring-boot-webmvc": {
+      "after": "4.0.11",
+      "before": "4.0.8"
+    },
+    "org.springframework.data:spring-data-commons": {
+      "after": "4.0.10",
+      "before": "4.0.7"
+    },
+    "org.springframework.data:spring-data-keyvalue": {
+      "after": "4.0.10",
+      "before": "4.0.7"
+    },
+    "org.springframework.data:spring-data-redis": {
+      "after": "4.0.10",
+      "before": "4.0.7"
+    },
+    "org.springframework.security:spring-security-config": {
+      "after": "7.0.10",
+      "before": "7.0.7"
+    },
+    "org.springframework.security:spring-security-core": {
+      "after": "7.0.10",
+      "before": "7.0.7"
+    },
+    "org.springframework.security:spring-security-crypto": {
+      "after": "7.0.10",
+      "before": "7.0.7"
+    },
+    "org.springframework.security:spring-security-oauth2-core": {
+      "after": "7.0.10",
+      "before": "7.0.7"
+    },
+    "org.springframework.security:spring-security-oauth2-jose": {
+      "after": "7.0.10",
+      "before": "7.0.7"
+    },
+    "org.springframework.security:spring-security-oauth2-resource-server": {
+      "after": "7.0.10",
+      "before": "7.0.7"
+    },
+    "org.springframework.security:spring-security-web": {
+      "after": "7.0.10",
+      "before": "7.0.7"
+    },
+    "org.springframework:spring-aop": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    },
+    "org.springframework:spring-beans": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    },
+    "org.springframework:spring-context": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    },
+    "org.springframework:spring-context-support": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    },
+    "org.springframework:spring-core": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    },
+    "org.springframework:spring-expression": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    },
+    "org.springframework:spring-jdbc": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    },
+    "org.springframework:spring-oxm": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    },
+    "org.springframework:spring-tx": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    },
+    "org.springframework:spring-web": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    },
+    "org.springframework:spring-webmvc": {
+      "after": "7.0.12",
+      "before": "7.0.9"
+    }
+  },
+  "package_count": 150,
+  "parent_version_transition": {
+    "after": "4.0.11",
+    "before": "4.0.8"
+  },
+  "pom_sha256": "7ff7bea89ea8bb63ae1a9c9549bc2d4060ce3c7c99ed0ee369045079c13cd5eb",
+  "prior_review": {
+    "inventory_sha256": "de7d759ad68016c5d55e44b9cb2a0b6c3924644e30480690c03b7df94c4baeb9",
+    "package_count": 150,
+    "path": "deployment/security/backend-jetty-source-inventory-20261127.json",
+    "pom_git_revision": "726ab11a81bcd9446dc48a8977622efd2af58c6d",
+    "pom_sha256": "14fe17127e5447ac67d4a6ea644d5268aa41459a4bafe92621130b8096bc9afb",
+    "sha256": "568958dc206ba8065080cb38fb7c6721232d19ab8c4653c55afe6822dd0839d9"
+  },
+  "schema": "backend-source-inventory-continuation-v1",
+  "scope": "Exact actual manifest inventory continuation after the Spring Boot parent-only maintenance update. The former Jetty source review and full current source findings comparison remain required; no risk or release approval.",
+  "source_head": "ed1780223db6fd07ed53c2e735c6d5c6f112f925",
+  "source_scan": {
+    "artifact": 17732160713,
+    "raw_sha256": "6df307ac6e270fe34392c3d925f50ef8b5bd0651d9c0a75d52a1ef70b7d41457",
+    "secrets": 0,
+    "vulnerabilities": 0,
+    "zip_sha256": "548ff7682540ee354e149d8e1d3919abd437203a16376daf865a3298ffaed512"
+  },
+  "source_scan_run": 51496739739,
+  "source_tree": "e5778ec40ad15d5a9d3448ed115477398a3eea1b",
+  "synthetic_merge": "f49143ea69e36c7fa0ef738d128ea789a971510b",
+  "target": "business-backend/pom.xml"
+}

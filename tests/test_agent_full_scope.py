@@ -83,6 +83,20 @@ def retained_partial_sources_root(tmp_path_factory):
                            "00cf073e805abbbeefda6a1db172ee74c7c7d5a7")
 
 
+@pytest.fixture(scope="session")
+def retained_meteorjson_root(tmp_path_factory):
+    # This historical source review predates the integration pypdf upgrade.
+    return retained_review(tmp_path_factory, gate.METEORJSON_PROFILE_NAME,
+                           "cd7364361369fd1a567f01c4450538037edcf559")
+
+
+@pytest.fixture(scope="module")
+def retained_pypdf_root(tmp_path_factory):
+    # The exact PYPDF source review precedes the later native OpenSSL backport.
+    return retained_review(tmp_path_factory, gate.PYPDF_PROFILE_NAME,
+                           "ed1780223db6fd07ed53c2e735c6d5c6f112f925")
+
+
 @pytest.fixture(params=[name for name in gate.PROFILE_NAMES if name != gate.PREVIOUS_SOUP_PROFILE_NAME])
 def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
     if request.param == gate.SOUP_PROFILE_NAME:
@@ -105,6 +119,10 @@ def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_json_runtime_root"))
     elif request.param == gate.PARTIAL_SOURCES_PROFILE_NAME:
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_partial_sources_root"))
+    elif request.param == gate.METEORJSON_PROFILE_NAME:
+        monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_meteorjson_root"))
+    elif request.param == gate.PYPDF_PROFILE_NAME:
+        monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_pypdf_root"))
     profile = gate.load_profile(request.param)
     now = datetime(2026, 11, 10, 12, tzinfo=timezone.utc)
     config = copy.deepcopy(profile["runtime_config"])
@@ -226,6 +244,8 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.JSON_RUNTIME_PROFILE_NAME: 100,
         gate.PARTIAL_SOURCES_PROFILE_NAME: 100,
         gate.METEORJSON_PROFILE_NAME: 101,
+        gate.PYPDF_PROFILE_NAME: 101,
+        gate.OPENSSL_PSYCOPG_PROFILE_NAME: 102,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -392,7 +412,7 @@ def test_agent_rejects_the_same_meteorjson_build_with_stock_imagemath(reviewed_i
         decide(reviewed_inputs)
 
 
-@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME, gate.PYPDF_PROFILE_NAME, gate.OPENSSL_PSYCOPG_PROFILE_NAME], indirect=True)
 @pytest.mark.parametrize("field,value", [
     ("lc_ctype", "en_US.UTF-8"), ("ctype_encoding", "UTF-8"), ("locpath", "/mnt/locales"),
 ])
@@ -402,7 +422,7 @@ def test_character_locale_changes_require_a_new_review(reviewed_inputs, field, v
         decide(reviewed_inputs)
 
 
-@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME, gate.PYPDF_PROFILE_NAME, gate.OPENSSL_PSYCOPG_PROFILE_NAME], indirect=True)
 @pytest.mark.parametrize("package", ["libc6", "libc-gconv-modules-extra", "pillow"])
 def test_agent_requires_review_when_a_fixed_release_becomes_available(reviewed_inputs, package):
     issue = "CVE-2026-137940" if package == "pillow" else "CVE-2026-146838"
@@ -877,3 +897,120 @@ def test_history_projection_does_not_ignore_any_other_field_or_time(reviewed_inp
     reviewed_inputs[0]["Metadata"]["ImageConfig"] = reported
     with pytest.raises(ValueError, match="Raw scan"):
         decide(reviewed_inputs, scan_source=mode)
+
+def test_pypdf_continuation_preserves_prior_findings_and_exact_source_delta(monkeypatch, retained_pypdf_root):
+    monkeypatch.setattr(gate, "ROOT", retained_pypdf_root)
+    prior = json.loads(gate.METEORJSON_PROFILE_PATH.read_bytes())
+    current = gate.load_profile(gate.PYPDF_PROFILE_NAME)
+    old_evidence = json.loads((gate.ROOT / prior["source_review_evidence"]["path"]).read_bytes())
+    new_evidence = json.loads((gate.ROOT / current["source_review_evidence"]["path"]).read_bytes())
+    assert current["findings"] == prior["findings"]
+    assert current["native_elf_closure"] == prior["native_elf_closure"]
+    assert current["runtime_config"] == prior["runtime_config"]
+    assert current["scanner"] == prior["scanner"]
+    assert not current["risk_acceptance"]
+    expected = copy.deepcopy(prior["packages"])
+    package = next(item for item in expected if item["name"] == "pypdf")
+    for key in ("version", "purl", "file_path"):
+        package[key] = package[key].replace("6.21.4", "7.4.2")
+    assert current["packages"] == expected
+    old_bindings = {item["path"]: item["sha256"] for item in old_evidence["additional_evidence_files"]}
+    new_bindings = {item["path"]: item["sha256"] for item in new_evidence["additional_evidence_files"]}
+    assert old_bindings.keys() <= new_bindings.keys()
+    assert {path for path in old_bindings if old_bindings[path] != new_bindings[path]} == {
+        "pyproject.toml", "uv.lock",
+    }
+    assert new_evidence["review"] == old_evidence["review"]
+    observation = new_evidence["source_continuation"]["findings_observation"]
+    assert (observation["prior_review_count"], observation["actual_count"]) == (101, 102)
+    assert observation["unreviewed_additional"] == 1 and not observation["new_finding_approved"]
+    assert not new_evidence["source_continuation"]["approval"]
+
+
+@pytest.mark.parametrize("path", ["pyproject.toml", "uv.lock"])
+def test_pypdf_continuation_rejects_changed_source_binding(monkeypatch, path, retained_pypdf_root):
+    monkeypatch.setattr(gate, "ROOT", retained_pypdf_root)
+    original = Path.read_bytes
+
+    def read_file(file):
+        content = original(file)
+        return content + b"\n" if file == gate.ROOT / path else content
+
+    monkeypatch.setattr(Path, "read_bytes", read_file)
+    with pytest.raises(ValueError, match="Reviewed supporting source evidence changed"):
+        gate.load_profile(gate.PYPDF_PROFILE_NAME)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.PYPDF_PROFILE_NAME], indirect=True)
+def test_pypdf_continuation_does_not_accept_a_new_finding(reviewed_inputs):
+    findings = reviewed_inputs[0]["Results"][0]["Vulnerabilities"]
+    findings.append(findings[0] | {"VulnerabilityID": "CVE-2099-0001"})
+    with pytest.raises(ValueError, match="finding tuple"):
+        decide(reviewed_inputs)
+
+def test_pypdf_historical_review_does_not_approve_current_native_source():
+    with pytest.raises(ValueError, match="Reviewed supporting source evidence changed"):
+        gate.load_profile(gate.PYPDF_PROFILE_NAME)
+
+
+def test_current_openssl_psycopg_profile_preserves_prior_exact_review():
+    previous = json.loads(gate.PYPDF_PROFILE_PATH.read_bytes())
+    current = gate.load_profile(gate.OPENSSL_PSYCOPG_PROFILE_NAME)
+    assert current["findings"][:101] == previous["findings"]
+    assert len(current["findings"]) == 102
+    assert current["findings"][-1]["disposition"] == "FIXED_IN_VERIFIED_SOURCE_BACKPORT"
+    assert not current["risk_acceptance"]
+    for key in ("runtime_config", "official_glibc_payload", "sqlite", "scanner", "architecture", "os"):
+        assert current[key] == previous[key]
+    expected = copy.deepcopy(previous["packages"])
+    for row in expected:
+        if row["name"] in {"psycopg", "psycopg-binary"}:
+            for key in ("version", "purl", "file_path"):
+                if isinstance(row.get(key), str):
+                    row[key] = row[key].replace("3.3.5", "3.3.11")
+    assert current["packages"] == expected
+    evidence = json.loads((gate.ROOT / current["source_review_evidence"]["path"]).read_bytes())
+    continuation = evidence["openssl_psycopg_continuation"]
+    assert continuation["source_head"] == "4ecc7799b9002c47bea816d484386a99089838e3"
+    assert continuation["previous_exact_findings"] == 101
+    assert continuation["additional_fixed_source_count"] == 1
+    assert continuation["other_new_findings_approved"] is False
+    assert continuation["full_runtime_approval"] is continuation["release_approval"] is False
+    assert continuation["actual_exact_native_scope"]["other_changed_files"] == 0
+    assert current["native_elf_closure"]["files"] == 513
+    assert current["python_source_closure"]["files"] == 6403
+
+
+@pytest.mark.parametrize("path", [
+    "Dockerfile", "deployment/vendors/agent-native-20261122/source.lock.json",
+    "deployment/vendors/agent-native-20261122/CVE-2026-120664.patch", "pyproject.toml", "uv.lock",
+])
+def test_current_openssl_psycopg_profile_rejects_changed_bound_source(monkeypatch, path):
+    original = Path.read_bytes
+
+    def modified_bytes(file):
+        content = original(file)
+        return content + b"\n" if file == gate.ROOT / path else content
+
+    monkeypatch.setattr(Path, "read_bytes", modified_bytes)
+    with pytest.raises(ValueError, match="Reviewed supporting source evidence changed"):
+        gate.load_profile(gate.OPENSSL_PSYCOPG_PROFILE_NAME)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.OPENSSL_PSYCOPG_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("changed", ["native", "python", "old-wheel", "locale", "new-finding"])
+def test_current_openssl_psycopg_requires_the_complete_original_contract(reviewed_inputs, changed):
+    if changed == "native":
+        reviewed_inputs[2]["native_elf_closure"]["sha256"] = "0" * 64
+    elif changed == "python":
+        reviewed_inputs[2]["python_source_closure"]["sha256"] = "0" * 64
+    elif changed == "old-wheel":
+        package = next(p for p in reviewed_inputs[0]["Results"][1]["Packages"] if p["Name"] == "psycopg-binary")
+        package["Version"] = "3.3.5"
+    elif changed == "locale":
+        reviewed_inputs[2]["locpath"] = "/unreviewed"
+    else:
+        findings = reviewed_inputs[0]["Results"][0]["Vulnerabilities"]
+        findings.append(findings[0] | {"VulnerabilityID": "CVE-2099-0001"})
+    with pytest.raises(ValueError):
+        decide(reviewed_inputs)

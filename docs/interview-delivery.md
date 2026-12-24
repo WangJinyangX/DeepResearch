@@ -1,6 +1,6 @@
 # 面试项目收尾验收
 
-验收日期：2026-09-10。基线为 `8992eea`，环境为 Windows / Docker Desktop、单机 Compose。公开统计见 [delivery-results.json](../eval/delivery-results.json)。代码修改、构建、测试先完成，再更新本文；GitHub 工作流结果以对应提交的 Actions 页面为准。
+验收日期：2026-09-10。基线为 `8992eea`，环境为 Windows / Docker Desktop、单机 Compose。公开统计见 [delivery-results.json](../eval/evidence/delivery-results.json)。代码修改、构建、测试先完成，再更新本文；GitHub 工作流结果以对应提交的 Actions 页面为准。
 
 ## 结果与口径
 
