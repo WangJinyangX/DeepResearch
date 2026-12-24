@@ -32,13 +32,18 @@ def cache_key(artifact, inputs, helper_bytes, action_bytes):
     identity = {'schema': SCHEMA, 'platform': 'linux/amd64', 'artifact': artifact,
                 'source_inputs': inputs, 'helper_sha256': hashlib.sha256(helper_bytes).hexdigest(),
                 'action_sha256': hashlib.sha256(action_bytes).hexdigest()}
+    if artifact == 'grafana':
+        # The source-input receipt remains the immutable original builder subject.
+        # A changed current verifier changes the cache control identity, not that subject.
+        identity['current_grafana_entry_sha256'] = hashlib.sha256(
+            (ROOT / 'scripts/build_current_grafana_donor.py').read_bytes()).hexdigest()
     digest = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     return SCHEMA + '-' + artifact + '-linux-amd64-' + digest
 
 
 def builder_command(artifact, output, *, hit):
     command = [sys.executable, '-B', str(ROOT / ('scripts/build_minio_otel_20261115.py' if artifact == 'minio'
-               else 'scripts/build_go_otel_security_20261114.py'))]
+               else 'scripts/build_current_grafana_donor.py'))]
     if artifact == 'grafana':
         command += ['--artifact', 'grafana']
     command += ['--output-dir', str(output)]

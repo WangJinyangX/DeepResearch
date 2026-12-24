@@ -2,6 +2,7 @@ from copy import deepcopy
 import hashlib
 import io
 import json
+import subprocess
 import tarfile
 
 import pytest
@@ -141,13 +142,18 @@ def test_noble_rejects_missing_or_foreign_patch_even_if_other_inputs_match(tmp_p
     from scripts import check_milvus_noble_20261122 as noble
 
     files = {}
-    recipe = gate.ROOT / noble.NOBLE_RECIPE
-    assert hashlib.sha256(recipe.read_bytes()).hexdigest() == noble.NOBLE_RECIPE_SHA256
+    # Keep the old receipt-contract fixture tied to its actual reviewed recipe.
+    # The active current recipe is separately required to fail the old gate
+    # until the new actual image and findings have their own exact review.
+    revision = "b42c1a7e84518caddea07ff9932087d322dd7090"
+    recipe = subprocess.check_output(["git", "show", revision + ":" + str(noble.NOBLE_RECIPE)],
+                                     cwd=gate.ROOT)
+    assert hashlib.sha256(recipe).hexdigest() == noble.NOBLE_RECIPE_SHA256
     for name, fixes in (("glibc", noble.GLIBC_PATCHES), ("openssl", noble.OPENSSL_PATCHES)):
         rows = []
         for filename in fixes:
             patch = gate.ROOT / "deployment/vendors" / filename
-            assert patch.name in recipe.read_text()
+            assert patch.name in recipe.decode("utf-8")
             rows.append(f"{hashlib.sha256(patch.read_bytes()).hexdigest()}  {patch.name}\n")
         files[f"usr/share/deepresearch/milvus-{name}-patches.sha256"] = ("".join(rows).encode(), 0o644)
     path = tmp_path / "receipts.tar"
@@ -158,3 +164,12 @@ def test_noble_rejects_missing_or_foreign_patch_even_if_other_inputs_match(tmp_p
     write_image(path, files, {})
     with tarfile.open(path) as archive, pytest.raises(ValueError, match="patch receipt"):
         noble.verify_patch_receipts(archive)
+
+
+def test_current_noble_candidate_is_not_approved_by_the_previous_exact_runtime_gate():
+    from scripts import check_milvus_noble_20261122 as noble
+
+    current_recipe = gate.ROOT / noble.NOBLE_RECIPE
+    assert hashlib.sha256(current_recipe.read_bytes()).hexdigest() != noble.NOBLE_RECIPE_SHA256
+    with pytest.raises(ValueError, match="The reviewed Noble runtime recipe or retained Milvus application build changed"):
+        noble.verify({}, {}, None)

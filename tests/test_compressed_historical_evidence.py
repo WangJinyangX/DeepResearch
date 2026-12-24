@@ -253,3 +253,35 @@ def test_fixed_grafana_loader_uses_separate_exact_proof_without_changing_source(
     monkeypatch.setattr(scripts, "check_grafana_source_build_20261114", module, raising=False)
     assert C.load_exact_grafana_profile(b.root) == {"checked": True}
     assert len(called) == 1 and not called[0].exists()
+
+
+def test_fixed_legacy_scope_checks_only_the_historical_view(compressed_history, monkeypatch):
+    b = compressed_history
+    monkeypatch.setattr(C, "project_history", b.project)
+    import scripts
+
+    module = types.ModuleType("scripts.check_fs_source_applicability")
+    module.POLICY = "synthetic-fixed-source-scope.json"
+    called = []
+
+    def original_pure_scope(root, policy, now):
+        called.append(root)
+        assert policy == module.POLICY and now == "exact synthetic time"
+        assert root != b.root and not root.is_relative_to(b.root)
+        assert (root / b.gz).read_bytes() == b.raw
+        assert (root / b.current).read_bytes() == b.current_bytes
+        assert (b.root / b.gz).read_bytes() == b.projected
+        return ("original policy", "original scope", "original binding")
+
+    module.load_scope = original_pure_scope
+    monkeypatch.setattr(scripts, "check_fs_source_applicability", module, raising=False)
+    assert C.load_exact_legacy_source_scope(b.root, module.POLICY, "exact synthetic time") == (
+        "original policy", "original scope", "original binding")
+    assert len(called) == 1 and not called[0].exists()
+    with pytest.raises(H.HistoryVerificationError, match="fixed legacy source scope"):
+        C.load_exact_legacy_source_scope(b.root, "changed-policy.json", "exact synthetic time")
+    assert len(called) == 1
+    (b.root / b.gz).write_bytes(b"forged synthetic current projection")
+    with pytest.raises(H.HistoryVerificationError):
+        C.load_exact_legacy_source_scope(b.root, module.POLICY, "exact synthetic time")
+    assert len(called) == 1

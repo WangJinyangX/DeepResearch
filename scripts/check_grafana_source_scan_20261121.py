@@ -260,7 +260,9 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
                                     or package.startswith('golang.org/x/crypto/openpgp/') for package in graph),
                         'The OpenPGP review lacks a matching source build context: ' + path)
     now = datetime.now(timezone.utc)
-    _, scope, _ = prior.old.load_scope(root, prior.old.POLICY, now)
+    from scripts.current_historical_profiles import load_exact_legacy_source_scope
+
+    _, scope, _ = load_exact_legacy_source_scope(root, prior.old.POLICY, now)
     scope = deepcopy(scope)
     target = next(r for r in scan['Results'] if r['Target'] == scope['source_path'])
     packages = prior.old.inventory(target['Packages'])
@@ -271,11 +273,11 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
         tracked_clean, findings, now, expected_targets=expected_targets)
     recomputed = prior.old.evaluate(scan, receipt, raw_sha256=raw_sha256,
         source_commit=source_commit, tracked_clean=tracked_clean, root=root, now=now,
-        expected_targets=expected_targets)
+        expected_targets=expected_targets, verified_historical_evidence=True)
     current.require(recomputed == original, 'Original failed verdict differs from recomputation')
     recomputed_candidate = prior.candidate.evaluate(scan, receipt, original,
         raw_sha256=raw_sha256, source_commit=source_commit, tracked_clean=tracked_clean,
-        root=root, now=now, expected_targets=expected_targets)
+        root=root, now=now, expected_targets=expected_targets, verified_historical_evidence=True)
     current.require({k: v for k, v in candidate.items()
                      if k != 'preserved_original_verdict_file_sha256'} == recomputed_candidate
                     and candidate['preserved_original_verdict_file_sha256'] == original_sha256,

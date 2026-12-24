@@ -1,4 +1,6 @@
-# Milvus Noble runtime libraries
+# Milvus Noble runtime libraries (retained 2026-12-02 inputs)
+
+For the current signed glibc security continuation, see [runtime-20261224](../runtime-20261224/README.md). The following records describe the earlier glibc revision and the retained base indexes; the historical inputs remain unchanged.
 
 The Noble runtime keeps its Ubuntu package database. Its image recipe rebuilds selected ELF files from pinned sources and verifies the resulting file digests against the scanned root filesystem. The security check retains the original Ubuntu scanner results alongside the source and runtime evidence.
 

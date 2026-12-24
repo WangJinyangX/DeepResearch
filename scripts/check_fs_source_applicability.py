@@ -263,7 +263,7 @@ def validate_completion(scan, receipt, raw_sha256, scope, source_commit, tracked
 
 
 def evaluate(scan, receipt, *, raw_sha256, source_commit, root=ROOT, now=None, tracked_clean=True, policy_path=POLICY,
-             expected_targets=None):
+             expected_targets=None, verified_historical_evidence=False):
     result = {'passed': False, 'mode': 'failed_closed', 'raw_counts': None, 'raw_secret_counts': None,
               'technical_not_applicable_count': 0, 'technical_not_applicable': [], 'scan_completion_verified': False,
               'retained_nonblocking_count': None, 'retained_nonblocking': [],
@@ -278,7 +278,12 @@ def evaluate(scan, receipt, *, raw_sha256, source_commit, root=ROOT, now=None, t
         result.update(raw_counts=counts, raw_secret_counts=secret_counts,
                       unresolved_count=len(blocking), unresolved=blocking,
                       retained_nonblocking_count=len(retained), retained_nonblocking=retained)
-        _, scope, binding = load_scope(root, policy_path, now)
+        if verified_historical_evidence:
+            from scripts.current_historical_profiles import load_exact_legacy_source_scope
+
+            _, scope, binding = load_exact_legacy_source_scope(root, policy_path, now)
+        else:
+            _, scope, binding = load_scope(root, policy_path, now)
         result['scoped_raw_HIGH'] = sum(f['kind'] == 'vulnerability' and f['target'] == scope['source_path']
                                         and f['severity'] == 'HIGH' for f in findings)
         verify_legacy_compiled_scope(root, scope, binding)
@@ -313,6 +318,7 @@ def main():
     parser.add_argument('--scan-receipt', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--policy', default=POLICY)
+    parser.add_argument('--verified-historical-evidence', action='store_true')
     parser.add_argument('--record-verdict', action='store_true',
                         help='Record a validated intermediate verdict for the mandatory current-source gate')
     args = parser.parse_args()
@@ -333,7 +339,8 @@ def main():
                                capture_output=True, text=True, check=True).stdout
         result = evaluate(scan, receipt, raw_sha256=file_hash(args.scan), source_commit=head,
                           tracked_clean=not dirty, policy_path=args.policy,
-                          expected_targets=committed_manifest_targets(ROOT, head))
+                          expected_targets=committed_manifest_targets(ROOT, head),
+                          verified_historical_evidence=args.verified_historical_evidence)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         result = {'passed': False, 'mode': 'failed_closed', 'technical_not_applicable_count': 0,
                   'error_type': type(error).__name__, 'error': 'Raw scan/completion evidence is unavailable', 'raw_counts': None}

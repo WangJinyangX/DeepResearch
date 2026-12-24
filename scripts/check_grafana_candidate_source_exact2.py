@@ -254,14 +254,15 @@ def apply_exact_two(original, scan, review):
 
 
 def evaluate(scan, receipt, original_verdict, *, raw_sha256, source_commit, root=ROOT, now=None,
-             tracked_clean=True, expected_targets=None):
+             tracked_clean=True, expected_targets=None, verified_historical_evidence=False):
     now = now or datetime.now(timezone.utc)
     result = {'passed': False, 'mode': 'failed_closed', 'candidate_source2_technical_not_applicable_count': 0,
               'raw_report_modified': False, 'artifact_approved': False, 'new_human_risk_acceptance': False}
     try:
         require(type(now) is datetime and now.tzinfo is not None, 'Invalid review clock')
         original = old.evaluate(scan, receipt, raw_sha256=raw_sha256, source_commit=source_commit, root=root,
-                                now=now, tracked_clean=tracked_clean, expected_targets=expected_targets)
+                                now=now, tracked_clean=tracked_clean, expected_targets=expected_targets,
+                                verified_historical_evidence=verified_historical_evidence)
         require(original == original_verdict, 'Preserved old exact2 verdict differs from independently recomputed verdict')
         result['original_verdict_sha256'] = digest(old.canonical(original_verdict))
         review = load_review(root, now)
@@ -277,6 +278,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('scan', 'scan-receipt', 'original-verdict', 'output'):
         parser.add_argument('--' + name, required=True, type=Path)
+    parser.add_argument('--verified-historical-evidence', action='store_true')
     parser.add_argument('--record-verdict', action='store_true',
                         help='Record a validated intermediate verdict for the mandatory current-source gate')
     args = parser.parse_args()
@@ -292,7 +294,8 @@ def main():
         dirty = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=ROOT,
                                capture_output=True, text=True, check=True).stdout
         result = evaluate(scan, receipt, original, raw_sha256=old.file_hash(args.scan), source_commit=head,
-                          tracked_clean=not dirty, expected_targets=old.committed_manifest_targets(ROOT, head))
+                          tracked_clean=not dirty, expected_targets=old.committed_manifest_targets(ROOT, head),
+                          verified_historical_evidence=args.verified_historical_evidence)
         result['preserved_original_verdict_file_sha256'] = old.file_hash(args.original_verdict)
     except (ValueError, OSError, subprocess.SubprocessError):
         result = {'passed': False, 'mode': 'failed_closed', 'error': 'Original scan, completion or verdict is unavailable'}

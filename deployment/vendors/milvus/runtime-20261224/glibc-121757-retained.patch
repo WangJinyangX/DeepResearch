@@ -1,0 +1,21 @@
+--- a/iconvdata/uhc.c
++++ b/iconvdata/uhc.c
+@@ -3132,15 +3132,17 @@
+ 	    inptr += 2;							      \
+ 	  }								      \
+ 	else								      \
+ 	  {								      \
+-	    ch = ksc5601_to_ucs4 (&inptr, 2, 0x80);			      \
++	    const unsigned char *next = inptr;			      \
++	    ch = ksc5601_to_ucs4 (&next, 2, 0x80);			      \
+ 	    if (__builtin_expect (ch == __UNKNOWN_10646_CHAR, 0)	      \
+ 		|| __builtin_expect (ch == 0x327e, 0))			      \
+ 	      {								      \
+ 		/* Illegal.  */						      \
+ 		STANDARD_FROM_LOOP_ERR_HANDLER (2);			      \
+ 	      }								      \
++	    inptr = next;					      \
+ 	  }								      \
+       }									      \
+ 									      \
+     put32 (outptr, ch);							      \

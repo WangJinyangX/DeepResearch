@@ -246,6 +246,7 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.METEORJSON_PROFILE_NAME: 101,
         gate.PYPDF_PROFILE_NAME: 101,
         gate.OPENSSL_PSYCOPG_PROFILE_NAME: 102,
+        gate.PRIVACY_PROFILE_NAME: 102,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -1013,4 +1014,42 @@ def test_current_openssl_psycopg_requires_the_complete_original_contract(reviewe
         findings = reviewed_inputs[0]["Results"][0]["Vulnerabilities"]
         findings.append(findings[0] | {"VulnerabilityID": "CVE-2099-0001"})
     with pytest.raises(ValueError):
+        decide(reviewed_inputs)
+
+
+def test_current_privacy_profile_continues_only_the_observed_fixed_source_metadata():
+    previous = gate.load_profile(gate.OPENSSL_PSYCOPG_PROFILE_NAME)
+    current = gate.load_profile(gate.PRIVACY_PROFILE_NAME)
+    expected = copy.deepcopy(previous["findings"])
+    assert len(expected) == 102
+    matches = [row for row in expected if row["tuple"]["id"] == "CVE-2026-120664"
+               and row["tuple"]["package"] == "libssl3t64"]
+    assert len(matches) == 1 and matches[0]["tuple"]["severity"] == "UNKNOWN"
+    assert matches[0]["disposition"] == "FIXED_IN_VERIFIED_SOURCE_BACKPORT"
+    matches[0]["tuple"]["severity"] = "MEDIUM"
+    assert current["findings"] == expected
+    for key in previous.keys() - {"name", "source_review_evidence", "review_scope", "findings"}:
+        assert current[key] == previous[key]
+    assert len(current["packages"]) == 125 and not current["risk_acceptance"]
+    evidence = json.loads((gate.ROOT / current["source_review_evidence"]["path"]).read_bytes())
+    previous_evidence = json.loads((gate.ROOT / previous["source_review_evidence"]["path"]).read_bytes())
+    assert evidence["additional_evidence_files"][:152] == previous_evidence["additional_evidence_files"]
+    assert len(evidence["additional_evidence_files"]) == 154
+    review = evidence["current_scanner_metadata_continuation"]
+    assert review["observations"] == {"current": 102, "previous_reviewed": 102,
+                                     "unchanged_normalized_tuples": 101, "changed_normalized_tuples": 1,
+                                     "new_component_or_advisory_identities": 0}
+    assert review["complete_native_count"] == 513
+    assert review["risk_acceptance"] is review["binary_redistribution_approved"] is False
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.PRIVACY_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("severity", ["UNKNOWN", "HIGH"])
+def test_new_fixed_source_metadata_still_rejects_any_other_precise_severity(reviewed_inputs, severity):
+    matches = [row for result in reviewed_inputs[0]["Results"]
+               for row in result["Vulnerabilities"]
+               if row["VulnerabilityID"] == "CVE-2026-120664" and row["PkgName"] == "libssl3t64"]
+    assert len(matches) == 1 and matches[0]["Severity"] == "MEDIUM"
+    matches[0]["Severity"] = severity
+    with pytest.raises(ValueError, match="Unreviewed, changed or missing full-severity finding tuple"):
         decide(reviewed_inputs)

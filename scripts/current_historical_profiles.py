@@ -104,6 +104,20 @@ def load_exact_grafana_profile(root):
         return original.load_profile(proof.root)
 
 
+def load_exact_legacy_source_scope(root, policy_path, now):
+    """Verify only the fixed legacy scope; never move the current raw scan root."""
+    from scripts import check_fs_source_applicability as original
+
+    root = Path(root).resolve(strict=True)
+    _require(policy_path == original.POLICY, "Only the fixed legacy source scope is authorized")
+    if _quality_root(root):
+        return original.load_scope(root, policy_path, now)
+    history = project_history(root)
+    originals = {name: entry.original_sha256 for name, entry in history.entries.items() if entry.historical}
+    with historical_proof_view(history, originals) as proof:
+        return original.load_scope(proof.root, policy_path, now)
+
+
 class ExactReviewedEvidence:
     """Bound path/digest reads: current tracked bytes or explicitly old proof."""
     def __init__(self, root):
