@@ -83,6 +83,13 @@ def retained_partial_sources_root(tmp_path_factory):
                            "00cf073e805abbbeefda6a1db172ee74c7c7d5a7")
 
 
+@pytest.fixture(scope="session")
+def retained_meteorjson_root(tmp_path_factory):
+    # This historical source review predates the integration pypdf upgrade.
+    return retained_review(tmp_path_factory, gate.METEORJSON_PROFILE_NAME,
+                           "cd7364361369fd1a567f01c4450538037edcf559")
+
+
 @pytest.fixture(params=[name for name in gate.PROFILE_NAMES if name != gate.PREVIOUS_SOUP_PROFILE_NAME])
 def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
     if request.param == gate.SOUP_PROFILE_NAME:
@@ -105,6 +112,8 @@ def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_json_runtime_root"))
     elif request.param == gate.PARTIAL_SOURCES_PROFILE_NAME:
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_partial_sources_root"))
+    elif request.param == gate.METEORJSON_PROFILE_NAME:
+        monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_meteorjson_root"))
     profile = gate.load_profile(request.param)
     now = datetime(2026, 11, 10, 12, tzinfo=timezone.utc)
     config = copy.deepcopy(profile["runtime_config"])
@@ -226,6 +235,7 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.JSON_RUNTIME_PROFILE_NAME: 100,
         gate.PARTIAL_SOURCES_PROFILE_NAME: 100,
         gate.METEORJSON_PROFILE_NAME: 101,
+        gate.PYPDF_PROFILE_NAME: 101,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -877,3 +887,51 @@ def test_history_projection_does_not_ignore_any_other_field_or_time(reviewed_inp
     reviewed_inputs[0]["Metadata"]["ImageConfig"] = reported
     with pytest.raises(ValueError, match="Raw scan"):
         decide(reviewed_inputs, scan_source=mode)
+
+def test_pypdf_continuation_preserves_prior_findings_and_exact_source_delta():
+    prior = json.loads(gate.METEORJSON_PROFILE_PATH.read_bytes())
+    current = gate.load_profile(gate.PYPDF_PROFILE_NAME)
+    old_evidence = json.loads((gate.ROOT / prior["source_review_evidence"]["path"]).read_bytes())
+    new_evidence = json.loads((gate.ROOT / current["source_review_evidence"]["path"]).read_bytes())
+    assert current["findings"] == prior["findings"]
+    assert current["native_elf_closure"] == prior["native_elf_closure"]
+    assert current["runtime_config"] == prior["runtime_config"]
+    assert current["scanner"] == prior["scanner"]
+    assert not current["risk_acceptance"]
+    expected = copy.deepcopy(prior["packages"])
+    package = next(item for item in expected if item["name"] == "pypdf")
+    for key in ("version", "purl", "file_path"):
+        package[key] = package[key].replace("6.21.4", "7.4.2")
+    assert current["packages"] == expected
+    old_bindings = {item["path"]: item["sha256"] for item in old_evidence["additional_evidence_files"]}
+    new_bindings = {item["path"]: item["sha256"] for item in new_evidence["additional_evidence_files"]}
+    assert old_bindings.keys() <= new_bindings.keys()
+    assert {path for path in old_bindings if old_bindings[path] != new_bindings[path]} == {
+        "pyproject.toml", "uv.lock",
+    }
+    assert new_evidence["review"] == old_evidence["review"]
+    observation = new_evidence["source_continuation"]["findings_observation"]
+    assert (observation["prior_review_count"], observation["actual_count"]) == (101, 102)
+    assert observation["unreviewed_additional"] == 1 and not observation["new_finding_approved"]
+    assert not new_evidence["source_continuation"]["approval"]
+
+
+@pytest.mark.parametrize("path", ["pyproject.toml", "uv.lock"])
+def test_pypdf_continuation_rejects_changed_source_binding(monkeypatch, path):
+    original = Path.read_bytes
+
+    def read_file(file):
+        content = original(file)
+        return content + b"\n" if file == gate.ROOT / path else content
+
+    monkeypatch.setattr(Path, "read_bytes", read_file)
+    with pytest.raises(ValueError, match="Reviewed supporting source evidence changed"):
+        gate.load_profile(gate.PYPDF_PROFILE_NAME)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.PYPDF_PROFILE_NAME], indirect=True)
+def test_pypdf_continuation_does_not_accept_a_new_finding(reviewed_inputs):
+    findings = reviewed_inputs[0]["Results"][0]["Vulnerabilities"]
+    findings.append(findings[0] | {"VulnerabilityID": "CVE-2099-0001"})
+    with pytest.raises(ValueError, match="finding tuple"):
+        decide(reviewed_inputs)

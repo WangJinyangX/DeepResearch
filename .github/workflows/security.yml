@@ -426,7 +426,7 @@ jobs:
         if: matrix.name == 'agent'
         run: >-
           python scripts/check_agent_full_scope.py --image deepresearch-scan-agent:ci
-          --report application-image.json --review-profile agent-meteorjson-20261222
+          --report application-image.json --review-profile agent-pypdf-20261224
           --output .cache/eval/agent-native/verdict.json
       - name: Record selected Agent packaged identity (evidence only, not approval)
         if: always() && matrix.name == 'agent' && hashFiles('application-image.json') != ''
