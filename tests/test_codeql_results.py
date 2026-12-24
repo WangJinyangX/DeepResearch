@@ -15,9 +15,10 @@ RULE = {'id': 'java/ssrf', 'properties': {'security-severity': '9.1', 'tags': ['
 RELEASED_REVIEW = Path('deployment/security/codeql-reviewed-findings-20261114-otel-migration.json')
 ARCHITECTURE_REVIEW = Path('deployment/security/codeql-reviewed-findings-20261212-architecture.json')
 CURRENT_REVIEW = Path('deployment/security/codeql-reviewed-findings-20261224-integration-current.json')
+ACTIVE_REVIEW = Path('deployment/security/codeql-reviewed-findings-20261224-agent-current.json')
 
 
-def test_current_review_keeps_the_four_exact_findings_and_matches_checkout():
+def test_prior_integration_review_keeps_the_four_exact_findings_and_matches_historical_source(tmp_path):
     root = Path(__file__).resolve().parents[1]
     current = json.loads((root / CURRENT_REVIEW).read_bytes())
     previous = json.loads((root / ARCHITECTURE_REVIEW).read_bytes())
@@ -52,7 +53,33 @@ def test_current_review_keeps_the_four_exact_findings_and_matches_checkout():
             recorded_changes[index] = changed
     assert recorded_changes == {
         item['finding_index']: item['binding_changes'] for item in continuation['binding_continuation']}
-    assert reviewed_findings([], root / CURRENT_REVIEW, root) == ([], [])
+    # Preserve the prior exact review on the genuine 4ecc Git object, not the updated checkout.
+    revision = "4ecc7799b9002c47bea816d484386a99089838e3"
+    subprocess.run(["git", "merge-base", "--is-ancestor", revision, "HEAD"],
+                   cwd=root, check=True, capture_output=True)
+    evidence = {CURRENT_REVIEW.as_posix(): hashlib.sha256((root / CURRENT_REVIEW).read_bytes()).hexdigest()}
+    for row in current["findings"]:
+        for path, identity in row["evidence_sha256"].items():
+            assert evidence.setdefault(path, identity) == identity
+    assert len(evidence) == 401
+    names = sorted(evidence)
+    specifications = [f"{revision}:{path}" for path in names]
+    raw = subprocess.check_output(["git", "cat-file", "--batch"], cwd=root,
+                                  input=("\n".join(specifications) + "\n").encode())
+    with io.BytesIO(raw) as stream:
+        for name in names:
+            path = Path(name)
+            assert not path.is_absolute() and ".." not in path.parts
+            _, kind, size = stream.readline().split()
+            assert kind == b"blob"
+            contents = stream.read(int(size))
+            assert stream.read(1) == b"\n"
+            assert hashlib.sha256(contents).hexdigest() == evidence[name]
+            destination = tmp_path / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(contents)
+        assert not stream.read()
+    assert reviewed_findings([], tmp_path / CURRENT_REVIEW, tmp_path) == ([], [])
 
 
 def test_architecture_review_retains_exact_historical_evidence(tmp_path):
@@ -93,7 +120,8 @@ def test_architecture_review_retains_exact_historical_evidence(tmp_path):
     assert reviewed_findings([], tmp_path / ARCHITECTURE_REVIEW, tmp_path) == ([], [])
 
 
-@pytest.mark.parametrize('changed_path', ['business-backend/pom.xml', '.github/workflows/security.yml'])
+@pytest.mark.parametrize('changed_path', ['business-backend/pom.xml', '.github/workflows/security.yml',
+                                           'scripts/check_agent_full_scope.py', 'tests/test_fs_workflow_gate.py'])
 def test_current_review_rejects_changed_bound_proof(monkeypatch, changed_path):
     root = Path(__file__).resolve().parents[1]
     original = Path.read_bytes
@@ -104,13 +132,13 @@ def test_current_review_rejects_changed_bound_proof(monkeypatch, changed_path):
 
     monkeypatch.setattr(Path, 'read_bytes', changed_bytes)
     with pytest.raises(ValueError, match='reviewed source or proof changed'):
-        reviewed_findings([], root / CURRENT_REVIEW, root)
+        reviewed_findings([], root / ACTIVE_REVIEW, root)
 
 
 def test_current_review_does_not_exempt_new_identity(tmp_path):
     root = Path(__file__).resolve().parents[1]
     findings, _, _ = reviewed_example(tmp_path)
-    assert reviewed_findings(findings, root / CURRENT_REVIEW, root) == ([], findings)
+    assert reviewed_findings(findings, root / ACTIVE_REVIEW, root) == ([], findings)
 
 def sarif(extension=True, severity='9.1'):
     rule = deepcopy(RULE)
@@ -595,3 +623,28 @@ def test_current_continuation_still_rejects_changed_compose_go_recipe_or_proof(t
     changed.write_bytes(after)
     with pytest.raises(ValueError, match='reviewed source or proof changed'):
         reviewed_findings([], review_path, tmp_path)
+
+
+def test_agent_current_codeql_record_preserves_original_identities_and_exact_bound_sources():
+    root = Path(__file__).resolve().parents[1]
+    old = json.loads((root / CURRENT_REVIEW).read_bytes())
+    new = json.loads((root / ACTIVE_REVIEW).read_bytes())
+    continuation = new["agent_current_20261224"]
+    assert continuation["prior_exact_review"]["sha256"] == hashlib.sha256(
+        (root / CURRENT_REVIEW).read_bytes()).hexdigest()
+    assert continuation["severity_threshold"] == 7.0
+    assert continuation["risk_acceptance"] is continuation["new_findings_exempted"] is False
+    assert continuation["final_codeql_gate_claimed"] is False
+    expected = {}
+    for index, (before, after) in enumerate(zip(old["findings"], new["findings"], strict=True)):
+        assert {k: v for k, v in before.items() if k != "evidence_sha256"} == {
+            k: v for k, v in after.items() if k != "evidence_sha256"}
+        old_bound, new_bound = before["evidence_sha256"], after["evidence_sha256"]
+        assert old_bound.keys() == new_bound.keys()
+        if old_bound != new_bound:
+            expected[index] = {p: {"before_sha256": h, "after_sha256": new_bound[p]}
+                               for p, h in old_bound.items() if h != new_bound[p]}
+    assert expected == {3: continuation["binding_changes"]}
+    assert set(expected[3]) == {".github/workflows/security.yml",
+                               "scripts/check_agent_full_scope.py", "tests/test_fs_workflow_gate.py"}
+    assert reviewed_findings([], root / ACTIVE_REVIEW, root) == ([], [])
