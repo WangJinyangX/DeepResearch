@@ -90,6 +90,13 @@ def retained_meteorjson_root(tmp_path_factory):
                            "cd7364361369fd1a567f01c4450538037edcf559")
 
 
+@pytest.fixture(scope="module")
+def retained_pypdf_root(tmp_path_factory):
+    # The exact PYPDF source review precedes the later native OpenSSL backport.
+    return retained_review(tmp_path_factory, gate.PYPDF_PROFILE_NAME,
+                           "ed1780223db6fd07ed53c2e735c6d5c6f112f925")
+
+
 @pytest.fixture(params=[name for name in gate.PROFILE_NAMES if name != gate.PREVIOUS_SOUP_PROFILE_NAME])
 def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
     if request.param == gate.SOUP_PROFILE_NAME:
@@ -114,6 +121,8 @@ def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_partial_sources_root"))
     elif request.param == gate.METEORJSON_PROFILE_NAME:
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_meteorjson_root"))
+    elif request.param == gate.PYPDF_PROFILE_NAME:
+        monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_pypdf_root"))
     profile = gate.load_profile(request.param)
     now = datetime(2026, 11, 10, 12, tzinfo=timezone.utc)
     config = copy.deepcopy(profile["runtime_config"])
@@ -402,7 +411,7 @@ def test_agent_rejects_the_same_meteorjson_build_with_stock_imagemath(reviewed_i
         decide(reviewed_inputs)
 
 
-@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME, gate.PYPDF_PROFILE_NAME], indirect=True)
 @pytest.mark.parametrize("field,value", [
     ("lc_ctype", "en_US.UTF-8"), ("ctype_encoding", "UTF-8"), ("locpath", "/mnt/locales"),
 ])
@@ -412,7 +421,7 @@ def test_character_locale_changes_require_a_new_review(reviewed_inputs, field, v
         decide(reviewed_inputs)
 
 
-@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("reviewed_inputs", [gate.METEORJSON_PROFILE_NAME, gate.PYPDF_PROFILE_NAME], indirect=True)
 @pytest.mark.parametrize("package", ["libc6", "libc-gconv-modules-extra", "pillow"])
 def test_agent_requires_review_when_a_fixed_release_becomes_available(reviewed_inputs, package):
     issue = "CVE-2026-137940" if package == "pillow" else "CVE-2026-146838"
@@ -888,7 +897,8 @@ def test_history_projection_does_not_ignore_any_other_field_or_time(reviewed_inp
     with pytest.raises(ValueError, match="Raw scan"):
         decide(reviewed_inputs, scan_source=mode)
 
-def test_pypdf_continuation_preserves_prior_findings_and_exact_source_delta():
+def test_pypdf_continuation_preserves_prior_findings_and_exact_source_delta(monkeypatch, retained_pypdf_root):
+    monkeypatch.setattr(gate, "ROOT", retained_pypdf_root)
     prior = json.loads(gate.METEORJSON_PROFILE_PATH.read_bytes())
     current = gate.load_profile(gate.PYPDF_PROFILE_NAME)
     old_evidence = json.loads((gate.ROOT / prior["source_review_evidence"]["path"]).read_bytes())
@@ -917,7 +927,8 @@ def test_pypdf_continuation_preserves_prior_findings_and_exact_source_delta():
 
 
 @pytest.mark.parametrize("path", ["pyproject.toml", "uv.lock"])
-def test_pypdf_continuation_rejects_changed_source_binding(monkeypatch, path):
+def test_pypdf_continuation_rejects_changed_source_binding(monkeypatch, path, retained_pypdf_root):
+    monkeypatch.setattr(gate, "ROOT", retained_pypdf_root)
     original = Path.read_bytes
 
     def read_file(file):
@@ -935,3 +946,7 @@ def test_pypdf_continuation_does_not_accept_a_new_finding(reviewed_inputs):
     findings.append(findings[0] | {"VulnerabilityID": "CVE-2099-0001"})
     with pytest.raises(ValueError, match="finding tuple"):
         decide(reviewed_inputs)
+
+def test_pypdf_historical_review_does_not_approve_current_native_source():
+    with pytest.raises(ValueError, match="Reviewed supporting source evidence changed"):
+        gate.load_profile(gate.PYPDF_PROFILE_NAME)

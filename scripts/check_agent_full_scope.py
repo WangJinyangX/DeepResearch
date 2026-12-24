@@ -357,7 +357,7 @@ def adjudicate(report, inspection, runtime, profile, *, actual_config_raw, scan_
         not runtime["locale_trees"] and runtime["lc_messages"] in {"C", "POSIX"},
         "Unfixed gettext issue requires renewed locale applicability review",
     )
-    if profile["name"] == METEORJSON_PROFILE_NAME:
+    if profile["name"] in {METEORJSON_PROFILE_NAME, PYPDF_PROFILE_NAME}:
         require(
             not any(
                 item.get("FixedVersion")

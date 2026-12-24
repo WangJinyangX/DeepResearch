@@ -429,6 +429,7 @@ jobs:
           --report application-image.json --review-profile agent-pypdf-20261224
           --output .cache/eval/agent-native/verdict.json
       - name: Record selected Agent packaged identity (evidence only, not approval)
+        id: agent-passive-receipt
         if: always() && matrix.name == 'agent' && hashFiles('application-image.json') != ''
         run: python scripts/agent_passive_receipt.py
       - name: Preserve complete fresh Tempo findings for exact technical review
@@ -506,6 +507,18 @@ jobs:
         with:
           name: agent-distribution-inventory-${{ github.sha }}
           path: .cache/eval/agent-distribution-inventory.json
+          if-no-files-found: error
+          include-hidden-files: true
+      - name: Collect fixed native file correspondence (evidence only)
+        id: agent-native-file-inventory
+        if: always() && !cancelled() && matrix.name == 'agent' && steps.standard-build.outcome == 'success' && steps.agent-passive-receipt.outcome == 'success'
+        run: python scripts/agent_native_file_inventory.py
+      - name: Upload fixed native file correspondence
+        if: always() && !cancelled() && matrix.name == 'agent' && steps.agent-native-file-inventory.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: agent-native-file-inventory-${{ github.sha }}
+          path: .cache/eval/agent-native-file-inventory.json
           if-no-files-found: error
           include-hidden-files: true
   source-analysis:

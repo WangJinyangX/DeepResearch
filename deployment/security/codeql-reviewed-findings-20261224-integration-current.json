@@ -172,7 +172,7 @@
         "deployment/security/codeql-backend-busybox-addendum-20261113.json": "ca5e0acfd4223d764f934be226a5e5de8e6ebb36efaae3cdafd1a087e3ffa396",
         ".github/workflows/ci.yml": "efe0111a79d0bbf22a518469a2cd04ca716dd28fdd9da96e31688c0c99f19f94",
         ".github/workflows/rag-quality.yml": "496970161c53fdbac3bf2f0c44f8992862a3f6a29a4e51e79802d96d78d6b090",
-        ".github/workflows/security.yml": "d92a7cca11e03a0d7384d5b7d5e0126c99bd2c74255024dade5f7a6068b8e1b2",
+        ".github/workflows/security.yml": "a7f7e6434621e9b859efa45c993301fe02d35a807ae26f2f183e4304ce763070",
         "deployment/compose/compose.cloud.yaml": "df3ecb7ee72d1185da0262d653731aa07bd53f781ca5a85bfcc7bd2d840859ff",
         "deployment/compose/compose.verify.yaml": "219b0155f54c13475caa644c355e45a1fe8cc4c70a20a12f6fec76e80b8f03db",
         "deployment/docker/Dockerfile.minio-20261112.dockerignore": "c2da2af78d20ac5746524327f5f42b0eb6dd65b0cf3ca82c388cf812f19b7e23",
@@ -220,7 +220,7 @@
         "deployment/security/grafana-source-20261112-evidence/historical-source-bridge-20261113.json": "144ae827c66236a369b7b7b7f64875f8698f8ecce0ccb08c1e9fb586b8aba877",
         "deployment/security/grafana-source-20261112-evidence/source-python-scope-20261113.json": "34acad929e59d408d97e5fc9686aa497a53936984655ef548e55001649f936f3",
         "deployment/security/minio-os-20261113-evidence/review-advisory-provenance.json": "7a8bf1d7f18776704b9938e4440acb960b980d46634495fa4305ce1cd331da00",
-        "scripts/check_agent_full_scope.py": "37c11ca176645539b14a9ade4837110951563508e810465cd0668728d394cfca",
+        "scripts/check_agent_full_scope.py": "4d5ce28f55a0d9d83a785b18b2662d24e729bd7291ca60630b5fb0f538a9a591",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/actual-source-import-scope.json": "d79549662b069559d287d9d2e564750e5e72dd2a48252f5dc0b2ff437f11345e",
         "deployment/security/agent-soupsieve-paths-evidence-20261113.json": "2b2dd46f4d9ea2480ce627b83ae04202c67209e9a4f35ea697da0b4fb0d1e228",
         "deployment/security/agent-soupsieve-paths-profile-20261113.json": "b4fb5109ddaaa15acd93ea9cbcd5c4003a6c4d95c3f478371cd928f2d7574e6b",
@@ -1665,6 +1665,18 @@
         "conclusion": "success",
         "mode": "exact_source_dependency_migration_verified",
         "unresolved_count": 0
+      },
+      "followup_unscanned_change": {
+        "prior_local_codeql_commit": "1c7166ecf2452f3962669a5d91ba323dc4da17e0",
+        "scope": "Require existing Meteor-specific strict locale/fixed-release checks in the PYPDF continuation, and collect bounded evidence-only hashes after the original Agent gate. No original CodeQL result or broad safety approval claimed for this follow-up.",
+        "bound_paths_before_sha256": {
+          "scripts/check_agent_full_scope.py": "37c11ca176645539b14a9ade4837110951563508e810465cd0668728d394cfca",
+          ".github/workflows/security.yml": "d92a7cca11e03a0d7384d5b7d5e0126c99bd2c74255024dade5f7a6068b8e1b2"
+        },
+        "bound_paths_after_sha256": {
+          "scripts/check_agent_full_scope.py": "4d5ce28f55a0d9d83a785b18b2662d24e729bd7291ca60630b5fb0f538a9a591",
+          ".github/workflows/security.yml": "a7f7e6434621e9b859efa45c993301fe02d35a807ae26f2f183e4304ce763070"
+        }
       }
     },
     "binding_continuation": [
@@ -1686,11 +1698,11 @@
           },
           ".github/workflows/security.yml": {
             "before_sha256": "51c2bfad9bc1f3d23aed9fa089bdd5d5c8f15607a2bac5d6aabdc5ab2656fb05",
-            "after_sha256": "d92a7cca11e03a0d7384d5b7d5e0126c99bd2c74255024dade5f7a6068b8e1b2"
+            "after_sha256": "a7f7e6434621e9b859efa45c993301fe02d35a807ae26f2f183e4304ce763070"
           },
           "scripts/check_agent_full_scope.py": {
             "before_sha256": "508adb598d0781341be61bd4691d85484f08946b2ae0d703bf2fdd154fbf8f29",
-            "after_sha256": "37c11ca176645539b14a9ade4837110951563508e810465cd0668728d394cfca"
+            "after_sha256": "4d5ce28f55a0d9d83a785b18b2662d24e729bd7291ca60630b5fb0f538a9a591"
           },
           "uv.lock": {
             "before_sha256": "5a67fc7a169f8a48c071693ead2a70785ca6e0c3f27e8c2db47ed2e0545f807b",
@@ -1710,8 +1722,8 @@
     "changed_source_rationale": {
       "business-backend/pom.xml": "The changed managed Spring Boot patch release is evidenced by the actual Maven dependency/source verification and Java regression. The originally reviewed production Java source and review proof stay byte-identical.",
       "Dockerfile": "The added native build step applies the precisely verified upstream maintenance backport against the same stable OpenSSL base using the existing build process. All unchanged source/proof paths and reviewed runtime evidence boundaries remain subject to the original contract. Actual rebuilt Agent is still required.",
-      ".github/workflows/security.yml": "Keep both original CodeQL jobs, query configuration, threshold, artifact and failure behavior. Pin only the renewed exact review file in both existing gate commands; earlier inventory collection remains independent of gate decisions.",
-      "scripts/check_agent_full_scope.py": "The pypdf version-specific source/closure continuation requires exact bound inputs and preserves the old observed finding identities; additional observed findings still fail the original gate.",
+      ".github/workflows/security.yml": "Keep both original CodeQL jobs, query configuration, threshold, artifact and failure behavior. Pin only the renewed exact review file in both existing gate commands; earlier inventory collection remains independent of gate decisions. The additional selected native digest-only diagnostic runs after the unchanged original gate and depends on successful original standard build and same-run passive identity; it has no approval semantics. The new collection and upload also require the job not to have been cancelled.",
+      "scripts/check_agent_full_scope.py": "The pypdf version-specific source/closure continuation requires exact bound inputs and preserves the old observed finding identities; additional observed findings still fail the original gate. The previously required Meteor locale and fixed-release checks also apply to its PYPDF continuation; preserve the original constraints.",
       "uv.lock": "The updated exact Python lock is independently matched to the source inventory continuation; historical dependency closure evidence is not represented as proof of the new runtime artifact.",
       "tests/test_fs_workflow_gate.py": "Add coverage of exact Maven resolution preparation and failure, current source profile routing, source-scan identity and historical source verification. The original production gate has not been replaced by the tests.",
       "scripts/check_grafana_source_scan_20261121.py": "The renewed current exact dependency inventory preserves historical identities, the current observed-result comparison and original requirement that additional findings remain unresolved. The actual 954 source/dependency job succeeded; rebuilt Agent and both renewed CodeQL jobs still must pass."
