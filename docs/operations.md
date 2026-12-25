@@ -14,6 +14,20 @@
 4. 首次访问且尚未加入任何工作空间时，系统自动创建空间并授予管理员角色。管理员可管理成员、审计、导出和删除。researcher 可研究与上传，viewer 只读。
 5. `migrate` 显示 `Exited (0)` 表示迁移成功。暂停源码环境使用 `python scripts/local.py stop`，带上启动时相同的项目名、覆盖文件和观测参数。已有部署继续使用原有配置和启动命令，保留容器和持久化卷。
 
+## 本机启动排错
+
+按 [README](../README.md#v101-快速上手) 取得并沿用同一版本、项目名和 Compose 参数（示例变量 `@composeFiles`）。下表的诊断均先核对目标环境，不启动或覆盖原本机其他实例。
+
+| 现象 | 先检查 |
+| --- | --- |
+| 配置缺失或 Docker 不可用 | 所选源码版本、Linux/amd64 Engine、`python scripts/local.py check` 的明确错误；`check` 不验证 API 密钥有效性 |
+| 下载断流或摘要不符 | 保留失败文件和日志，检查官方获取路径；不修改预期摘要接受错误页面 |
+| 网页未就绪 | 用所选路线的同一套 Compose 参数执行 `ps`／`logs`，查看身份、数据库、迁移和 Worker；不要切换项目误查日常实例 |
+| 无法调用模型或检索 | 检查对应官方端点、凭据、额度和嵌入配置；不要把官方密钥发给旧代理 |
+| 首次构建或特征库下载失败 | `unexpected EOF` 时检查 Docker 引擎到源站的网络，从失败步骤继续。ClamAV 需主库和日更库，上传前用 `docker compose @composeFiles exec clamav clamdscan --version` 核对病毒库版本与日期 |
+| Docker 地址池耗尽 | 用 `docker network ls` 和 `docker network inspect` 核对网段，为本项目配置未使用的网段 |
+| 内部资料无法索引或研究 | 核对处理授权、扫描状态和文档权限。修改 `.env` 后用原编排参数更新相关服务，单纯重启旧容器不会应用新配置 |
+
 ## 资料扫描与索引
 
 默认未授权内部模型处理，索引会被拒绝。按[配置说明](source-release.md#克隆后启动)核对处理范围并授权后再导入。

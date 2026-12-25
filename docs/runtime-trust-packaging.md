@@ -2,6 +2,10 @@
 
 Python 镜像从签名的 CPython 3.11.18 源码构建，使用固定摘要的 Debian 13 distroless 基础镜像。构建阶段校验 SQLite 和 zlib 的 Debian 包摘要，保留包记录和动态链接。构建过程还会为 SQLite 3.55.0 应用 FTS5 补丁，重新编译共享库并核对 SHA-256。最终镜像用这份共享库替换发行包中的库。`uv 0.13.6` 仅用于构建阶段安装依赖。详见[应用配方](../Dockerfile)和[运行层整理工具](../scripts/prepare_python_runtime.py)。
 
+当前源码的 Java Backend 固定官方 Debian 13 Distroless 子 manifest 和 Temurin 21.0.13.1+2 实际运行文件，不依赖 Shell。已有 [官方基础身份签验](native-jvm-security-gate.md)，实际应用候选仍使用原全量扫描、JVM 文件、包记录与 OCI 有序层核验。
+
+Web 由 [前端 Dockerfile](../frontend/Dockerfile) 自行构建。构建工具为固定公开 APKO v1.5.26；[包锁](../frontend/docker/wolfi-packages.lock.json) 固定 29 个 Linux/amd64 Wolfi APK 的精确版本、包摘要与来源，[受控构建脚本](../frontend/docker/wolfi_build.py) 验证官方签署索引、实际控制记录与 payload，随后在无网络的构建步骤生成和复核独立根文件系统。最终 Nginx 层只包含运行时和当前 Web 应用。实际新镜像仍须以完整 all-severity 原始扫描、真实 APK DB、镜像配置／层、健康检查和部署验收证明；这些构建规则不意味着尚未检查的正式版本已发布。
+
 ## CA与时区
 
 应用和 etcd 各自在构建配方中校验包摘要。[信任数据工具](../scripts/prepare_runtime_trust.py)核对包名、版本及证书指纹，替换完整 CA 目录、bundle、OpenSSL 别名、配置和包记录，再展开为最终运行层。完整替换可避免旧证书因层叠加而残留。[历史审查记录](../deployment/runtime-packages.lock.json)保留了当时的依赖和工具版本。核对现行构建输入时请直接查阅配方和脚本。

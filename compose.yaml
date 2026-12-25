@@ -243,7 +243,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 30s
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/readyz && wget -q -O /dev/null http://127.0.0.1:8080/health"]
+      test: ["CMD", "/usr/bin/java", "-cp", "/app/runtime-probe", "HealthProbe", "8080", "ready-and-health"]
       interval: 10s
       timeout: 5s
       retries: 10

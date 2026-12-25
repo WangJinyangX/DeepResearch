@@ -770,8 +770,8 @@ def test_followup_current_codeql_record_binds_actual_current_sources_and_keeps_a
     assert subprocess.check_output(["git", "rev-parse", prior_revision + "^{tree}"], cwd=root).decode().strip() == (
         "0f484389c641c1ac75827e76384f7fb596627001")
     subprocess.run(["git", "merge-base", "--is-ancestor", prior_revision, "HEAD"], cwd=root, check=True)
-    historical_changed = {".github/workflows/security.yml", "scripts/check_agent_full_scope.py",
-                          "tests/test_fs_workflow_gate.py"}
+    historical_changed = {name for row in current["findings"] for name in row["evidence_sha256"]
+                          if name not in row["historical_evidence_paths"]}
     historic_names = sorted(historical_changed)
     request = ("".join(prior_revision + ":" + name + "\n" for name in historic_names)).encode("utf-8")
     raw = subprocess.check_output(["git", "cat-file", "--batch"], cwd=root, input=request)
@@ -821,8 +821,8 @@ def test_sqlite_source_current_codeql_review_preserves_exact_identities_and_curr
     assert subprocess.check_output(["git", "rev-parse", prior_revision + "^{tree}"], cwd=root).decode().strip() == (
         "bccd26368cf726347a5276d46fed175279b9d9ce")
     subprocess.run(["git", "merge-base", "--is-ancestor", prior_revision, "HEAD"], cwd=root, check=True)
-    historical_changed = {".github/workflows/security.yml", "scripts/check_agent_full_scope.py",
-                          "tests/test_fs_workflow_gate.py"}
+    historical_changed = {name for row in current["findings"] for name in row["evidence_sha256"]
+                          if name not in row["historical_evidence_paths"]}
     historic_names = sorted(historical_changed)
     request = ("".join(prior_revision + ":" + name + "\n" for name in historic_names)).encode("utf-8")
     raw = subprocess.check_output(["git", "cat-file", "--batch"], cwd=root, input=request)
@@ -869,13 +869,36 @@ def test_official_source_maintenance_current_codeql_review_preserves_exact_ident
     assert continuation["new_real_codeql_scan_required"] is True
     for key in previous.keys() - {"findings"}:
         assert current[key] == previous[key]
+    # The last actual published-main source-maintenance review remains a
+    # historical exact S proof, not approval of the new runtime source.
+    prior_revision = "5c7614977ec7d97b5d536e204c317fc5214ae60c"
+    assert subprocess.check_output(["git", "rev-parse", prior_revision + "^{tree}"], cwd=root).decode().strip() == (
+        "3a023693b0c2bf6e3e7a2326f08acb9d206151d6")
+    subprocess.run(["git", "merge-base", "--is-ancestor", prior_revision, "HEAD"], cwd=root, check=True)
+    historical_changed = {name for row in current["findings"] for name in row["evidence_sha256"]
+                          if name not in row["historical_evidence_paths"]}
+    historic_names = sorted(historical_changed)
+    request = ("".join(prior_revision + ":" + name + "\n" for name in historic_names)).encode("utf-8")
+    raw = subprocess.check_output(["git", "cat-file", "--batch"], cwd=root, input=request)
+    stream = io.BytesIO(raw)
+    historic_sha256 = {}
+    for name in historic_names:
+        header = stream.readline().decode("ascii").split()
+        assert len(header) == 3 and len(header[0]) == 40 and header[1] == "blob"
+        size = int(header[2])
+        data = stream.read(size)
+        assert len(data) == size and stream.read(1) == b"\n"
+        historic_sha256[name] = hashlib.sha256(data).hexdigest()
+    assert not stream.read(1) and set(historic_sha256) == historical_changed
     changed = {}
     for i, (before, after) in enumerate(zip(previous["findings"], current["findings"], strict=True)):
         assert {k: v for k, v in before.items() if k != "evidence_sha256"} == {
             k: v for k, v in after.items() if k != "evidence_sha256"}
         assert before["evidence_sha256"].keys() == after["evidence_sha256"].keys()
         for name, digest in after["evidence_sha256"].items():
-            assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+            actual = (historic_sha256[name] if name in historical_changed else
+                      hashlib.sha256((root / name).read_bytes()).hexdigest())
+            assert actual == digest
             old_digest = before["evidence_sha256"][name]
             if old_digest != digest:
                 assert name not in after["historical_evidence_paths"]
@@ -884,3 +907,68 @@ def test_official_source_maintenance_current_codeql_review_preserves_exact_ident
     assert set(changed) == {"3"}
     assert set(changed["3"]) == {".github/workflows/security.yml", "scripts/check_agent_full_scope.py",
                                   "tests/test_fs_workflow_gate.py"}
+
+def test_official_runtime_current_review_keeps_exact_prior_findings_and_requires_all_current_sources():
+    root = Path(__file__).resolve().parents[1]
+    previous_path = root / "deployment/security/codeql-reviewed-findings-20261225-source-maintenance-current.json"
+    current_path = root / "deployment/security/codeql-reviewed-findings-20261226-official-runtime-current.json"
+    previous = json.loads(previous_path.read_bytes())
+    current = json.loads(current_path.read_bytes())
+    continuation = current["official_runtime_continuation_20261226"]
+    assert continuation["prior_exact_review"]["sha256"] == hashlib.sha256(previous_path.read_bytes()).hexdigest()
+    assert continuation["severity_threshold"] == 7.0
+    assert continuation["risk_acceptance"] is continuation["new_findings_exempted"] is False
+    assert continuation["final_codeql_gate_claimed"] is False
+    assert continuation["new_real_codeql_scan_required"] is True
+    for key in previous.keys() - {"findings"}:
+        assert current[key] == previous[key]
+    changed, added = {}, {}
+    expected_new = {
+        'business-backend/runtime/HealthProbe.java',
+        'business-backend/runtime/HealthProbeTest.java',
+        'deployment/compose/compose.performance.yaml',
+        'deployment/security/backend-distroless-runtime-20261226.json',
+        'deployment/security/backend-distroless-official-amd64-config.json',
+        'deployment/security/backend-distroless-official-signature-receipt.json',
+        'deployment/security/jre-manifests/business-java-distroless.json',
+        'frontend/.dockerignore',
+        'frontend/docker/nginx-main.conf',
+        'frontend/docker/web-entrypoint.sh',
+        'frontend/docker/wolfi-packages.lock.json',
+        'frontend/docker/wolfi.apko.yaml',
+        'frontend/docker/wolfi_build.py',
+        'frontend/docker/apko-source-tool-signature.json',
+        'scripts/check_backend_distroless_runtime.py',
+        'scripts/check_web_wolfi_scope.py',
+        'scripts/publish_application_packages.py',
+        'scripts/verify_runtime_source.py',
+        'scripts/run_history_aware_quality.py',
+        'tests/test_backend_distroless_runtime_contract.py',
+        'tests/test_backend_distroless_integration.py',
+        'tests/test_backend_busybox_20261113.py',
+        'tests/test_web_wolfi_build.py',
+        'tests/test_web_wolfi_scope.py',
+        'tests/test_web_runtime_source_contract.py',
+        'tests/test_application_package_publication.py',
+        'tests/test_codeql_results.py',
+    }
+    for i, (before, after) in enumerate(zip(previous["findings"], current["findings"], strict=True)):
+        assert {k: v for k, v in before.items() if k != "evidence_sha256"} == {
+            k: v for k, v in after.items() if k != "evidence_sha256"}
+        before_map, after_map = before["evidence_sha256"], after["evidence_sha256"]
+        assert before_map.keys() <= after_map.keys()
+        for name, digest in after_map.items():
+            assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+            if name not in before_map:
+                assert name not in after["historical_evidence_paths"]
+                added.setdefault(str(i), {})[name] = digest
+            elif before_map[name] != digest:
+                assert name not in after["historical_evidence_paths"]
+                changed.setdefault(str(i), {})[name] = {"before_sha256": before_map[name], "after_sha256": digest}
+    assert changed == continuation["current_source_binding_changes"]
+    assert added == continuation["additional_strict_current_source_bindings"]
+    assert set(changed) == set(added) == {"3"}
+    assert set(changed["3"]) == {".github/workflows/security.yml", "business-backend/Dockerfile",
+        "compose.yaml", "deployment/compose/compose.cloud.yaml", "frontend/Dockerfile",
+        "scripts/runtime_ci_inventory.py", "tests/test_fs_workflow_gate.py"}
+    assert set(added["3"]) == expected_new

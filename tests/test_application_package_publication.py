@@ -231,7 +231,7 @@ def test_complete_clean_publication_scan_passes_without_changing_report():
     assert scan == before
 
 
-@pytest.mark.parametrize('failure', [None, 'portable-config', 'exit', 'missing-busybox', 'different-image', 'retag', 'timeout'])
+@pytest.mark.parametrize('failure', [None, 'portable-config', 'exit', 'missing-runtime', 'different-image', 'retag', 'timeout', 'nonzero-raw', 'wrong-signature', 'wrong-profile', 'missing-base'])
 def test_backend_native_gate_binds_the_same_loaded_archive_and_propagates_failure(tmp_path, monkeypatch, failure):
     config = b'{"os":"linux","architecture":"amd64"}'
     image = {'service': 'backend', 'archive_tag': 'dr-package-candidate-backend:v0.1.4-' + 'a' * 12,
@@ -239,6 +239,9 @@ def test_backend_native_gate_binds_the_same_loaded_archive_and_propagates_failur
     inspection = {'Id': 'sha256:' + 'b' * 64, 'RootFS': {'Layers': ['layer']}, 'Config': {'User': 'app'}}
     output = tmp_path / 'security'
     output.mkdir()
+    profile = tmp_path / 'synthetic-current-profile.json'
+    profile.write_text(json.dumps({'official_signature_verified': True, 'official_signature_receipt_sha256': 'e' * 64}))
+    monkeypatch.setattr(publication, 'BACKEND_DISTROLESS_PROFILE', profile)
     inspected = []
 
     def inspect(command):
@@ -256,7 +259,7 @@ def test_backend_native_gate_binds_the_same_loaded_archive_and_propagates_failur
 
     def native(command, **kwargs):
         calls.append(command)
-        assert command[:2] == [sys.executable, str(publication.ROOT / 'scripts/check_backend_runtime_20261121.py')]
+        assert command[:2] == [sys.executable, str(publication.ROOT / 'scripts/check_backend_distroless_runtime.py')]
         assert command[command.index('--image') + 1] == image['archive_tag']
         assert kwargs['env'] == {'FIXTURE': 'no-secret'} and 'shell' not in kwargs
         if failure == 'timeout':
@@ -264,11 +267,24 @@ def test_backend_native_gate_binds_the_same_loaded_archive_and_propagates_failur
         directory = Path(command[command.index('--output-dir') + 1])
         directory.mkdir()
         summary = {'passed': True, 'actual_image_id': inspection['Id'], 'raw_report_modified': False,
-                   'runtime': {'raw_findings': 2, 'verified_fixed': 2, 'unresolved': 0}}
-        if failure == 'missing-busybox':
+                   'current_profile_sha256': publication.file_hash(profile),
+                   'official_signature_receipt_sha256': 'e' * 64,
+                   'official_base': {'base_layer_prefix_exact': True, 'official_base_layer_count': 34,
+                                     'ordered_actual_diff_ids': inspection['RootFS']['Layers']},
+                   'runtime': {'raw_findings': 0, 'verified_fixed': 0, 'unresolved': 0,
+                               'risk_acceptance': False, 'complete_package_identity_exact': True}}
+        if failure == 'missing-runtime':
             summary.pop('runtime')
         if failure == 'different-image':
             summary['actual_image_id'] = 'sha256:' + 'c' * 64
+        if failure == 'nonzero-raw':
+            summary['runtime'].update(raw_findings=1, verified_fixed=1)
+        if failure == 'wrong-signature':
+            summary['official_signature_receipt_sha256'] = 'f' * 64
+        if failure == 'wrong-profile':
+            summary['current_profile_sha256'] = 'f' * 64
+        if failure == 'missing-base':
+            summary.pop('official_base')
         (directory / 'summary.json').write_text(json.dumps(summary))
         return subprocess.CompletedProcess(command, 1 if failure == 'exit' else 0, b'fixture', b'')
 
@@ -306,7 +322,7 @@ def test_outer_backend_publication_route_requires_native_after_raw_zero(tmp_path
         if command == ['trivy', '--version']:
             return subprocess.CompletedProcess(command, 0, b'Version: 0.75.0\n', b'')
         raw = image_scan()
-        raw['Results'][0]['Type'] = 'alpine'
+        raw['Results'][0]['Type'] = 'debian'
         raw['Results'][1]['Type'] = 'jar'
         if raw_finding:
             raw['Results'][0]['Vulnerabilities'] = [{'VulnerabilityID': 'CVE-TEST-1',
@@ -461,3 +477,89 @@ def test_loaded_archive_is_scanned_and_blocked_before_any_registry_write(tmp_pat
     assert (directory / ("raw.private.json" if secret else "raw.json")).read_bytes() == original_report[0]
     assert "fixture-sensitive-match" not in (directory / "verdict.json").read_text()
     assert (directory / "raw.json").exists() is not secret
+
+
+@pytest.mark.parametrize('service,os_type,language', [('backend','debian','jar'), ('web','wolfi',None)])
+def test_current_application_os_identity_is_mandatory_and_old_alpine_is_not_accepted(service, os_type, language):
+    raw = image_scan()
+    image = dict(manifest()["images"][0], service=service)
+    raw['Results'][0]['Type'] = os_type
+    if service == "web":
+        raw["Metadata"]["OS"] = {"Family":"wolfi"}
+        raw["Results"][0]["Packages"] = [{"Name":n,"Version":v["V"]} for n,v in publication.exact_lock().items()]
+    if language:
+        raw['Results'][1]['Type'] = language
+    else:
+        raw['Results'].pop()
+    now = datetime.now(timezone.utc)
+    def evaluate():
+        return publication_scan_verdict(raw, image, ["sha256:" + "e"*64], now-timedelta(seconds=5), now+timedelta(seconds=5))
+    assert evaluate()['passed'] is True
+    raw['Results'][0]['Type'] = 'alpine'
+    with pytest.raises(ValueError, match='Required application OS'):
+        evaluate()
+
+@pytest.mark.parametrize("change", [None,"missing","extra","wrong-version","duplicate","raw","secret"])
+def test_publication_exact_Wolfi_package_scan_preserves_original_raw_zero(change):
+    image=dict(manifest()["images"][0], service="web")
+    raw=image_scan()
+    raw["Metadata"]["OS"]={"Family":"wolfi"}
+    result=raw["Results"][0]
+    result["Type"]="wolfi"
+    raw["Results"].pop()
+    result["Packages"]=[{"Name":n,"Version":row["V"]} for n,row in publication.exact_lock().items()]
+    if change=="missing":
+        result["Packages"].pop()
+    if change=="extra":
+        result["Packages"].append({"Name":"unknown","Version":"1"})
+    if change=="wrong-version":
+        result["Packages"][0]["Version"]+="bad"
+    if change=="duplicate":
+        result["Packages"].append(dict(result["Packages"][0]))
+    if change=="raw":
+        pkg=result["Packages"][0]
+        result["Vulnerabilities"]=[{"VulnerabilityID":"SYNTHETIC-RAW","PkgName":pkg["Name"],"InstalledVersion":pkg["Version"],"Severity":"LOW"}]
+    if change=="secret":
+        result["Secrets"]=[{"Severity":"LOW"}]
+    now=datetime.now(timezone.utc)
+    def invoke():return publication_scan_verdict(raw,image,["sha256:"+"e"*64],now-timedelta(seconds=5),now+timedelta(seconds=5))
+    if change in {"missing","extra","wrong-version","duplicate"}:
+        with pytest.raises(ValueError):
+            invoke()
+    else:
+        assert invoke()["passed"] is (change is None)
+
+
+@pytest.mark.parametrize("failure", [None,"config","layers","db","db-image","lock","retag"])
+def test_publication_web_DB_gate_binds_same_accepted_archive_and_all_packages(monkeypatch,failure):
+    config=b'{"os":"linux","architecture":"amd64"}'
+    image={"service":"web","archive_tag":"synthetic-web","image_id":"sha256:"+hashlib.sha256(config).hexdigest()}
+    diff_ids=["sha256:"+"a"*64]
+    engine="sha256:"+"b"*64
+    inspection={"Id":engine,"RootFS":{"Layers":diff_ids},"Config":{"User":"65532"}}
+    seen=[]
+    def inspect(command):
+        assert command==["docker","image","inspect",image["archive_tag"]]
+        seen.append(command)
+        row=copy.deepcopy(inspection)
+        if failure=="layers":
+            row["RootFS"]["Layers"]=[]
+        if failure=="retag" and len(seen)==2:
+            row["Id"]="sha256:"+"c"*64
+        return json.dumps([row]).encode()
+    monkeypatch.setattr(publication.subprocess,"check_output",inspect)
+    monkeypatch.setattr(publication.check_agent_full_scope,"capture_actual_config",lambda _:b"wrong" if failure=="config" else config)
+    def db(image_id,actual_diff_ids):
+        assert image_id==engine and actual_diff_ids==diff_ids
+        if failure=="db":
+            raise ValueError("synthetic incomplete database")
+        return {"passed":True,"accepted_image_id":"unexpected" if failure=="db-image" else engine,
+                "diff_ids":diff_ids,"package_count":29,"container_started":False,
+                "exact_lock_sha256":"unexpected" if failure=="lock" else publication.file_hash(publication.WEB_PACKAGE_LOCK)}
+    monkeypatch.setattr(publication.check_web_wolfi_scope,"verify_loaded_web_database",db)
+    if failure:
+        with pytest.raises(ValueError):
+            publication.verify_web_package_database(image,diff_ids)
+    else:
+        r=publication.verify_web_package_database(image,diff_ids)
+        assert r["passed"] and r["accepted_archive_image_id"]==image["image_id"]

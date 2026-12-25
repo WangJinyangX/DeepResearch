@@ -16,6 +16,19 @@ python scripts/local.py init
 
 默认 `ALLOW_INTERNAL_MODEL_PROCESSING=false`，可先试公开研究。资料索引和内部研究都需要允许已配置的服务处理内部数据。确认文本、图片、嵌入与重排的处理范围后，才在启动前设为 `true`。内部模式关闭公开网页搜索，仍会调用已配置的服务。
 
+### 模型、搜索及内部资料授权
+
+模型、嵌入和搜索可能产生费用；只在私密 `.env` 配置对应已授权供应商。不打印或提交密钥。
+
+| 配置 | 新安装时如何填写 |
+| --- | --- |
+| `LLM_API_KEY`、`EMBEDDING_API_KEY` | 分别填入模型和嵌入凭据。默认均使用官方 OpenAI 端点，嵌入为 `text-embedding-3-large`，3072 维 |
+| `RERANKER_PROVIDER=openai` | 默认 `gpt-6-luna` 复用 `LLM_API_KEY`，留空 `RERANKER_API_KEY`。仅启用独立 `http` 重排时填写对应服务的专用密钥。关闭重排设 `RERANKER_ENABLED=false` |
+| `WEB_SEARCH_PROVIDER=openai` | 默认使用 OpenAI 联网搜索。改用 `bocha` 时另填 `BOCHA_API_KEY` |
+| `ALLOW_INTERNAL_MODEL_PROCESSING=false` | 默认禁止内部资料索引和内部研究。只试公开研究可保持默认。需要使用内部资料时，先确认供应商可处理问题、资料片段、会话和图片，再于启动前显式设为 `true` |
+
+数据库、存储和管理端凭据自动生成。需要平台治理时将身份服务的账号 `sub` 填入 `PLATFORM_OPERATOR_SUBJECTS`，多个值用逗号分隔。已有索引需保留原嵌入配置，变更前先做[影子索引迁移](production-readiness.md#历史索引迁移与回退)。
+
 联网搜索有两层等待配置：`WEB_SEARCH_TIMEOUT_SECONDS` 限制一次完整搜索，`REQUEST_TIMEOUT_SECONDS` 限制其中一次供应商 HTTP 请求。`v1.0.1` 的新安装模板和 Compose 缺省值均为 120 秒；已有 `.env` 不会自动重写，显式配置的较短等待仍会生效，需维护者按实际需要同时调整两者。较短的外层等待会先取消仍在执行的请求；2026-11-13 的隔离测试保留了外层 20 秒、请求级 120 秒的超时失败，不能只提高请求级等待就认为搜索可等待 120 秒。取消后若未收到响应，供应商执行和费用仍未知，保留预留并核实后再决定是否发起新请求；增加等待时间不改变引用、事实或质量门槛，也不保证供应商会在时限内成功。
 
 补齐服务凭据时支持 Windows UTF-8 BOM 配置；重复键按 Compose 的最后一次赋值判断，只补齐最终为空的值，不轮换最终已填写的密码。首次修改前的副本按原始字节保留，再次运行不会覆盖它。

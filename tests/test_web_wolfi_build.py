@@ -1,0 +1,229 @@
+"""Lightweight tests of the Web's exact package and OCI evidence contracts."""
+from __future__ import annotations
+
+import copy
+import gzip
+import hashlib
+import io
+from pathlib import Path
+import tarfile
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from frontend.docker import wolfi_build as web
+
+
+def packed_file(name, payload):
+    stream = io.BytesIO()
+    with tarfile.open(fileobj=stream, mode='w') as archive:
+        member = tarfile.TarInfo(name)
+        member.size = len(payload)
+        archive.addfile(member, io.BytesIO(payload))
+    return gzip.compress(stream.getvalue(), mtime=0)
+
+
+def installed(lock):
+    return ('\n\n'.join('\n'.join(k + ':' + row[k] for k in web.INSTALLED_FIELDS)
+                         for row in lock.values()) + '\n\n').encode()
+
+
+def scan(lock):
+    return {'Metadata': {'OS': {'Family': 'wolfi'}}, 'Results': [
+        {'Class': 'os-pkgs', 'Type': 'wolfi',
+         'Packages': [{'Name': p, 'Version': item['V'].rsplit('-', 1)[0],
+                       'Release': item['V'].rsplit('-', 1)[1]}
+                      for p, item in lock.items()]}
+    ]}
+
+
+class WebWolfiInputs(unittest.TestCase):
+    def setUp(self):
+        self.lock = web.exact_lock()
+
+    def test_required_busybox_find_and_original_applets_contract(self):
+        executable = '/usr/bin/busybox'
+        applets = {'sh', 'cat', 'wget', 'sha256sum', 'mktemp', 'rm', 'chmod', 'mv', 'ln', 'find'}
+        for failure in (None, 'missing-find', 'missing-original', 'wrong-print0', 'unexpected-special'):
+            commands = []
+
+            def actual(*args):
+                commands.append(args)
+                if args == (executable, '--list'):
+                    present = applets - ({'find'} if failure == 'missing-find' else
+                                         {'wget'} if failure == 'missing-original' else set())
+                    return ('\n'.join(sorted(present)) + '\n').encode()
+                if args == (executable, 'find', executable, '-type', 'f', '-print0'):
+                    return b'wrong' if failure == 'wrong-print0' else (executable + '\0').encode()
+                self.assertEqual(args, (executable, 'find', executable, '!', '-type', 'f', '!', '-type',
+                                        'd', '-print0'))
+                return b'unexpected\0' if failure == 'unexpected-special' else b''
+
+            if failure is None:
+                web.verify_required_busybox(actual)
+                self.assertEqual(len(commands), 3)
+            else:
+                with self.assertRaises(ValueError):
+                    web.verify_required_busybox(actual)
+
+    def test_actual_official_apko_signature_receipt(self):
+        self.assertEqual(web.verify_apko_receipt(), web.APKO_RECEIPT_SHA)
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder) / 'receipt.json'
+            for raw in (b'{}', web.APKO_RECEIPT.read_bytes() + b'changed'):
+                p.write_bytes(raw)
+                with self.assertRaises(ValueError):
+                    web.verify_apko_receipt(p)
+
+    def test_exact_executable_bytes_from_authenticated_archive_before_execution(self):
+        binary = b'ordinary synthetic tool bytes; not executable here'
+        source = packed_file('apko_1.5.26_linux_amd64/apko', binary)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / web.APKO_SOURCE_ARCHIVE).write_bytes(source)
+            executable = root / 'apko'
+            executable.write_bytes(binary)
+            with patch.object(web, 'APKO_SIZE', len(source)), patch.object(web, 'APKO_SHA', web.digest(source)), \
+                 patch.object(web, 'verify_apko_receipt', return_value='test-receipt'):
+                self.assertEqual(web.verify_apko_executable(root)['apko_binary_sha256'], web.digest(binary))
+                executable.write_bytes(binary[:-1] + b'!')
+                with self.assertRaises(ValueError):
+                    web.verify_apko_executable(root)
+                executable.write_bytes(binary)
+                (root / web.APKO_SOURCE_ARCHIVE).write_bytes(source[:-1] + b'!')
+                with self.assertRaises(ValueError):
+                    web.verify_apko_executable(root)
+
+    def test_exact_complete_lock(self):
+        self.assertEqual(len(self.lock), 29)
+        self.assertEqual(sum(int(x['S']) for x in self.lock.values()), 9598671)
+        self.assertTrue(all(web.SHA256.fullmatch(x['apk_sha256']) for x in self.lock.values()))
+
+    def test_installed_database_exact(self):
+        self.assertEqual(set(web.verify_installed(installed(self.lock), self.lock)), set(self.lock))
+
+    def test_database_rejects_missing(self):
+        subset = self.lock.copy()
+        subset.pop(next(iter(subset)))
+        with self.assertRaises(ValueError):
+            web.verify_installed(installed(subset), self.lock)
+
+    def test_database_rejects_identity_difference(self):
+        changed = copy.deepcopy(self.lock)
+        changed[next(iter(changed))]['C'] = 'Q1wrong'
+        with self.assertRaises(ValueError):
+            web.verify_installed(installed(changed), self.lock)
+
+    def test_database_rejects_duplicate(self):
+        with self.assertRaises(ValueError):
+            web.verify_installed(installed(self.lock) + installed(self.lock), self.lock)
+
+    def test_scan_exact_29(self):
+        self.assertEqual(set(web.verify_package_scan(scan(self.lock), self.lock)), set(self.lock))
+
+    def test_scan_missing_os(self):
+        wrong = scan(self.lock)
+        wrong['Metadata']['OS']['Family'] = 'alpine'
+        with self.assertRaises(ValueError):
+            web.verify_package_scan(wrong, self.lock)
+
+    def test_scan_missing_package(self):
+        wrong = scan(self.lock)
+        wrong['Results'][0]['Packages'].pop()
+        with self.assertRaises(ValueError):
+            web.verify_package_scan(wrong, self.lock)
+
+    def test_scan_extra_package(self):
+        wrong = scan(self.lock)
+        wrong['Results'][0]['Packages'].append({'Name': 'extra', 'Version': '1-r0'})
+        with self.assertRaises(ValueError):
+            web.verify_package_scan(wrong, self.lock)
+
+    def test_scan_wrong_version(self):
+        wrong = scan(self.lock)
+        wrong['Results'][0]['Packages'][0]['Release'] = 'r999'
+        with self.assertRaises(ValueError):
+            web.verify_package_scan(wrong, self.lock)
+
+    def test_scan_missing_result(self):
+        wrong = scan(self.lock)
+        wrong['Results'].clear()
+        with self.assertRaises(ValueError):
+            web.verify_package_scan(wrong, self.lock)
+
+    def test_scan_duplicate_result(self):
+        wrong = scan(self.lock)
+        wrong['Results'].append(copy.deepcopy(wrong['Results'][0]))
+        with self.assertRaises(ValueError):
+            web.verify_package_scan(wrong, self.lock)
+
+    def test_gzip_member_boundaries(self):
+        a, b = packed_file('one', b'abc'), packed_file('two', b'def')
+        parts = web.gzip_members(a + b, 2, 1024 * 1024)
+        self.assertEqual(parts[0][0], a)
+        self.assertEqual(web.get_tar_file(parts[1][1], 'two'), b'def')
+
+    def test_gzip_rejects_missing_member(self):
+        a = packed_file('one', b'abc')
+        with self.assertRaises(ValueError):
+            web.gzip_members(a, 2, 1024 * 1024)
+
+    def test_gzip_rejects_truncated_member(self):
+        a = packed_file('one', b'abc')
+        with self.assertRaises((ValueError, EOFError)):
+            web.gzip_members(a[:-7], 1, 1024 * 1024)
+
+    def test_apk_wrong_full_bytes_rejected_before_parse(self):
+        row = next(iter(self.lock.values()))
+        with self.assertRaises(ValueError):
+            web.verify_apk(b'wrong', Path('unused'), row)
+
+    def test_oci_descriptor_identity(self):
+        data = b'artifact'
+        h = hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            blob = root / 'blobs' / 'sha256' / h
+            blob.parent.mkdir(parents=True)
+            blob.write_bytes(data)
+            self.assertEqual(web.descriptor(root, {'digest': 'sha256:' + h, 'size': len(data)}), blob)
+            blob.write_bytes(b'changed!')
+            with self.assertRaises(ValueError):
+                web.descriptor(root, {'digest': 'sha256:' + h, 'size': len(data)})
+
+    def test_regular_rootfs_member(self):
+        data = packed_file('usr/share/example', b'real')
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'rootfs'
+            with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
+                web.safe_rootfs(archive, out)
+            self.assertEqual((out / 'usr/share/example').read_bytes(), b'real')
+
+    def test_rootfs_duplicate_detection(self):
+        data = io.BytesIO()
+        with tarfile.open(fileobj=data, mode='w') as archive:
+            for _ in range(2):
+                archive.addfile(tarfile.TarInfo('same'))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'rootfs'
+            with tarfile.open(fileobj=io.BytesIO(data.getvalue()), mode='r:') as archive:
+                with self.assertRaises(ValueError):
+                    web.safe_rootfs(archive, out)
+            self.assertFalse(out.exists())
+
+    def test_oci_metadata_requires_fidelity(self):
+        data = io.BytesIO()
+        with tarfile.open(fileobj=data, mode='w') as archive:
+            member = tarfile.TarInfo('file')
+            member.pax_headers = {'SCHILY.xattr.user.test': 'attribute'}
+            archive.addfile(member)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'rootfs'
+            with tarfile.open(fileobj=io.BytesIO(data.getvalue()), mode='r:') as archive:
+                with self.assertRaises(ValueError):
+                    web.safe_rootfs(archive, out)
+            self.assertFalse(out.exists())
+
+
+if __name__ == '__main__':
+    unittest.main()

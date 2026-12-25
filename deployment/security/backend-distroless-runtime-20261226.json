@@ -1,0 +1,502 @@
+{
+  "actual_base_dpkg_packages": [
+    [
+      "base-files",
+      "13.8+deb13u8",
+      "amd64"
+    ],
+    [
+      "ca-certificates",
+      "20250419+deb13u1",
+      "all"
+    ],
+    [
+      "fontconfig-config",
+      "2.15.0-2.3",
+      "amd64"
+    ],
+    [
+      "fonts-dejavu-core",
+      "2.37-8",
+      "all"
+    ],
+    [
+      "gcc-14-base",
+      "14.2.0-19",
+      "amd64"
+    ],
+    [
+      "libbrotli1",
+      "1.1.0-2+deb13u1",
+      "amd64"
+    ],
+    [
+      "libbz2-1.0",
+      "1.0.8-6",
+      "amd64"
+    ],
+    [
+      "libc-bin",
+      "2.41-12+deb13u6",
+      "amd64"
+    ],
+    [
+      "libc6",
+      "2.41-12+deb13u6",
+      "amd64"
+    ],
+    [
+      "libcrypt1",
+      "1:4.4.38-1",
+      "amd64"
+    ],
+    [
+      "libexpat1",
+      "2.9.0-1~deb13u1",
+      "amd64"
+    ],
+    [
+      "libfontconfig1",
+      "2.15.0-2.3",
+      "amd64"
+    ],
+    [
+      "libfreetype6",
+      "2.13.3+dfsg-1+deb13u2",
+      "amd64"
+    ],
+    [
+      "libgcc-s1",
+      "14.2.0-19",
+      "amd64"
+    ],
+    [
+      "libjpeg62-turbo",
+      "1:2.1.5-4",
+      "amd64"
+    ],
+    [
+      "liblcms2-2",
+      "2.16-2+deb13u2",
+      "amd64"
+    ],
+    [
+      "libpng16-16t64",
+      "1.6.48-1+deb13u6",
+      "amd64"
+    ],
+    [
+      "libstdc++6",
+      "14.2.0-19",
+      "amd64"
+    ],
+    [
+      "libuuid1",
+      "2.41.5-0+deb13u1",
+      "amd64"
+    ],
+    [
+      "media-types",
+      "13.0.0",
+      "all"
+    ],
+    [
+      "netbase",
+      "6.5",
+      "all"
+    ],
+    [
+      "temurin-21-jre",
+      "21.0.13.1.0+2-0",
+      "amd64"
+    ],
+    [
+      "tzdata",
+      "2026f-0+deb13u1",
+      "all"
+    ],
+    [
+      "tzdata-legacy",
+      "2026f-0+deb13u1",
+      "all"
+    ],
+    [
+      "zlib1g",
+      "1:1.3.dfsg+really1.3.1-1+deb13u1",
+      "amd64"
+    ]
+  ],
+  "actual_base_dpkg_status_files": {
+    "base-files": {
+      "bytes": 734,
+      "sha256": "afb433fbcdc710c10377cc992f99c44bdbf37e9467fe1aeeb226511c7d0eb64f",
+      "type": "file"
+    },
+    "base-files.md5sums": {
+      "bytes": 2604,
+      "sha256": "e92c92b2fe8997b40d50431e31e7af228d12b5d3739b7d8a35718d455ab03e5e",
+      "type": "file"
+    },
+    "ca-certificates": {
+      "bytes": 801,
+      "sha256": "3a43b8ed7f1a6116af114b5ad9f2c1b1dd462e39483e5181f2aa3e270acda128",
+      "type": "file"
+    },
+    "ca-certificates.md5sums": {
+      "bytes": 16471,
+      "sha256": "340eba2ff6ef254ed6a68f2389d2b70ce723f8ebc4a9da4edf05f7efa990ce05",
+      "type": "file"
+    },
+    "fontconfig-config": {
+      "bytes": 922,
+      "sha256": "38a3e7f194cc69c74e4ae57ad808096d164413f05589a960da24fc14d3602db0",
+      "type": "file"
+    },
+    "fontconfig-config.md5sums": {
+      "bytes": 4204,
+      "sha256": "04d5ced6f6cabc135e3a6558c12ad8bf4d83e0ac719ec3a439d7b1cf6fbe491f",
+      "type": "file"
+    },
+    "fonts-dejavu-core": {
+      "bytes": 997,
+      "sha256": "8068c899dcf23ae92352daa97f828721e688ba89f4ddb46b927e27ff0d5a6f18",
+      "type": "file"
+    },
+    "fonts-dejavu-core.md5sums": {
+      "bytes": 1043,
+      "sha256": "2a9fc2e212bafcd6c72e18e49edb5576eef4a013531842482b5429dce70c2ce9",
+      "type": "file"
+    },
+    "gcc-14-base": {
+      "bytes": 437,
+      "sha256": "3ab3a11930c188172cc07ca122c7646b8d2c832e1403e37f993c53ceb838df28",
+      "type": "file"
+    },
+    "gcc-14-base.md5sums": {
+      "bytes": 305,
+      "sha256": "c5e0ca9bd308598e3cd36a9f8993c2e81f1771a00af7a9e914fdde7d306d53ba",
+      "type": "file"
+    },
+    "libbrotli1": {
+      "bytes": 761,
+      "sha256": "c30f137d628619f0f4465ec0bf2932831f8f3a605daf44daaea07dd6c6e42f7a",
+      "type": "file"
+    },
+    "libbrotli1.md5sums": {
+      "bytes": 539,
+      "sha256": "5864f24801fb5157f3f4498128e80e806f53fb0552eb8f5d4f6003bd8da4b8e5",
+      "type": "file"
+    },
+    "libbz2-1.0": {
+      "bytes": 883,
+      "sha256": "ae469b3c6ea9c19479023267531ca491b6c568c24c2c6be1ddb3f6030d55cb6d",
+      "type": "file"
+    },
+    "libbz2-1.0.md5sums": {
+      "bytes": 295,
+      "sha256": "ed948345be77e56adf7d549e3cb2e5ebc27a9e8fbf289489dd52d3e82d843398",
+      "type": "file"
+    },
+    "libc-bin": {
+      "bytes": 827,
+      "sha256": "25be2231e31929606f173f66a420e0add6182e67b9099bfb9fbcf5739d6a7304",
+      "type": "file"
+    },
+    "libc-bin.md5sums": {
+      "bytes": 1904,
+      "sha256": "4b6b4b0fb6031ee9934a7fe40f2e92fee26b69c51f200ef8cfae33d1c6f3feb5",
+      "type": "file"
+    },
+    "libc6": {
+      "bytes": 1648,
+      "sha256": "12ad383e38f980d391f11cd37cb9842b193ec6e2629f6c3741b395e926f5d44f",
+      "type": "file"
+    },
+    "libc6.md5sums": {
+      "bytes": 21673,
+      "sha256": "c080b0ba5a0a10da8c03f3be2173cfecb27c9882a2cb7cca82083c8e3df55db9",
+      "type": "file"
+    },
+    "libcrypt1": {
+      "bytes": 601,
+      "sha256": "32fae4f3ebcc3f352435d607489bfe74d0b00f699115ee254954d904234c35b8",
+      "type": "file"
+    },
+    "libcrypt1.md5sums": {
+      "bytes": 294,
+      "sha256": "1b69ae20f831d9ce7c01af0609f6b1673a2fa1cd01bb27b763db99d2e65c030a",
+      "type": "file"
+    },
+    "libexpat1": {
+      "bytes": 566,
+      "sha256": "1a332bef6dc36bea908193809c1c63164fb4c307cf26bcc9c280db9a608b86b8",
+      "type": "file"
+    },
+    "libexpat1.md5sums": {
+      "bytes": 440,
+      "sha256": "6779b13800f0bde0ed1b89d4287dfa4753fc0d68999d2bd22998bb7ecf35e197",
+      "type": "file"
+    },
+    "libfontconfig1": {
+      "bytes": 858,
+      "sha256": "d4cec1ac617a9074dbaef99542cb72f8b15d0e8afeadd8117673333b463121be",
+      "type": "file"
+    },
+    "libfontconfig1.md5sums": {
+      "bytes": 315,
+      "sha256": "a4bc4b691fdd1170fde513c4d7e81446cfacb29fe5b3d6ac05a48e7f36785197",
+      "type": "file"
+    },
+    "libfreetype6": {
+      "bytes": 1528,
+      "sha256": "17ed7fc90d6ebad5ce973572205de4e1c6490a9088948d13cfff8479b04884dd",
+      "type": "file"
+    },
+    "libfreetype6.md5sums": {
+      "bytes": 375,
+      "sha256": "bf37d5d5847c8ba158962293975a8b81aef261d2bba632d9d9b310c974f1d0df",
+      "type": "file"
+    },
+    "libgcc-s1": {
+      "bytes": 591,
+      "sha256": "4ba5fe45998229ab1aefccdec602b925977e53cc97bbb28fc12412ac165459fc",
+      "type": "file"
+    },
+    "libgcc-s1.md5sums": {
+      "bytes": 145,
+      "sha256": "fb30b61e483f6708ac4dcde252199d6def7a5a51424fa7696ec58bc3bc0e6f50",
+      "type": "file"
+    },
+    "libjpeg62-turbo": {
+      "bytes": 779,
+      "sha256": "084c7350c2033abf7c9ef8ea1508e3e12c6c1b893eb21747cf1471f1cabd0c6f",
+      "type": "file"
+    },
+    "libjpeg62-turbo.md5sums": {
+      "bytes": 390,
+      "sha256": "1f3faa1a50bb7fccdcbf8b3961a2d7bc314cc029715aca324d2d8ddf3bfbaa45",
+      "type": "file"
+    },
+    "liblcms2-2": {
+      "bytes": 771,
+      "sha256": "4fc3dba8842483a634a1a984c7149bb130b8a7b4437508581fd029fc4b645095",
+      "type": "file"
+    },
+    "liblcms2-2.md5sums": {
+      "bytes": 298,
+      "sha256": "d26ff739413023fd80461d511dfe207b9cde35beebce35d2d5e399ff5dacc99a",
+      "type": "file"
+    },
+    "libpng16-16t64": {
+      "bytes": 696,
+      "sha256": "15c4d9cbad3acdd96b94ebc7e16980b90a2d78cf37ac6ed598d03218c24d6d6e",
+      "type": "file"
+    },
+    "libpng16-16t64.md5sums": {
+      "bytes": 762,
+      "sha256": "f5e70c40a06abe4283657ad3340c1d0c95dec58d6835d7c6dad1b5e8d930c058",
+      "type": "file"
+    },
+    "libstdc++6": {
+      "bytes": 759,
+      "sha256": "b11c92c5307bf79ac50b489ee7bff067417b6e8b33d6d0c99da897d37e004c19",
+      "type": "file"
+    },
+    "libstdc++6.md5sums": {
+      "bytes": 506,
+      "sha256": "c7c45c299bb7518e497f1ffa86e69f61ca3e720768388efcd59815fc73517814",
+      "type": "file"
+    },
+    "libuuid1": {
+      "bytes": 841,
+      "sha256": "b6aae31d6792cbc123b33cadc2c622c57324fc8cb6336385bae791089d459443",
+      "type": "file"
+    },
+    "libuuid1.md5sums": {
+      "bytes": 362,
+      "sha256": "3f76a6e4d996ac0f08850d3fcc4f3f538b5bbd17c53ff0ab9b395a378d22d2f5",
+      "type": "file"
+    },
+    "media-types": {
+      "bytes": 883,
+      "sha256": "60e871d56cfcc834fe0a8d0436f98996e1bb196d3ddf8f2109d0f05266a816ce",
+      "type": "file"
+    },
+    "media-types.md5sums": {
+      "bytes": 211,
+      "sha256": "fb4ec9a3445a2b4800f35f816844f3c03b5501a83431fea326bfdf46c09a77ec",
+      "type": "file"
+    },
+    "netbase": {
+      "bytes": 484,
+      "sha256": "1b44f4feb536c195a150c6b83001dfa016cb40f35ed1a5972248eddd8677a254",
+      "type": "file"
+    },
+    "netbase.md5sums": {
+      "bytes": 135,
+      "sha256": "ef0276ef8c499705809b3f72480078d8065ba28da0fb99e5c12bfedbe1e2f4cc",
+      "type": "file"
+    },
+    "temurin-21-jre": {
+      "bytes": 1332,
+      "sha256": "5140f80a7952baf085131d390571a7243c51e5c2c9acbc957b08882a2b656079",
+      "type": "file"
+    },
+    "temurin-21-jre.md5sums": {
+      "bytes": 10315,
+      "sha256": "b4d2268962091a98468e2bd9240e70c5ec8b4a5fa5c6e267e56e599140dc30c4",
+      "type": "file"
+    },
+    "tzdata": {
+      "bytes": 764,
+      "sha256": "1d27b1d691bc7663341d7024bef3d2657592390d2869d86d1508a43c8bd4555d",
+      "type": "file"
+    },
+    "tzdata-legacy": {
+      "bytes": 1408,
+      "sha256": "ef3dcd5e5a6542aa6121d6a2dfd0a30a27ffe59a44ac4f9b7fe45633e0cf34fa",
+      "type": "file"
+    },
+    "tzdata-legacy.md5sums": {
+      "bytes": 33009,
+      "sha256": "b4bc03c2594bfb6040233a45a603876e8fc5b005318e43a0a89d305c9058fd35",
+      "type": "file"
+    },
+    "tzdata.md5sums": {
+      "bytes": 30960,
+      "sha256": "87fd8fa82d6d9659d464d2dd1bc6dc62bf54f74dbbfcadfe3a625150eebdeaf5",
+      "type": "file"
+    },
+    "zlib1g": {
+      "bytes": 559,
+      "sha256": "e604c036c60223ccd46f34981d2e804fe653872dfaede6e40eabbeb673c3c5e5",
+      "type": "file"
+    },
+    "zlib1g.md5sums": {
+      "bytes": 281,
+      "sha256": "7201f98bda871448292d21454638b9aec9a6ced2b0f2417b9a8196b7bb5b69ba",
+      "type": "file"
+    }
+  },
+  "actual_selected_base_files": {
+    "/etc/group": {
+      "bytes": 64,
+      "sha256": "190fcde0dc1f210f81c2977e4c9df5e97c5d712dd2300d573e36d24f57d77c67",
+      "type": "file"
+    },
+    "/etc/passwd": {
+      "bytes": 149,
+      "sha256": "9003b1335e3ec8e426dbc715130569e08a708ee220c9c0d4ca6a0b730879607d",
+      "type": "file"
+    },
+    "/etc/ssl/certs/adoptium/cacerts": {
+      "target": "/etc/ssl/certs/java/cacerts",
+      "type": "symlink"
+    },
+    "/etc/ssl/certs/ca-certificates.crt": {
+      "bytes": 222073,
+      "sha256": "e9c7b63ee2623386e9b0a3ee32f499d01a8ea23dc83b8383ddff9f8e749543b7",
+      "type": "file"
+    },
+    "/etc/ssl/certs/java/cacerts": {
+      "bytes": 171829,
+      "sha256": "7a7149229e983ea47f601ddcae16e09a3846ad8e66817e4ce65b14c0fdf7d3b8",
+      "type": "file"
+    },
+    "/usr/bin/java": {
+      "target": "/usr/lib/jvm/temurin-21-jre-amd64/bin/java",
+      "type": "symlink"
+    },
+    "/usr/lib/os-release": {
+      "bytes": 344,
+      "sha256": "b4d56a90bdd55b9d5b9b4acabfe748f559e505e340d2d93097937e11ee423cc1",
+      "type": "file"
+    }
+  },
+  "amd64_config_sha256": "306ebb21b560d4071b501dfcd96bd56ee53a5e8dee247930d453c99cd7333c74",
+  "amd64_manifest_sha256": "6346651abcb5366c643d3fa9cb7cf9b1239df4fa908c0c9244fb6bd7fead96f1",
+  "base_diff_ids": [
+    "sha256:a840dc2895e4fad2818f1924cbc18b764eedb5ef8e014ac085b9f70532578c48",
+    "sha256:621c35e751a51a9a9dc3e80aa0b7fe8be2a93402ea6ccd307d30852cd7776cda",
+    "sha256:b64fe4bb89ff075efc03878811052cbaf4f9dd891aed968e9ed6993fedf1f4a7",
+    "sha256:b5764396d8d3f88c6c91b8e97022f147ec721afcf85710d96775922e0df881af",
+    "sha256:275a30dd8ce958b21daa9ad962c6fbc09f98306ee2f486b65c9075dc257b1412",
+    "sha256:4d049f83d9cf21d1f5cc0e11deaf36df02790d0e60c1a3829538fb4b61685368",
+    "sha256:af5aa97ebe6ce1604747ec1e21af7136ded391bcabe4acef882e718a87c86bcc",
+    "sha256:6f1cdceb6a3146f0ccb986521156bef8a422cdbb0863396f7f751f575ba308f4",
+    "sha256:bd3cdfae1d3fdd83a2231d608969b38b82349777c2fff9a7c12d54f8ac5c9b38",
+    "sha256:4cde6b0bb6f50a5f255eef7b2a42162c661cf776b803225dcac9a659e396bb6b",
+    "sha256:ad51d0769d16ba578106a177987dfe3d2e02c1668c852b795b2f6b024068242a",
+    "sha256:f0e42608573850bddc6e1dcabb8a6ea34676a336964b3dbf006a4451f448be9f",
+    "sha256:0762a1f6557d1e88a761ab05aa7f65a10dc0e559913ea13befb873d907e1a396",
+    "sha256:afc005091a8de57f178ebcaecac966a18146bc7ba5349c1957060a58382176a8",
+    "sha256:2e7e048c8b43ab2a1f69ee041025502f890b3faaee2053015a3c3e7256d9ec25",
+    "sha256:ed866e58bebf5b90b1db471f4eff229d62dd0682a8b3abb727776c425e93f0b6",
+    "sha256:29d492a034557b4b338ab6ef33e3f1ecfaaa340ff721aae0776149b59cc7052d",
+    "sha256:f392c259734b60b39672ed625a9cf7b680919d25894b32944c66a64d3813eefa",
+    "sha256:0cd351bd16de499bf614cf9e35cd1b64e61272119b38dbc95e5eae87163c1f7e",
+    "sha256:a2195e8a560e78570f0ab99b60ee87df454da67fd8d44b49769d007b2a294d92",
+    "sha256:d7e3714f0a7e51c406d3677891a1a0964ea84cd9d2a5d9083db23f55ca974d63",
+    "sha256:d729025149d33e1372a0056f6a791f963d4508abe5fa430109194e31052f291f",
+    "sha256:b6a57a357229275f8cba973b46db4d91dff2c73e8152adabe6d38a17e837e270",
+    "sha256:9c6a905dd4aedbf2544d7f2e1e2d13bd0377d3077e54b94346676dd0ed2b063f",
+    "sha256:6db791322bfcbc72dc54aa46d012ef46a2314819ec9cc28904e9091b4b94e63e",
+    "sha256:6e18ad80f3d64a8cbbcd1ff2e8a0d5ce7282cf664e816b86183a59d30a618e8a",
+    "sha256:c16b2ec4b1493bad1b1de23d659c899e60abb166bda756d02792f0a03ba54a43",
+    "sha256:7db505d90756626f425c6c5468eca565c82f589b144ecaa4f411ad9bbf79e614",
+    "sha256:382ca0f951d4ef69fd736380747f9e1f02161c6dc94af74dafcf96de4466c9d9",
+    "sha256:953871f68b73a0c29f9268de527a33d56fb21e904f9b3b9a52281ead677a015a",
+    "sha256:eb13d5fa2235a37dfdffefe72c6b4e8c0b8a05b3b9343e168f4ec3489366ac9d",
+    "sha256:f998043f43bd1599209638d60163e7f5f36a1ce7acdca0f4ea5f83926dafd4ed",
+    "sha256:5843b4bbb59b0ddcb75379584065d566b65cabbdaa39d559377e96d7a45a9abf",
+    "sha256:1ad4faf67be67740333e0761d99528f5a60149d1b278de6df6fc4e900543622e"
+  ],
+  "base_environment": [
+    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt",
+    "LANG=C.UTF-8",
+    "JAVA_VERSION=21.0.13.1"
+  ],
+  "complete_legal_corresponding_source_requires_separate_actual_candidate_approval": true,
+  "current_entrypoint": [
+    "/usr/bin/java",
+    "-XX:MaxRAMPercentage=75",
+    "-jar",
+    "/app/app.jar"
+  ],
+  "current_user": "65532:65532",
+  "current_working_dir": "/app",
+  "expected_jre_build_source": "8d9fd6fa96e5066571a13823b07c2934e5958d8b",
+  "expected_jre_source": "8799347eca78",
+  "expected_jvm": {
+    "cpe": "cpe:2.3:a:oracle:openjdk:21.0.13.1:*:*:*:*:*:*:*",
+    "implementor": "Eclipse Adoptium",
+    "java_version": "21.0.13.1",
+    "semantic_version": "21.0.13.1+2",
+    "source_repo": "https://github.com/adoptium/jdk21u.git",
+    "version": "21.0.13.1+2-LTS"
+  },
+  "file_manifest": "deployment/security/jre-manifests/business-java-distroless.json",
+  "file_manifest_sha256": "68584b9683474d70b4338adaa77f8180bce5ca9e280bed095b9f94ed19e4e063",
+  "index_sha256": "249e69f52732caa6fe4d316fbad209a624ca9652f9c3f61a0dfc91105bdee0e3",
+  "jre_path": "/usr/lib/jvm/temurin-21-jre-amd64",
+  "libc": "gnu",
+  "minimum_packages": {
+    "binary": 1,
+    "deb": 25,
+    "java-archive": 79
+  },
+  "official_adoptium_deb_sha256": "37ce42f822fc16bd8ca8d05d92472ccc3ba87fcb9cd1d60901152cc5723ae1ef",
+  "official_amd64_config_path": "deployment/security/backend-distroless-official-amd64-config.json",
+  "official_signature_receipt_path": "deployment/security/backend-distroless-official-signature-receipt.json",
+  "official_signature_receipt_sha256": "e10ec3fb443574a0cd447b44e17573988e0a4bec823a882222319c1f84d5e417",
+  "official_signature_verified": true,
+  "public_official_base_repository": "gcr.io/distroless/java21-debian13",
+  "raw_report_modified": false,
+  "release_path": "/usr/lib/jvm/temurin-21-jre-amd64/release",
+  "risk_acceptance": false,
+  "schema": "deepresearch-backend-distroless-debian13-exact-runtime-v1",
+  "spdx_payload_sha256": "c57eb00047e87a9f218da7577817ab19e3cacd2477281ff587869e56e2edeb63",
+  "official_signature_control_commit": "d4bf4daf9bb183e4cae7c79fb0b0a595252627fa",
+  "official_signature_run_id": "51823238885"
+}

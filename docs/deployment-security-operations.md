@@ -10,7 +10,7 @@
 
 历史基线 `b8153f5` 的[CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035398)、[Security 22个作业](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035403)及[告警规则检查](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035381)均通过。运行镜像分别验证OS、应用依赖、解释器／JVM和原生组件。
 
-Python采用签名CPython 3.11.18源码构建与锁定的SQLite、zlib运行库；Java 后端采用经签名与实际文件核对的 Temurin 21.0.13.1+2；前端构建使用固定摘要的Node.js 22.23.4。运行时信任数据、JVM和Milvus的维护说明分别见[运行层打包](runtime-trust-packaging.md)、[JVM门禁](native-jvm-security-gate.md)与[Milvus打包](milvus-image-packaging.md)。
+Python采用签名CPython 3.11.18源码构建与锁定的SQLite、zlib运行库；Java 后端当前源码采用官方签定 Debian 13 Distroless Java 21 基础层与 Temurin 21.0.13.1+2，实际镜像必须再次核验同一层、文件与完整包清单；前端构建使用固定摘要的 Node.js 22.23.4，运行层为锁定来源自行构建的 Wolfi/Nginx。实际正式应用镜像身份与兼容性仍以对应版本验收为准。运行时信任数据、JVM和Milvus的维护说明分别见[运行层打包](runtime-trust-packaging.md)、[JVM门禁](native-jvm-security-gate.md)与[Milvus打包](milvus-image-packaging.md)。
 
 该历史基线使用以下归档加载命令。
 

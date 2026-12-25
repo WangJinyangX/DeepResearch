@@ -1,0 +1,72 @@
+# Exact package inputs are independently verified before local apko resolution.
+contents:
+  build_repositories:
+    - /work/wolfi-snapshot
+  keyring:
+    - /work/wolfi-signing.rsa.pub
+  packages:
+    - PQC-MLDSA=1-r0
+    - PQC-MLKEM=1-r0
+    - PQC-RFC-10024=1-r0
+    - PQC-SLHDSA=1-r0
+    - busybox=1.38.0-r4
+    - ca-certificates-bundle=20261118-r0
+    - gettext-envsubst=1.0-r9
+    - glibc-2.44=2.44-r39
+    - glibc-2.44-locale-posix=2.44-r39
+    - ld-linux-2.44=2.44-r39
+    - libbrotlicommon1=1.2.1-r4
+    - libbrotlidec1=1.2.1-r4
+    - libbrotlienc1=1.2.1-r4
+    - libcrypt1-2.44=2.44-r39
+    - libgcc=16.2.0-r5
+    - libpcre2-8-0=10.50-r0
+    - libxcrypt=4.5.2-r8
+    - nginx-mainline=1.31.11-r0
+    - nginx-mainline-config=1.31.11-r0
+    - nginx-mainline-fastcgi-params=1.31.11-r0
+    - nginx-mainline-mime-types=1.31.11-r0
+    - nginx-mainline-scgi-params=1.31.11-r0
+    - nginx-mainline-uwsgi-params=1.31.11-r0
+    - openssl-4.0-libcrypto=4.0.4-r6
+    - openssl-4.0-libssl=4.0.4-r6
+    - openssl-provider-legacy-allowed=4.1.1-r1
+    - wolfi-baselayout=20230201-r31
+    - wolfi-openssl-cbom=1-r0
+    - zlib=1.4-r1
+archs:
+  - amd64
+accounts:
+# Matches the actual Wolfi nginx package recipe; verify final account and mounted directory access.
+  groups:
+    - groupname: nginx
+      gid: 65532
+  users:
+    - username: nginx
+      uid: 65532
+      gid: 65532
+      shell: /bin/sh
+  run-as: "0"
+stop-signal: SIGQUIT
+paths:
+  - path: /etc/nginx/conf.d
+    type: directory
+    permissions: 0o755
+  - path: /etc/nginx/templates
+    type: directory
+    permissions: 0o755
+  - path: /var/cache/nginx
+    type: directory
+    permissions: 0o755
+    uid: 65532
+    gid: 65532
+  - path: /var/log/nginx
+    type: directory
+    permissions: 0o755
+  - path: /var/log/nginx/access.log
+    type: symlink
+    source: /dev/stdout
+  - path: /var/log/nginx/error.log
+    type: symlink
+    source: /dev/stderr
+# Verify actual BusyBox trigger/app links; create only necessary links if absent.
