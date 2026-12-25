@@ -226,13 +226,16 @@ def _verify_runtime_contract(facts, scan, rootfs, *, current):
         expected_findings = current_identity.derive_current_scope(
             OS_FINDINGS, identity, prior_recipe_sha256=NOBLE_RECIPE_SHA256,
             prior_inventory_sha256=OS_INVENTORY_SHA256)
-        recipe_sha256 = identity['current']['recipe_sha256']
+        curl_identity = current_identity.load_current_curl_identity(legacy.ROOT, identity, prior_curl_sha256=CURL_SHA256)
+        recipe_sha256 = curl_identity['current_noble_recipe_sha256']
+        curl_sha256 = curl_identity['current_curl_sha256']
         inventory_sha256 = identity['current']['inventory_sha256']
         libc_version = identity['current']['libc_version']
     else:
         identity = None
         expected_findings = OS_FINDINGS
         recipe_sha256 = NOBLE_RECIPE_SHA256
+        curl_sha256 = CURL_SHA256
         inventory_sha256 = OS_INVENTORY_SHA256
         libc_version = '2.39-0ubuntu8.12'
     require(hashlib.sha256((legacy.ROOT / NOBLE_RECIPE).read_bytes()).hexdigest() == recipe_sha256
@@ -241,6 +244,8 @@ def _verify_runtime_contract(facts, scan, rootfs, *, current):
             and hashlib.sha256((legacy.ROOT / NATIVE_SOURCE_DIR / 'stage-native.sh').read_bytes()).hexdigest() == NATIVE_STAGE_SHA256
             and hashlib.sha256((legacy.ROOT / 'Dockerfile.milvus').read_bytes()).hexdigest() == LEGACY_RECIPE_SHA256,
             'The reviewed Noble runtime recipe or retained Milvus application build changed')
+    if current:
+        current_identity.verify_current_curl_inputs(legacy.ROOT, curl_identity)
     payload = legacy.collect_payload(rootfs, facts['runtime_manifest'], scan)
     rows = {row['path']: row for row in facts['runtime_manifest']}
     config = facts['inspection']['Config']
@@ -272,7 +277,7 @@ def _verify_runtime_contract(facts, scan, rootfs, *, current):
                 and not any(path.rsplit('/', 1)[-1] == name for path in payload['complete_executable_and_link_payload']),
                 'An affected Milvus runtime tool returned: ' + name)
     require(rows['usr/bin/sh']['target'] == 'bash'
-            and rows['usr/bin/curl']['sha256'] == CURL_SHA256
+            and rows['usr/bin/curl']['sha256'] == curl_sha256
             and not any('digestmd5' in path.lower() or 'digestmd5' in row.get('target', '').lower()
                         for path, row in rows.items()),
             'Milvus shell, fixed curl or Cyrus SASL mechanism boundary changed')

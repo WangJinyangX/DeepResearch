@@ -1,0 +1,38 @@
+{
+  "schema": "deepresearch-milvus-noble-shared-curl-identity/1",
+  "prior_noble_identity_sha256": "10457d3815800e9782482053f48fe23800cb828c3a33459d2aa6fc15e5315575",
+  "previous_noble_recipe_sha256": "8a7435d4e9fb7993956d44974e2fc6532cdd16ed505f68e7f8041ae391409111",
+  "current_noble_recipe_sha256": "a9890e6fdeb32113ad89d6a43dbdeeae979c68e6100e3cf28a7f99215c3b8acb",
+  "previous_curl_sha256": "87a27363c9be038b49b6121dea98b5b6c86b2cb36ee14d3f2185ff2a840481bb",
+  "current_curl_sha256": "e80d67f1291fb0dd4d504f48921649f758e66d90ee281e608a15f0033a3e3c75",
+  "current_curl_bytes": 8227744,
+  "current_curl_version": "8.24.0",
+  "shared_minio_source_recipe_sha256": "e67573c8be4f1f0d652d1647868e8c5020d9060266297242b6aa922cb0db507d",
+  "shared_minio_builder_sha256": "7f16fc61b0ab92083d06f25fd3fc6b9859d296a941d1500fd8c402aa9a683869",
+  "official_source": {
+    "url": "https://curl.se/download/curl-8.24.0.tar.xz",
+    "sha256": "fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174",
+    "signature_sha256": "a015edb44530b3ddd28e32aeb4db316bf37e075a0d0cda32e9d3be0849a6b8d9",
+    "signer_fingerprint": "27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2"
+  },
+  "actual_evidence": {
+    "source_stage_run": 51758931043,
+    "source_stage_artifact": 17838076922,
+    "source_stage_binary_sha256": "e80d67f1291fb0dd4d504f48921649f758e66d90ee281e608a15f0033a3e3c75",
+    "source_stage_binary_bytes": 8227744,
+    "candidate": "936592d29dbc2b545f88a572d0092b20d6c3f1ca",
+    "security_run": 51761583465,
+    "independent_minio_job": 160018254571,
+    "independent_minio_complete_original_gate_passed": true,
+    "milvus_job": 160018255731,
+    "milvus_prerequisite_minio_step_passed": true,
+    "milvus_prerequisite_actual_export_manifest": "sha256:60ce60aa2cfd28b3398aa32265194236622a724e8f48fcaad0862ea6ca1744fe",
+    "milvus_prerequisite_actual_config_digest": "sha256:2ccd62a2ef8b71546b2a65fbaede6bb5ca229915169933c6f48660c130357b89",
+    "milvus_health_client_actual_resolved_manifest": "sha256:60ce60aa2cfd28b3398aa32265194236622a724e8f48fcaad0862ea6ca1744fe",
+    "milvus_build_stopped_at_previous_curl_digest": true,
+    "milvus_new_current_runtime_gate_passed": false
+  },
+  "risk_acceptance": false,
+  "new_dispositions_approved": false,
+  "scope": "Exact verified source-built shared health client identity only; all original Milvus Noble source, runtime, package, scanner and historic checks remain mandatory. Previous actual identity record remains immutable. New full current runtime and scanner verification are still required."
+}

@@ -10,6 +10,11 @@ from scripts.go_stdlib_rebuild_20261112 import require
 
 IDENTITY = 'deployment/security/milvus-noble-20261224-identity.json'
 IDENTITY_SHA256 = '10457d3815800e9782482053f48fe23800cb828c3a33459d2aa6fc15e5315575'
+CURL_IDENTITY = 'deployment/security/milvus-noble-20261225-shared-curl-identity.json'
+CURL_IDENTITY_SHA256 = '07fed04fc1fde75b607511d1ba7e1e0c590e6b588489f9dc5ae68a568cf39f55'
+CURL_NOBLE_RECIPE = 'deployment/docker/Dockerfile.milvus-noble-20261122'
+CURL_MINIO_RECIPE = 'deployment/docker/Dockerfile.minio-alpine-20261121'
+CURL_MINIO_BUILDER = 'scripts/build_minio_alpine_20261121.py'
 OLD_LIBC = '2.39-0ubuntu8.12'
 CURRENT_LIBC = '2.39-0ubuntu8.14'
 SOURCE_INPUTS = (
@@ -58,6 +63,39 @@ def load_current_identity(root):
             and identity.get('risk_acceptance') is False,
             'The Noble continuation must be an identity-only record, not approval of other findings')
     return identity
+
+
+def load_current_curl_identity(root, identity, *, prior_curl_sha256):
+    raw = (root / CURL_IDENTITY).read_bytes()
+    require(_hash(raw) == CURL_IDENTITY_SHA256, 'The exact shared curl continuation identity changed')
+    record = json.loads(raw)
+    require(record.get('schema') == 'deepresearch-milvus-noble-shared-curl-identity/1'
+            and record.get('risk_acceptance') is False
+            and record.get('new_dispositions_approved') is False
+            and record['prior_noble_identity_sha256'] == IDENTITY_SHA256
+            and record['previous_noble_recipe_sha256'] == identity['current']['recipe_sha256']
+            and record['previous_curl_sha256'] == prior_curl_sha256
+            and record['current_curl_version'] == '8.24.0'
+            and record['current_curl_bytes'] == 8227744
+            and SHA256.fullmatch(record['current_curl_sha256'])
+            and record['current_curl_sha256'] != prior_curl_sha256,
+            'The shared curl continuation must preserve the exact historical source and original policy')
+    return record
+
+
+def verify_current_curl_inputs(root, record):
+    """Only the exact source-built health client digest may change the current recipe."""
+    current = (root / CURL_NOBLE_RECIPE).read_bytes()
+    previous_digest = record['previous_curl_sha256'].encode('ascii')
+    current_digest = record['current_curl_sha256'].encode('ascii')
+    require(_hash(current) == record['current_noble_recipe_sha256']
+            and current.count(current_digest) == 1
+            and current.count(previous_digest) == 0
+            and _hash(current.replace(current_digest, previous_digest, 1)) == record['previous_noble_recipe_sha256'],
+            'The precise historical-to-current shared curl recipe transition changed')
+    require(_hash((root / CURL_MINIO_RECIPE).read_bytes()) == record['shared_minio_source_recipe_sha256']
+            and _hash((root / CURL_MINIO_BUILDER).read_bytes()) == record['shared_minio_builder_sha256'],
+            'The exact shared curl source recipe or build receipt verification changed')
 
 
 def derive_current_scope(prior_scope, identity, *, prior_recipe_sha256, prior_inventory_sha256):

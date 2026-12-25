@@ -93,6 +93,7 @@ def test_identity_file_and_current_recipe_are_fixed(record, tmp_path, monkeypatc
     with pytest.raises(ValueError, match='continuation identity changed'):
         identity.load_current_identity(tmp_path)
     changed.write_bytes((ROOT / identity.IDENTITY).read_bytes())
+    (tmp_path / identity.CURL_IDENTITY).write_bytes((ROOT / identity.CURL_IDENTITY).read_bytes())
     recipe = tmp_path / noble.NOBLE_RECIPE
     recipe.parent.mkdir(parents=True)
     recipe.write_bytes(b'changed recipe')
@@ -145,3 +146,55 @@ def test_production_noble_entry_is_fixed_current_without_fallback():
     assert ('from scripts import check_milvus_noble_20261122 as milvus_os\n'
             "            milvus_os_scope = milvus_os.verify_current(facts, scan, out / 'actual-payload/rootfs.tar')\n"
             '        else:') in source
+
+
+def test_current_shared_curl_identity_preserves_original_dispositions_and_exact_source(record):
+    current = identity.load_current_curl_identity(ROOT, record, prior_curl_sha256=noble.CURL_SHA256)
+    identity.verify_current_curl_inputs(ROOT, current)
+    assert current['previous_curl_sha256'] == noble.CURL_SHA256
+    assert current['current_curl_sha256'] != noble.CURL_SHA256
+    assert current['current_curl_sha256'] == 'e80d67f1291fb0dd4d504f48921649f758e66d90ee281e608a15f0033a3e3c75'
+    assert current['previous_noble_recipe_sha256'] == record['current']['recipe_sha256']
+    assert len(derive(record)) == 54
+    assert current['risk_acceptance'] is current['new_dispositions_approved'] is False
+    assert current['actual_evidence']['milvus_new_current_runtime_gate_passed'] is False
+    assert current['actual_evidence']['milvus_prerequisite_actual_export_manifest'] == (
+        current['actual_evidence']['milvus_health_client_actual_resolved_manifest'])
+
+
+@pytest.mark.parametrize('change', ['record', 'previous-curl', 'prior-recipe', 'old-recipe-curl',
+                                    'other-noble-byte', 'minio-recipe', 'minio-builder'])
+def test_current_shared_curl_rejects_changed_identity_or_source(record, tmp_path, change):
+    for name in (identity.CURL_IDENTITY, identity.CURL_NOBLE_RECIPE, identity.CURL_MINIO_RECIPE,
+                 identity.CURL_MINIO_BUILDER):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((ROOT / name).read_bytes())
+    if change == 'record':
+        path = tmp_path / identity.CURL_IDENTITY
+        path.write_bytes(path.read_bytes() + b'\n')
+    elif change == 'previous-curl':
+        with pytest.raises(ValueError, match='exact historical source'):
+            identity.load_current_curl_identity(tmp_path, record, prior_curl_sha256='0' * 64)
+        return
+    elif change == 'prior-recipe':
+        record = copy.deepcopy(record)
+        record['current']['recipe_sha256'] = '0' * 64
+    if change in {'record', 'prior-recipe'}:
+        with pytest.raises(ValueError):
+            identity.load_current_curl_identity(tmp_path, record, prior_curl_sha256=noble.CURL_SHA256)
+        return
+    current = identity.load_current_curl_identity(tmp_path, record, prior_curl_sha256=noble.CURL_SHA256)
+    selected = {'old-recipe-curl': identity.CURL_NOBLE_RECIPE,
+                'other-noble-byte': identity.CURL_NOBLE_RECIPE,
+                'minio-recipe': identity.CURL_MINIO_RECIPE,
+                'minio-builder': identity.CURL_MINIO_BUILDER}[change]
+    path = tmp_path / selected
+    data = path.read_bytes()
+    if change == 'old-recipe-curl':
+        data = data.replace(current['current_curl_sha256'].encode(), noble.CURL_SHA256.encode())
+    else:
+        data += b'\n'
+    path.write_bytes(data)
+    with pytest.raises(ValueError):
+        identity.verify_current_curl_inputs(tmp_path, current)
