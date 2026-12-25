@@ -129,7 +129,7 @@ services:
       driver: json-file
       options: {max-size: "10m", max-file: "3"}
     healthcheck:
-      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1/healthz']
+      test: [CMD, /usr/local/bin/deepresearch-web-health-probe]
       interval: 15s
       timeout: 5s
       retries: 5

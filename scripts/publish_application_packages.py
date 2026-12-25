@@ -64,7 +64,7 @@ def publication_scan_verdict(scan: dict, image: dict, diff_ids: list[str], start
         raise ValueError("Fresh image scan does not match the verified loaded archive")
     required = {"agent": {("os-pkgs", "debian"), ("lang-pkgs", "python-pkg")},
                 "backend": {("os-pkgs", "debian"), ("lang-pkgs", "jar")},
-                "web": {("os-pkgs", "wolfi")}}[image["service"]]
+                "web": {("os-pkgs", "wolfi"), ("lang-pkgs", "gobinary")}}[image["service"]]
     covered = set()
     unresolved, counts = [], Counter()
     for result in scan["Results"]:
@@ -92,6 +92,7 @@ def publication_scan_verdict(scan: dict, image: dict, diff_ids: list[str], start
         raise ValueError("Required application OS or language-package scan is missing")
     if image["service"] == "web":
         verify_package_scan(scan, exact_lock())
+        check_web_wolfi_scope.verify_probe_go_scan(scan)
     # This strict default intentionally does not adjudicate even known fixed-code
     # false positives. A green legacy HIGH/CRITICAL gate cannot waive other rows.
     return {"passed": not unresolved and secrets["passed"],
@@ -165,7 +166,10 @@ def verify_web_package_database(image: dict, diff_ids: list[str]) -> dict:
     if (receipt.get('passed') is not True or receipt.get('accepted_image_id') != inspection['Id']
             or receipt.get('diff_ids') != diff_ids or receipt.get('package_count') != 29
             or receipt.get('exact_lock_sha256') != file_hash(WEB_PACKAGE_LOCK)
-            or receipt.get('container_started') is not False):
+            or receipt.get('container_started') is not False
+            or receipt.get('web_health_probe_go_version') != check_web_wolfi_scope.PROBE_GO_VERSION
+            or not check_web_wolfi_scope.HEX_SHA.fullmatch(receipt.get('web_health_probe_sha256', ''))
+            or receipt.get('web_health_probe_original_notice_count') != 11):
         raise ValueError('Actual loaded Web package closure is incomplete or belongs to another image')
     after, = json.loads(subprocess.check_output(['docker', 'image', 'inspect', image['archive_tag']]))
     if any(after[key] != inspection[key] for key in ('Id', 'RootFS', 'Config')):

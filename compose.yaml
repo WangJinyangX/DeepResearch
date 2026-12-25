@@ -21,7 +21,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      test: ["CMD", "/usr/local/bin/deepresearch-web-health-probe"]
       interval: 15s
       timeout: 5s
       retries: 5

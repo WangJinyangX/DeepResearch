@@ -26,8 +26,31 @@ RUN --network=none apko=/work/apko; python3 wolfi_build.py verify-apko && test -
       --arch amd64 --lockfile /work/resolved.lock.json --sbom-path /work/sbom --vcs=false --offline \
  && python3 wolfi_build.py materialize
 
+# Project-owned fixed loopback health probe. Same official fixed Go builder as existing components.
+FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS web-health-probe
+WORKDIR /probe
+ENV CGO_ENABLED=0 GO111MODULE=off GOOS=linux GOARCH=amd64 GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOENV=off
+COPY docker/web_health_probe.go docker/web_health_probe_test.go docker/web_health_probe_go_licenses.sha256 ./
+RUN --network=none test "$(go env GOVERSION)" = go1.27.5 \
+ && go test -timeout=30s web_health_probe.go web_health_probe_test.go \
+ && mkdir -p /out/go-notices \
+ && go build -buildmode=exe -trimpath -buildvcs=false -ldflags=-buildid= -o /out/deepresearch-web-health-probe web_health_probe.go \
+ && go version -m /out/deepresearch-web-health-probe > /out/web-health-probe-buildinfo.txt \
+ && go list -deps -f '{{.ImportPath}} {{.Standard}}' web_health_probe.go > /out/web-health-probe-stdlib.unsorted \
+ && LC_ALL=C sort /out/web-health-probe-stdlib.unsorted > /out/web-health-probe-stdlib.txt \
+ && awk '$2 != "true" && $1 != "command-line-arguments" {exit 1}' /out/web-health-probe-stdlib.txt \
+ && (cd "$(go env GOROOT)" && sha256sum -c /probe/web_health_probe_go_licenses.sha256 \
+     && while read -r checksum path; do mkdir -p "/out/go-notices/$(dirname "$path")" \
+       && cp "$path" "/out/go-notices/$path" || exit 1; done < /probe/web_health_probe_go_licenses.sha256) \
+ && (sha256sum web_health_probe.go web_health_probe_test.go web_health_probe_go_licenses.sha256 \
+     && sha256sum /out/deepresearch-web-health-probe /out/web-health-probe-buildinfo.txt /out/web-health-probe-stdlib.txt) \
+ > /out/web-health-probe-identity.txt
+
 FROM scratch
 COPY --from=wolfi-runtime-builder /out/rootfs/ /
+COPY --from=web-health-probe /out/deepresearch-web-health-probe /usr/local/bin/deepresearch-web-health-probe
+COPY --from=web-health-probe /out/web-health-probe-identity.txt /out/web-health-probe-buildinfo.txt /out/web-health-probe-stdlib.txt /etc/deepresearch/
+COPY --from=web-health-probe /out/go-notices/ /usr/share/licenses/deepresearch-web-health-probe/
 COPY docker/nginx-main.conf /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY docker/web-entrypoint.sh /usr/local/bin/deepresearch-web-start

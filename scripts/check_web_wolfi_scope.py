@@ -8,6 +8,7 @@ import io
 import json
 from pathlib import Path, PurePosixPath
 import re
+import struct
 import subprocess
 import sys
 import tarfile
@@ -23,6 +24,15 @@ from scripts.check_image_secrets import assess  # noqa: E402
 IMAGE_ID = re.compile(r'^sha256:[0-9a-f]{64}$')
 AUDIT_LABEL = 'org.deepresearch.web-package-audit-id'
 CONTAINER_ID = re.compile(r'^[0-9a-f]{64}$')
+HEALTH_PROBE = '/usr/local/bin/deepresearch-web-health-probe'
+PROBE_BUILD_NAME = '/out/deepresearch-web-health-probe'
+PROBE_GO_VERSION = 'go1.27.5'
+PROBE_GO_SOURCE_SHA256 = '72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779'
+PROBE_SOURCE_NAMES = {'web_health_probe.go', 'web_health_probe_test.go', 'web_health_probe_go_licenses.sha256'}
+PROBE_META_NAMES = {'/out/web-health-probe-buildinfo.txt', '/out/web-health-probe-stdlib.txt'}
+NOTICE_ROOT = 'deepresearch-web-health-probe'
+PROBE_NOTICE_PATH = '/usr/share/licenses/' + NOTICE_ROOT
+HEX_SHA = re.compile(r'^[0-9a-f]{64}$')
 
 
 def require(condition, message):
@@ -37,7 +47,7 @@ def capture(args):
     return result.stdout
 
 
-def copied_file(data, filename, max_bytes):
+def copied_file(data, filename, max_bytes, *, expected_mode=None):
     require(len(data) <= max_bytes + 64 * 1024, 'Unexpected Docker copy archive size')
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as archive:
         members = archive.getmembers()
@@ -45,7 +55,8 @@ def copied_file(data, filename, max_bytes):
         entry = members[0]
         path = PurePosixPath(entry.name)
         require(not path.is_absolute() and '..' not in path.parts and path.name == filename
-                and entry.isfile() and 0 < entry.size <= max_bytes,
+                and entry.isfile() and 0 < entry.size <= max_bytes
+                and (expected_mode is None or entry.mode == expected_mode),
                 'Actual image copy did not produce the expected regular file')
         return archive.extractfile(entry).read()
 
@@ -64,6 +75,141 @@ def copied_runtime_keyring(data):
         require(directory.isdir() and key.isfile() and 0 < key.size <= 16384,
                 'Actual image keyring is not the exact directory and regular signing key')
         return archive.extractfile(key).read()
+
+
+def strict_sha_lines(raw):
+    rows = {}
+    require(len(raw) <= 32768, 'Oversized Web probe identity or license manifest')
+    for line in raw.decode('ascii').splitlines():
+        digest, separator, name = line.partition('  ')
+        require(separator and HEX_SHA.fullmatch(digest) and name and name not in rows,
+                'Malformed Web probe manifest')
+        rows[name] = digest
+    return rows
+
+
+def probe_source_and_notice_hashes(source_dir=None):
+    root = source_dir if source_dir is not None else ROOT / 'frontend/docker'
+    source = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in PROBE_SOURCE_NAMES}
+    notices = strict_sha_lines((root / 'web_health_probe_go_licenses.sha256').read_bytes())
+    expected = {'LICENSE', 'PATENTS', 'src/crypto/internal/boring/LICENSE'} | {
+        'src/vendor/golang.org/x/' + package + '/' + name
+        for package in ('crypto', 'net', 'sys', 'text') for name in ('LICENSE', 'PATENTS')}
+    require(set(notices) == expected, 'Actual official Go original-license scope differs')
+    return source, notices
+
+
+def verify_probe_static_elf(data):
+    require(64 <= len(data) <= 16 * 1024**2 and data[:6] == b'\x7fELF\x02\x01',
+            'Web health probe is not bounded ELF64 little endian')
+    kind, machine, version, _, phoff, _, _, ehsize, phsize, phcount, _, _, _ = struct.unpack_from(
+        '<HHIQQQIHHHHHH', data, 16)
+    require(kind == 2 and machine == 62 and version == 1 and ehsize == 64 and phsize == 56
+            and 1 <= phcount <= 128 and phoff >= 64 and phoff + phsize * phcount <= len(data),
+            'Web health probe does not have the fixed Linux/amd64 executable ELF header')
+    types = {struct.unpack_from('<I', data, phoff + phsize * i)[0] for i in range(phcount)}
+    require(1 in types and not {2, 3} & types, 'Web health probe unexpectedly has a dynamic ELF dependency')
+
+
+def verify_probe_buildinfo(raw):
+    require(0 < len(raw) <= 8192, 'Missing complete Web Go build metadata')
+    lines = raw.decode('ascii').splitlines()
+    require(lines[0] == PROBE_BUILD_NAME + ': ' + PROBE_GO_VERSION,
+            'Actual Web probe Go toolchain differs')
+    fields = {}
+    path_seen = False
+    for line in lines[1:]:
+        parts = line.split('\t')
+        require(len(parts) == 3 and parts[0] == '', 'Unexpected actual Go build metadata')
+        if parts[1] == 'path':
+            require(not path_seen and parts[2] == 'command-line-arguments', 'Unexpected Go main module')
+            path_seen = True
+        else:
+            require(parts[1] == 'build', 'External Go module in Web probe build metadata')
+            key, separator, value = parts[2].partition('=')
+            require(separator and key not in fields, 'Duplicate Go build setting')
+            fields[key] = value
+    expected = {'-buildmode': 'exe', '-compiler': 'gc', '-trimpath': 'true', 'CGO_ENABLED': '0',
+                'GOOS': 'linux', 'GOARCH': 'amd64'}
+    require(path_seen and all(fields.get(k) == v for k, v in expected.items()),
+            'Actual Web probe Go build settings differ')
+
+
+def verify_probe_stdlib(raw):
+    require(0 < len(raw) <= 65536, 'Missing complete Web Go stdlib scope')
+    lines = raw.decode('ascii').splitlines()
+    require(lines == sorted(lines) and 1 < len(lines) <= 1024, 'Ambiguous Go package dependency list')
+    packages = {}
+    for line in lines:
+        name, separator, standard = line.partition(' ')
+        require(separator and re.fullmatch(r'[A-Za-z0-9_./-]+', name)
+                and '..' not in PurePosixPath(name).parts and name not in packages
+                and standard in ('true', 'false'), 'Invalid Go standard package identity')
+        require((name == 'command-line-arguments') == (standard == 'false'),
+                'External Go dependency in Web probe source scope')
+        if name.startswith('vendor/'):
+            require(any(name.startswith('vendor/golang.org/x/' + p + '/')
+                        for p in ('crypto', 'net', 'sys', 'text')), 'Unreviewed Go vendor license scope')
+        packages[name] = standard
+    require({'command-line-arguments', 'runtime', 'net', 'net/http', 'io', 'os'} <= packages.keys(),
+            'Incomplete Web probe standard library HTTP scope')
+    return len(packages) - 1
+
+
+def verify_probe_notices(raw, expected):
+    require(0 < len(raw) <= 512 * 1024, 'Missing bounded Web Go original-license archive')
+    files = {}
+    directories = {PurePosixPath(NOTICE_ROOT)}
+    for name in expected:
+        directories.update((PurePosixPath(NOTICE_ROOT) / name).parents)
+    seen = set()
+    with tarfile.open(fileobj=io.BytesIO(raw), mode='r:') as archive:
+        for entry in archive:
+            path = PurePosixPath(entry.name)
+            require(not path.is_absolute() and '..' not in path.parts and path not in seen,
+                    'Ambiguous Web Go original-license member')
+            seen.add(path)
+            if entry.isdir():
+                require(path in directories, 'Unexpected Web Go notice directory')
+            else:
+                name = path.relative_to(NOTICE_ROOT).as_posix() if path.is_relative_to(NOTICE_ROOT) else ''
+                require(entry.isfile() and name in expected and 0 < entry.size <= 65536,
+                        'Unexpected Web Go notice member')
+                files[name] = hashlib.sha256(archive.extractfile(entry).read()).hexdigest()
+    require(files == expected, 'Actual Web Go original-license bytes differ or are incomplete')
+
+
+def verify_probe_materials(binary, identity, buildinfo, stdlib, notice_archive, source_dir=None):
+    source, notices = probe_source_and_notice_hashes(source_dir)
+    hashes = strict_sha_lines(identity)
+    actual = {**source, PROBE_BUILD_NAME: hashlib.sha256(binary).hexdigest(),
+              '/out/web-health-probe-buildinfo.txt': hashlib.sha256(buildinfo).hexdigest(),
+              '/out/web-health-probe-stdlib.txt': hashlib.sha256(stdlib).hexdigest()}
+    require(hashes == actual, 'Actual Web health-probe source/binary/build receipt differs')
+    verify_probe_static_elf(binary)
+    verify_probe_buildinfo(buildinfo)
+    count = verify_probe_stdlib(stdlib)
+    verify_probe_notices(notice_archive, notices)
+    return {'web_health_probe_sha256': actual[PROBE_BUILD_NAME], 'web_health_probe_bytes': len(binary),
+            'web_health_probe_go_version': PROBE_GO_VERSION, 'web_health_probe_stdlib_packages': count,
+            'web_health_probe_buildinfo_sha256': actual['/out/web-health-probe-buildinfo.txt'],
+            'web_health_probe_stdlib_sha256': actual['/out/web-health-probe-stdlib.txt'],
+            'web_health_probe_source_manifest_sha256': hashlib.sha256(identity).hexdigest(),
+            'web_health_probe_original_notice_count': len(notices),
+            'web_health_probe_official_Go_source_sha256': PROBE_GO_SOURCE_SHA256}
+
+
+def verify_probe_go_scan(scan):
+    results = [r for r in scan.get('Results', []) if r.get('Type') == 'gobinary']
+    require(len(results) == 1 and results[0].get('Class') == 'lang-pkgs'
+            and results[0].get('Target', '').lstrip('/') == HEALTH_PROBE.lstrip('/'),
+            'Actual Web Go scanner target coverage differs')
+    packages = results[0].get('Packages')
+    require(isinstance(packages, list) and len(packages) == 1 and isinstance(packages[0], dict)
+            and packages[0].get('Name') == 'stdlib' and packages[0].get('Version') == 'v' + PROBE_GO_VERSION[2:],
+            'Actual Web Go scanner standard-library identity differs')
+    return {'web_health_probe_go_scanner_package_count': 1}
+
 
 
 def owned_container(reference, image_id, name, owner, run):
@@ -128,10 +274,17 @@ def verify_loaded_web_database(image_id, expected_diff_ids, *, run=capture):
                       if '=' in line and not line.startswith('#'))
         require(fields.get('ID', '').strip('"') == 'wolfi', 'Actual Web OS identity is not Wolfi')
         verified = verify_installed(database, exact_lock())
-        repositories = copied_file(run(['cp', '-L', identifier + ':/etc/apk/repositories', '-']),
+        repositories = copied_file(run(['cp', identifier + ':/etc/apk/repositories', '-']),
                                    'repositories', 16384)
         signing_key = copied_runtime_keyring(run(['cp', identifier + ':/etc/apk/keys', '-']))
         repository_evidence = verify_runtime_repository(repositories, signing_key)
+        binary = copied_file(run(['cp', identifier + ':' + HEALTH_PROBE, '-']),
+                             PurePosixPath(HEALTH_PROBE).name, 16 * 1024**2, expected_mode=0o755)
+        probe_inputs = [copied_file(run(['cp', identifier + ':/etc/deepresearch/' + name, '-']),
+                                   name, 65536) for name in ('web-health-probe-identity.txt',
+                                   'web-health-probe-buildinfo.txt', 'web-health-probe-stdlib.txt')]
+        probe_evidence = verify_probe_materials(binary, *probe_inputs,
+                          run(['cp', identifier + ':' + PROBE_NOTICE_PATH, '-']))
         after, = json.loads(run(['image', 'inspect', image_id]))
         require(after['Id'] == actual['Id'] and after['RootFS'] == actual['RootFS']
                 and after['Config'] == actual['Config'], 'Accepted loaded Web image changed while inspecting')
@@ -139,7 +292,7 @@ def verify_loaded_web_database(image_id, expected_diff_ids, *, run=capture):
                 'package_count': len(verified), 'exact_lock_sha256': hashlib.sha256(LOCK.read_bytes()).hexdigest(),
                 'installed_db_sha256': hashlib.sha256(database).hexdigest(),
                 'os_release_sha256': hashlib.sha256(os_release).hexdigest(),
-                **repository_evidence, 'container_started': False}
+                **repository_evidence, **probe_evidence, 'container_started': False}
 
 def verify_standard_web_scope(raw, image_tag, *, run=capture):
     require(image_tag == 'deepresearch-scan-web:ci', 'Unexpected standard Web CI image reference')
@@ -159,12 +312,13 @@ def verify_standard_web_scope(raw, image_tag, *, run=capture):
             and isinstance(report.get('ReportID'), str) and report['ReportID'],
             'Actual full Web scan does not match the standard built image identity')
     count = len(verify_package_scan(report, exact_lock()))
+    scan_probe = verify_probe_go_scan(report)
     evidence = verify_loaded_web_database(row['Id'], row['RootFS']['Layers'], run=run)
     after, = json.loads(run(['image', 'inspect', image_tag]))
     require(all(after[k] == row[k] for k in ('Id', 'RootFS', 'Config')),
             'Standard Web image changed during exact installed package verification')
     require(count == evidence['package_count'] == 29, 'Actual Web scanner/database package scope differs')
-    return {**evidence, 'raw_scan_sha256': hashlib.sha256(raw).hexdigest(),
+    return {**evidence, **scan_probe, 'raw_scan_sha256': hashlib.sha256(raw).hexdigest(),
             'scanner_package_count': count, 'raw_report_modified': False, 'raw_findings': 0,
             'unresolved_secret_count': 0, 'risk_acceptance': False}
 

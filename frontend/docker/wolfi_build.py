@@ -417,8 +417,9 @@ def safe_rootfs(archive, out, *, apko_runtime_device_templates=False):
 
 def verify_required_busybox(actual):
     applets = set(actual('/usr/bin/busybox', '--list').decode().splitlines())
-    require({'sh', 'cat', 'wget', 'sha256sum', 'mktemp', 'rm', 'chmod', 'mv', 'ln', 'find'} <= applets,
-            'Required BusyBox applet missing')
+    required = {'sh', 'cat', 'sha256sum', 'mktemp', 'rm', 'chmod', 'mv', 'ln', 'find', 'id'}
+    require(required <= applets, 'Required BusyBox applet missing: ' + ','.join(sorted(required - applets)))
+    require('wget' not in applets, 'Actual pinned BusyBox unexpectedly supplies wget')
     # Verify the exact read-only find grammar used by the final Web source/dist checker.
     executable = '/usr/bin/busybox'
     require(actual(executable, 'find', executable, '-type', 'f', '-print0') ==
@@ -465,12 +466,13 @@ def materialize(work=Path('/work'), root=Path('/out/rootfs')):
                                  actual('/usr/bin/busybox', 'find', '/etc/apk/keys', '-type', 'f', '-print0'))
     verify_runtime_repository(actual('/usr/bin/busybox', 'cat', '/etc/apk/repositories'),
                               actual('/usr/bin/busybox', 'cat', '/etc/apk/keys/' + KEY_NAME))
-    # Use chroot-local paths and only fill absent command links. Never overwrite vendor links/files.
+    # Only fill actually compiled BusyBox links. The separate project probe checks real HTTP.
+    # The OCI host supplies /dev at runtime; never redirect to an absent image-local /dev/null.
     actual('/usr/bin/busybox', 'sh', '-ec',
-           'for applet in sh cat wget sha256sum; do '
-           'if ! command -v "$applet" >/dev/null; then '
+           'for applet in sh cat sha256sum; do '
+           'if ! command -v "$applet"; then '
            '/usr/bin/busybox ln -s /usr/bin/busybox "/usr/bin/$applet"; fi; done; '
-           'test -x /bin/sh; command -v wget; command -v cat; command -v sha256sum')
+           'test -x /bin/sh; command -v cat; command -v sha256sum')
     os_release = dict(line.split('=', 1) for line in actual('/usr/bin/busybox', 'cat',
                       '/etc/os-release').decode().splitlines() if '=' in line and not line.startswith('#'))
     require(os_release.get('ID', '').strip('\"') == 'wolfi',
@@ -480,6 +482,8 @@ def materialize(work=Path('/work'), root=Path('/out/rootfs')):
             'Actual nginx account differs from reviewed package recipe')
     actual('/usr/bin/nginx', '-v')
     actual('/usr/bin/envsubst', '--version')
+    require(all(not (root / path).exists() and not (root / path).is_symlink()
+                for path in APKO_RUNTIME_DEVICE_TEMPLATES), 'An image-local runtime device path was created')
     # Subsequent candidate acceptance compares final actual image DB, SBOM, ABI, fresh raw scan and
     # real runtime behavior. This stage is not a substitute for any of those gates.
 

@@ -45,15 +45,17 @@ class WebWolfiInputs(unittest.TestCase):
 
     def test_required_busybox_find_and_original_applets_contract(self):
         executable = '/usr/bin/busybox'
-        applets = {'sh', 'cat', 'wget', 'sha256sum', 'mktemp', 'rm', 'chmod', 'mv', 'ln', 'find'}
-        for failure in (None, 'missing-find', 'missing-original', 'wrong-print0', 'unexpected-special'):
+        applets = {'sh', 'cat', 'sha256sum', 'mktemp', 'rm', 'chmod', 'mv', 'ln', 'find', 'id'}
+        for failure in (None, 'missing-find', 'missing-original', 'unexpected-busybox-wget', 'wrong-print0', 'unexpected-special'):
             commands = []
 
             def actual(*args):
                 commands.append(args)
                 if args == (executable, '--list'):
                     present = applets - ({'find'} if failure == 'missing-find' else
-                                         {'wget'} if failure == 'missing-original' else set())
+                                         {'cat'} if failure == 'missing-original' else set())
+                    if failure == 'unexpected-busybox-wget':
+                        present.add('wget')
                     return ('\n'.join(sorted(present)) + '\n').encode()
                 if args == (executable, 'find', executable, '-type', 'f', '-print0'):
                     return b'wrong' if failure == 'wrong-print0' else (executable + '\0').encode()

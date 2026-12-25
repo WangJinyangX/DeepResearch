@@ -4,7 +4,7 @@ Python 镜像从签名的 CPython 3.11.18 源码构建，使用固定摘要的 D
 
 当前源码的 Java Backend 固定官方 Debian 13 Distroless 子 manifest 和 Temurin 21.0.13.1+2 实际运行文件，不依赖 Shell。已有 [官方基础身份签验](native-jvm-security-gate.md)，实际应用候选仍使用原全量扫描、JVM 文件、包记录与 OCI 有序层核验。
 
-Web 由 [前端 Dockerfile](../frontend/Dockerfile) 自行构建。构建工具为固定公开 APKO v1.5.26；[包锁](../frontend/docker/wolfi-packages.lock.json) 固定 29 个 Linux/amd64 Wolfi APK 的精确版本、包摘要与来源，[受控构建脚本](../frontend/docker/wolfi_build.py) 验证官方签署索引、实际控制记录与 payload，随后在无网络的构建步骤生成和复核独立根文件系统。最终 Nginx 层只包含运行时和当前 Web 应用。实际新镜像仍须以完整 all-severity 原始扫描、真实 APK DB、镜像配置／层、健康检查和部署验收证明；这些构建规则不意味着尚未检查的正式版本已发布。
+Web 由 [前端 Dockerfile](../frontend/Dockerfile) 自行构建。构建工具为固定公开 APKO v1.5.26；[包锁](../frontend/docker/wolfi-packages.lock.json) 固定 29 个 Linux/amd64 Wolfi APK 的精确版本、包摘要与来源，[受控构建脚本](../frontend/docker/wolfi_build.py) 验证官方签署索引、实际控制记录与 payload，随后在无网络的构建步骤生成和复核独立根文件系统。固定的 BusyBox 未编译 wget 或可直接复用的 HTTP 客户端；项目自有小型 Go 探针只请求本容器固定 loopback /healthz（仍实际经过 Nginx 到后端），原有 Docker 健康超时及 K8s HTTP 探针不变。探针采用现有固定官方 Go 1.27.5 构建器的纯标准库、无网编译；最终层携带实际二进制身份和原 Go 许可，最终全量扫描与真实健康验证另行执行。最终 Nginx 层只包含运行时和当前 Web 应用。实际新镜像仍须以完整 all-severity 原始扫描、真实 APK DB、镜像配置／层、健康检查和部署验收证明；这些构建规则不意味着尚未检查的正式版本已发布。
 
 ## CA与时区
 

@@ -479,7 +479,7 @@ def test_loaded_archive_is_scanned_and_blocked_before_any_registry_write(tmp_pat
     assert (directory / "raw.json").exists() is not secret
 
 
-@pytest.mark.parametrize('service,os_type,language', [('backend','debian','jar'), ('web','wolfi',None)])
+@pytest.mark.parametrize('service,os_type,language', [('backend','debian','jar'), ('web','wolfi','gobinary')])
 def test_current_application_os_identity_is_mandatory_and_old_alpine_is_not_accepted(service, os_type, language):
     raw = image_scan()
     image = dict(manifest()["images"][0], service=service)
@@ -487,6 +487,9 @@ def test_current_application_os_identity_is_mandatory_and_old_alpine_is_not_acce
     if service == "web":
         raw["Metadata"]["OS"] = {"Family":"wolfi"}
         raw["Results"][0]["Packages"] = [{"Name":n,"Version":v["V"]} for n,v in publication.exact_lock().items()]
+        raw["Results"][1] = {"Target":publication.check_web_wolfi_scope.HEALTH_PROBE.lstrip("/"),
+                             "Class":"lang-pkgs","Type":"gobinary",
+                             "Packages":[{"Name":"stdlib","Version":"v1.27.5"}]}
     if language:
         raw['Results'][1]['Type'] = language
     else:
@@ -499,15 +502,24 @@ def test_current_application_os_identity_is_mandatory_and_old_alpine_is_not_acce
     with pytest.raises(ValueError, match='Required application OS'):
         evaluate()
 
-@pytest.mark.parametrize("change", [None,"missing","extra","wrong-version","duplicate","raw","secret"])
+@pytest.mark.parametrize("change", [None,"missing","extra","wrong-version","duplicate","raw","secret","missing-go","wrong-go","raw-go"])
 def test_publication_exact_Wolfi_package_scan_preserves_original_raw_zero(change):
     image=dict(manifest()["images"][0], service="web")
     raw=image_scan()
     raw["Metadata"]["OS"]={"Family":"wolfi"}
     result=raw["Results"][0]
     result["Type"]="wolfi"
-    raw["Results"].pop()
+    raw["Results"][1] = {"Class":"lang-pkgs","Type":"gobinary",
+                          "Target":publication.check_web_wolfi_scope.HEALTH_PROBE.lstrip("/"),
+                          "Packages":[{"Name":"stdlib","Version":"v1.27.5"}]}
     result["Packages"]=[{"Name":n,"Version":row["V"]} for n,row in publication.exact_lock().items()]
+    if change=="missing-go":
+        raw["Results"].pop()
+    if change=="wrong-go":
+        raw["Results"][1]["Packages"][0]["Version"]="v0.invalid"
+    if change=="raw-go":
+        raw["Results"][1]["Vulnerabilities"]=[{"VulnerabilityID":"SYNTHETIC-GO-RAW",
+            "PkgName":"stdlib","InstalledVersion":"v1.27.5","Severity":"LOW"}]
     if change=="missing":
         result["Packages"].pop()
     if change=="extra":
@@ -523,14 +535,14 @@ def test_publication_exact_Wolfi_package_scan_preserves_original_raw_zero(change
         result["Secrets"]=[{"Severity":"LOW"}]
     now=datetime.now(timezone.utc)
     def invoke():return publication_scan_verdict(raw,image,["sha256:"+"e"*64],now-timedelta(seconds=5),now+timedelta(seconds=5))
-    if change in {"missing","extra","wrong-version","duplicate"}:
+    if change in {"missing","extra","wrong-version","duplicate","missing-go","wrong-go"}:
         with pytest.raises(ValueError):
             invoke()
     else:
         assert invoke()["passed"] is (change is None)
 
 
-@pytest.mark.parametrize("failure", [None,"config","layers","db","db-image","lock","retag"])
+@pytest.mark.parametrize("failure", [None,"config","layers","db","db-image","lock","retag","probe","probe-license"])
 def test_publication_web_DB_gate_binds_same_accepted_archive_and_all_packages(monkeypatch,failure):
     config=b'{"os":"linux","architecture":"amd64"}'
     image={"service":"web","archive_tag":"synthetic-web","image_id":"sha256:"+hashlib.sha256(config).hexdigest()}
@@ -555,6 +567,8 @@ def test_publication_web_DB_gate_binds_same_accepted_archive_and_all_packages(mo
             raise ValueError("synthetic incomplete database")
         return {"passed":True,"accepted_image_id":"unexpected" if failure=="db-image" else engine,
                 "diff_ids":diff_ids,"package_count":29,"container_started":False,
+                "web_health_probe_go_version":"wrong" if failure=="probe" else "go1.27.5",
+                "web_health_probe_sha256":"c"*64,"web_health_probe_original_notice_count":0 if failure=="probe-license" else 11,
                 "exact_lock_sha256":"unexpected" if failure=="lock" else publication.file_hash(publication.WEB_PACKAGE_LOCK)}
     monkeypatch.setattr(publication.check_web_wolfi_scope,"verify_loaded_web_database",db)
     if failure:
