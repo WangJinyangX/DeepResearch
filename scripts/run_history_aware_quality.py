@@ -20,7 +20,7 @@ from scripts.check_codeql_results import reviewed_findings  # noqa: E402
 from scripts.historical_evidence import project_history  # noqa: E402
 from scripts.historical_evidence_view import historical_proof_view  # noqa: E402
 
-CURRENT_REVIEW = ROOT / "deployment/security/codeql-reviewed-findings-20261225-sqlite-source-current.json"
+CURRENT_REVIEW = ROOT / "deployment/security/codeql-reviewed-findings-20261225-source-maintenance-current.json"
 ORIGINAL_PYTEST_ARGS = ("-q", "--tb=line")
 
 # The current D source is copied from exact Git objects and fully checked.

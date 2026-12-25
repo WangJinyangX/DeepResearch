@@ -247,6 +247,8 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.PYPDF_PROFILE_NAME: 101,
         gate.OPENSSL_PSYCOPG_PROFILE_NAME: 102,
         gate.PRIVACY_PROFILE_NAME: 102,
+        gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME: 105,
+        gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME: 121,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -1093,7 +1095,8 @@ def test_sqlite_verified_source_metadata_fixture_keeps_raw_observations(reviewed
     assert result["raw_report_modified"] is result["raw_zero_claim"] is result["risk_acceptance"] is False
 
 
-@pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME,
+                                             gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME], indirect=True)
 @pytest.mark.parametrize("changed", ["missing", "unknown", "changed-metadata", "old-package", "sqlite", "native", "python", "locale"])
 def test_sqlite_verified_source_exact_metadata_and_runtime_contract_rejects_changes(reviewed_inputs, changed):
     report, _, runtime, _, _, _ = reviewed_inputs
@@ -1119,8 +1122,48 @@ def test_sqlite_verified_source_exact_metadata_and_runtime_contract_rejects_chan
         decide(reviewed_inputs)
 
 
-@pytest.mark.parametrize("reviewed_inputs", [gate.PRIVACY_PROFILE_NAME, gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("reviewed_inputs", [gate.PRIVACY_PROFILE_NAME, gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME,
+                                             gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME], indirect=True)
 def test_source_continuations_preserve_predecessor_character_locale_review(reviewed_inputs):
     reviewed_inputs[2]["locpath"] = "/unreviewed"
     with pytest.raises(ValueError, match="Character locale"):
         decide(reviewed_inputs)
+
+
+def test_sqlite_verified_source_followup_keeps_current_detailed_contract():
+    previous = gate.load_profile(gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME)
+    current = gate.load_profile(gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME)
+    assert len(previous["findings"]) == 105
+    assert current["findings"][:105] == previous["findings"]
+    reviewed = current["findings"][105:]
+    assert len(reviewed) == 16
+    assert all(row["disposition"] == "FIXED_IN_VERIFIED_SOURCE" for row in reviewed)
+    assert all(row["tuple"]["package"] == "libsqlite3-0" and row["tuple"]["version"] == "3.55.0-1"
+               and row["tuple"]["severity"] == "UNKNOWN" for row in reviewed)
+    hashes = sorted(hashlib.sha256(json.dumps(row["tuple"], sort_keys=True, separators=(",", ":"),
+                                            ensure_ascii=True).encode()).hexdigest() for row in reviewed)
+    assert hashes == ['1633a0938f33ace7a3d43c24f12de444c67e893aad67967e63f82c3e63ad7ff4', '270efac34c7c01597f386c8bc44ae4b5928309f249cab0f7427e6949ba7a5fca', '3554be8cab944a2be81fff84bd7f6eeaffacd9214ea3845c487984b5286cd802', '3a69edaaa39efbc2f51182ade5f838bb5d3a0e1ed20d24b34fe52c81ffbdc2fe', '4372ad31bb427bc16251d819ef55a0c6730721db989bc74042bbc599a3a79451', '5e02d8f514b642f5dff260c4ab61b2582f9e8893b4318a6313c87c3f8501a123', '6fa0d65e223c27af337d7c7d16a43b6d9c7fc89a4841428cab5f4e2047d4894b', '773976e75f468cedfde2c9e94ad349f4c1b1a31c19916cb2e0bdb95557b19c13', 'a4869fba8032f2df4bd6fa106f67fd31e93e44180c8e8c25cb6e3574f0f476df', 'a4f760334e54c9e707715db94eb1a826f4592f0da6d837f2f31a3a445671ff26', 'a8177e7e93347bf38bb31705ae9e7cfd8fdb1d04a8ef2703edfeac381a2c7749', 'cb1b798b948f79ebf3ce10806a623633ea2baa74fe562bc2fd806e8b14c69ded', 'cd819bd2a87f61fa3179f4a24c0ee4c1b52940307cd69165a147157da22a389c', 'e189c11703187f76c6ca48f3ed99f12e552b8b995c402fa62c0e23c5143953a6', 'f2f2e3bf5381ca986acc071a317ff4477198c743566ede897785d699a2e4cf42', 'f305fcf75f533fc9442792e3c770e5643b6e9a38f9fbb14c6dcae77c80228c02']
+    for key in previous.keys() - {"name", "source_review_evidence", "review_scope", "findings"}:
+        assert current[key] == previous[key]
+    assert len(current["packages"]) == 125 and current["risk_acceptance"] is False
+    prior = json.loads((gate.ROOT / previous["source_review_evidence"]["path"]).read_bytes())
+    evidence = json.loads((gate.ROOT / current["source_review_evidence"]["path"]).read_bytes())
+    assert evidence["additional_evidence_files"][:156] == prior["additional_evidence_files"]
+    assert len(evidence["additional_evidence_files"]) == 158
+    review = evidence["sqlite_verified_source_followup_20261225"]
+    assert sorted(item["tuple_sha256"] for item in review["exact_source_facts"]) == hashes
+    assert all(item["official_fixed_source_record"]["declared_fixed_version"] == "3.55.0-1"
+               for item in review["exact_source_facts"])
+    assert review["actual_standard_build"]["actual_export_manifest_list"] == review["actual_standard_build"]["actual_scanned_image_id"]
+    assert review["current_independent_native_passive_readback_complete"] is False
+    assert review["full_current_runtime_gate_claimed"] is review["risk_acceptance"] is False
+    assert review["binary_redistribution_approved"] is review["other_new_findings_approved"] is False
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME], indirect=True)
+def test_sqlite_verified_source_followup_fixture_keeps_all_raw_observations(reviewed_inputs):
+    result = decide(reviewed_inputs)
+    assert result["passed"] is True
+    assert result["review_profile"] == gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME
+    assert result["raw_findings"] == 121
+    assert result["raw_report_modified"] is result["raw_zero_claim"] is result["risk_acceptance"] is False

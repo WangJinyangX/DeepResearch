@@ -7,13 +7,13 @@ RUN apk verify /evidence/signed-apks/*.apk > /evidence/apk-signatures.txt \
     && apk add --no-network --upgrade /evidence/signed-apks/*.apk > /evidence/apk-install.txt \
     && sha256sum /evidence/signed-apks/*.apk > /evidence/apk-sha256.txt \
     && apk info -v | sort > /evidence/build-packages.txt
-COPY --from=curl-inputs /curl-8.23.0.tar.xz /curl-8.23.0.tar.xz.asc /daniel-stenberg.asc /curl-source/
+COPY --from=curl-inputs /curl-8.24.0.tar.xz /curl-8.24.0.tar.xz.asc /daniel-stenberg.asc /curl-source/
 RUN mkdir -p /build/curl \
     && gpg --batch --no-autostart --dearmor --output /curl-keyring.gpg /curl-source/daniel-stenberg.asc \
-    && gpgv --keyring /curl-keyring.gpg --status-fd 1 /curl-source/curl-8.23.0.tar.xz.asc /curl-source/curl-8.23.0.tar.xz > /evidence/curl-signature.txt 2>&1 \
+    && gpgv --keyring /curl-keyring.gpg --status-fd 1 /curl-source/curl-8.24.0.tar.xz.asc /curl-source/curl-8.24.0.tar.xz > /evidence/curl-signature.txt 2>&1 \
     && grep -F 'VALIDSIG 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2' /evidence/curl-signature.txt \
-    && echo '8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5  /curl-source/curl-8.23.0.tar.xz' | sha256sum -c - \
-    && tar -xJf /curl-source/curl-8.23.0.tar.xz -C /build/curl --strip-components=1
+    && echo 'fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174  /curl-source/curl-8.24.0.tar.xz' | sha256sum -c - \
+    && tar -xJf /curl-source/curl-8.24.0.tar.xz -C /build/curl --strip-components=1
 WORKDIR /build/curl
 RUN PKG_CONFIG="pkg-config --static" LDFLAGS="-static" ./configure --disable-shared --enable-static \
        --with-openssl --with-libssh2 --with-nghttp2 --with-brotli --with-zstd --with-libidn2 --with-libpsl \
