@@ -77,7 +77,7 @@ npm --prefix frontend run build
 .\.venv\Scripts\python.exe scripts/verify_components.py --load --drill
 .\.venv\Scripts\python.exe scripts/smoke-enterprise.py
 # 两轮分别使用 /audit/retrieval-1/result.json 和 /audit/retrieval-2/result.json
-docker compose run --rm --no-deps -e PYTHONPATH=/workspace -v E:/project/DeepResearch:/workspace:ro -v E:/project/DeepResearch/.cache/audit-20260911:/audit backend python /workspace/scripts/evaluate_retrieval.py --corpus /workspace/eval/local_retrieval_corpus.json --cases /workspace/eval/local_retrieval_cases.json --output /audit/retrieval-1/result.json
+docker compose run --rm --no-deps -e PYTHONPATH=/workspace -v "${PWD}:/workspace:ro" -v "${PWD}/.cache/audit-20260911:/audit" backend python /workspace/scripts/evaluate_retrieval.py --corpus /workspace/eval/local_retrieval_corpus.json --cases /workspace/eval/local_retrieval_cases.json --output /audit/retrieval-1/result.json
 $env:E2E_LIVE='1'
 $env:E2E_DOCUMENTS='1'
 node scripts/e2e-enterprise.mjs

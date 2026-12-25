@@ -228,6 +228,9 @@ def load_observability_context(profile, root=ROOT):
 
 def load_tempo_proof():
     from scripts import check_tempo_app_exact1 as high
+    from scripts.current_historical_profiles import ExactReviewedEvidence
+
+    exact_evidence = ExactReviewedEvidence(ROOT)
     path = ROOT / TEMPO_PROOF
     require(hashlib.sha256(path.read_bytes()).hexdigest() == TEMPO_PROOF_SHA256,
             'Exact supplementary Tempo source proof changed')
@@ -247,10 +250,12 @@ def load_tempo_proof():
             and proof['current_source_commit'] == review['scope']['upstream_commit'],
             'Supplementary Tempo source scope differs from the original exact ELF review')
     for relative, expected in proof['evidence_sha256'].items():
-        require(shared.digest(shared.checked(ROOT, relative)) == expected,
+        require(hashlib.sha256(exact_evidence.read(relative, expected)).hexdigest() == expected,
                 'Supplementary exact Tempo source evidence changed: ' + relative)
     compiled = proof['compiled_files_context']
-    raw = gzip.decompress(shared.checked(ROOT, compiled['path']).read_bytes())
+    require(compiled['path'] in proof['evidence_sha256'], 'The compiled-file context must bind its original compressed bytes')
+    compressed = exact_evidence.read(compiled['path'], proof['evidence_sha256'][compiled['path']])
+    raw = gzip.decompress(compressed)
     require(len(raw) == compiled['raw_bytes'] and hashlib.sha256(raw).hexdigest() == compiled['raw_sha256'],
             'The independently reviewed Tempo compiled-file graph changed')
     return proof
@@ -431,9 +436,10 @@ def run(args):
     if args.component == 'milvus':
         if scan['Metadata']['OS'] == {'Family': 'ubuntu', 'Name': '24.04'}:
             from scripts import check_milvus_noble_20261122 as milvus_os
+            milvus_os_scope = milvus_os.verify_current(facts, scan, out / 'actual-payload/rootfs.tar')
         else:
             from scripts import check_milvus_os_20261115 as milvus_os
-        milvus_os_scope = milvus_os.verify(facts, scan, out / 'actual-payload/rootfs.tar')
+            milvus_os_scope = milvus_os.verify(facts, scan, out / 'actual-payload/rootfs.tar')
     verdict = evaluate_findings(scan, graphs, tempo_proof, milvus_os_scope, gateway.RUNTIMES.intersection(targets))
     verdict.update(component=args.component, image_id=facts['image_id'],
                    config_digest=facts['config_digest'], diff_ids=facts['diff_ids'],

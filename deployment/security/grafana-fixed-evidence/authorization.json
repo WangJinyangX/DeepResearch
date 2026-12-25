@@ -692,7 +692,7 @@
     "no_broad_module_ignore": true,
     "no_deployment_window": true
   },
-  "review_record": "C:\\Users\\25452\\.codex\\visualizations\\2026\\10\\25\\01a172e2-8a39-7783-b536-b6dbe2f478cd\\execution-20261026\\deepresearch-grafana-final-v2-review.json",
+  "review_record": "[historical local value redacted 0001]",
   "source_fact_hashes": {
     "grafana-final-image-facts-v3.json": "d0383e1b164783c68fa819f9ab5353782bd770e839a360d32fa07a58239ddde0",
     "grafana-openpgp-exact-package-facts-v2.json": "1840c6c4d8306fd01210f1aefb3e5e2e5afd303231cf3f74b411c17066323677",

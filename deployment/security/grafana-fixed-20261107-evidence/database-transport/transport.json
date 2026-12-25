@@ -11,7 +11,7 @@
     "db_fingerprint_role": "db_sha256 and db_bytes are historical hydrated observations, not a cross-import byte gate; identity is the immutable archive plus a fresh pinned-tool controlled import",
     "transport": "resolve the official schema-v6 publisher once per scan and preserve its response; require active status, exact schema, a timestamped basename, SHA256 and a build within seven days; pin that immutable archive for the complete run, verify its bytes before a fresh controlled import, force Grype checksum validation and exact schema/built/path/manual-import status, and reject subsequent change; the stored url/checksums remain historical observations, never a stale fallback"
   },
-  "verified_archive": "E:\\project\\DeepResearch\\.cache\\grafana-20261107\\fresh-native-db-transport\\single-range-resume.tar.zst",
+  "verified_archive": "[historical local value redacted 0001]",
   "verified_archive_sha256": "f90467f0e784f8f6dd04b9a53588851e4b6fb874a4171d9edc95e91502feda5a",
   "verified_archive_bytes": 198964673,
   "same_official_publisher_resume": {

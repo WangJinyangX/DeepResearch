@@ -9,7 +9,7 @@
     "main_elf_sha256": "5b718e17a373c83547a720e0e5a048032388b0d9691da83a3ec3b8ec19d9d152",
     "tempo_elf_sha256": "ee8eaf152c8ee65fba362a42643b79a80125297c4940f6382cd11d36b0035ebc"
   },
-  "request_path": "E:\\project\\DeepResearch\\docs\\evidence\\optimization-20261026\\grafana-vulnerability-review-request-v2.json",
+  "request_path": "[historical local value redacted 0001]",
   "request_sha256": "7d1aca643d36c8fd1be26a520008663af8daa7b56f44a8c9f781c731efbe83fc",
   "prior_primary_review_reused": "Same main andTempo ELF hashes/source13.2.4 andfixancestry as previous independently read11CNA+2advisories. No repeatliveCNAcheck or freshcompatibilitytest claimed for reused facts.",
   "new_primary_checks": {
@@ -704,5 +704,5 @@
     "grafana-musl-fixed-tamper-isolated.json": "8483e2e638683353bed1ec2ecdfed927d2d41cc72136bff64114f8f7ad8a608d"
   },
   "approval_pending": false,
-  "human_authorization_path": "C:\\Users\\25452\\.codex\\visualizations\\2026\\10\\25\\01a172e2-8a39-7783-b536-b6dbe2f478cd\\execution-20261026\\deepresearch-grafana-final-v2-authorization.json"
+  "human_authorization_path": "[historical local value redacted 0002]"
 }

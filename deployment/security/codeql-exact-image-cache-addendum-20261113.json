@@ -476,12 +476,12 @@
     {
       "kind": "bootstrap",
       "exit_code": 1,
-      "stderr": "Traceback (most recent call last):\n  File \"E:\\project\\DeepResearch\\scripts\\check_codeql_results.py\", line 138, in <module>\n    raise SystemExit(main())\n                     ^^^^^^\n  File \"E:\\project\\DeepResearch\\scripts\\check_codeql_results.py\", line 129, in main\n    reviewed, unresolved = reviewed_findings(findings, args.reviewed_findings)\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"E:\\project\\DeepResearch\\scripts\\check_codeql_results.py\", line 112, in reviewed_findings\n    raise ValueError('CodeQL reviewed source or proof changed; renewed review required: ' + name)\nValueError: CodeQL reviewed source or proof changed; renewed review required: scripts/check_agent_native_packages.py\n"
+      "stderr": "[historical local value redacted 0001]"
     },
     {
       "kind": "main",
       "exit_code": 1,
-      "stderr": "Traceback (most recent call last):\n  File \"E:\\project\\DeepResearch\\scripts\\check_codeql_results.py\", line 138, in <module>\n    raise SystemExit(main())\n                     ^^^^^^\n  File \"E:\\project\\DeepResearch\\scripts\\check_codeql_results.py\", line 129, in main\n    reviewed, unresolved = reviewed_findings(findings, args.reviewed_findings)\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"E:\\project\\DeepResearch\\scripts\\check_codeql_results.py\", line 112, in reviewed_findings\n    raise ValueError('CodeQL reviewed source or proof changed; renewed review required: ' + name)\nValueError: CodeQL reviewed source or proof changed; renewed review required: scripts/check_agent_native_packages.py\n"
+      "stderr": "[historical local value redacted 0002]"
     }
   ],
   "new_codeql_scan_claimed": false,

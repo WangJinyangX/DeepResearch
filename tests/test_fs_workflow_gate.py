@@ -90,6 +90,8 @@ def assert_codeql_maven_resolution_contract(job):
         '--global-settings', '${{', 'github.workspace', '}}/business-backend/maven-container-settings.xml',
         '--strict-checksums', '-Dmaven.artifact.threads=2']
     steps = job['steps']
+    checkout = next(s for s in steps if s.get('uses') == 'actions/checkout@v7')
+    assert checkout.get('with', {}).get('fetch-depth') == 0
     setup = next(i for i, s in enumerate(steps) if s.get('uses') == 'actions/setup-java@v5')
     resolve = next(i for i, s in enumerate(steps) if s.get('working-directory') == 'business-backend')
     init = next(i for i, s in enumerate(steps) if s.get('uses') == 'github/codeql-action/init@v4')
@@ -101,7 +103,7 @@ def assert_codeql_maven_resolution_contract(job):
     assert not steps[init].get('continue-on-error') and not steps[analyze].get('continue-on-error')
     assert steps[init].get('if') is None and steps[analyze].get('if') is None
     assert any(step.get('run') == ('python scripts/check_codeql_results.py .cache/codeql --reviewed-findings '
-                                    'deployment/security/codeql-reviewed-findings-20261224-agent-current.json')
+                                    'deployment/security/codeql-reviewed-findings-20261225-source-maintenance-current.json --verified-historical-evidence')
                and step.get('if') is None and not step.get('continue-on-error')
                for step in steps[analyze + 1:])
 
@@ -111,7 +113,7 @@ def test_codeql_uses_reviewed_maven_global_settings_without_overriding_generated
     assert_codeql_maven_resolution_contract(doc['jobs']['source-analysis'])
 
 
-@pytest.mark.parametrize('mutation', ['ignored', 'fallback', 'wrong-settings', 'no-checksums', 'build-mode'])
+@pytest.mark.parametrize('mutation', ['ignored', 'fallback', 'wrong-settings', 'no-checksums', 'build-mode', 'shallow-history'])
 def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
     doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
     job = doc['jobs']['source-analysis']
@@ -124,6 +126,8 @@ def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
         job['env']['MAVEN_ARGS'] = job['env']['MAVEN_ARGS'].replace('--global-settings', '--settings')
     elif mutation == 'no-checksums':
         job['env']['MAVEN_ARGS'] = job['env']['MAVEN_ARGS'].replace('--strict-checksums', '')
+    elif mutation == 'shallow-history':
+        next(s for s in job['steps'] if s.get('uses') == 'actions/checkout@v7')['with']['fetch-depth'] = 1
     else:
         next(s for s in job['steps'] if s.get('uses') == 'github/codeql-action/init@v4')['with']['build-mode'] = 'autobuild'
     with pytest.raises(AssertionError):
@@ -132,17 +136,19 @@ def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
 
 def test_both_codeql_jobs_use_the_current_exact_review_without_bypass():
     doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
-    review = 'deployment/security/codeql-reviewed-findings-20261224-agent-current.json'
+    review = 'deployment/security/codeql-reviewed-findings-20261225-source-maintenance-current.json'
     for job_name, directory in [('source-analysis', '.cache/codeql'),
                                 ('source-analysis-bootstrap', '.cache/codeql-bootstrap')]:
         steps = doc['jobs'][job_name]['steps']
+        checkout = next(s for s in steps if s.get('uses') == 'actions/checkout@v7')
+        assert checkout.get('with', {}).get('fetch-depth') == 0
         analyze = next(i for i, step in enumerate(steps) if step.get('uses') == 'github/codeql-action/analyze@v4')
         gates = [(i, step) for i, step in enumerate(steps)
                  if step.get('run', '').startswith('python scripts/check_codeql_results.py ')]
         assert len(gates) == 1
         index, gate = gates[0]
         assert index > analyze and gate['run'] == (
-            f'python scripts/check_codeql_results.py {directory} --reviewed-findings {review}')
+            f'python scripts/check_codeql_results.py {directory} --reviewed-findings {review} --verified-historical-evidence')
         assert gate.get('if') is None and not gate.get('continue-on-error')
 
 
@@ -158,8 +164,54 @@ def selected_profile(root):
     consumer_alias = 'source_candidate' if profile.startswith('grafana-source-') else 'candidate'
     consumers = [alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module == 'scripts'
                  for alias in node.names if alias.asname == consumer_alias]
-    assert consumers == [PROFILE_CONTRACTS[profile][2]], 'Inventory profile and its exact consumer must agree'
+    if profile == 'grafana-source-20261222':
+        assert not consumers, 'Current inventory must not bypass the fixed historical proof adapter'
+        loader = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+                      and node.name == 'load_grafana_source_profile')
+        imports = [(node.module, alias.name, alias.asname) for node in ast.walk(loader)
+                   if isinstance(node, ast.ImportFrom) for alias in node.names]
+        assert imports == [('scripts.current_historical_profiles', 'load_exact_grafana_profile', None)]
+        calls = [ast.unparse(node) for node in ast.walk(loader) if isinstance(node, ast.Call)
+                 and isinstance(node.func, ast.Name) and node.func.id == 'load_exact_grafana_profile']
+        assert calls == ['load_exact_grafana_profile(root)']
+        adapter = ast.parse((root / 'scripts/current_historical_profiles.py').read_text(encoding='utf8'))
+        fixed = next(node for node in adapter.body if isinstance(node, ast.FunctionDef)
+                     and node.name == 'load_exact_grafana_profile')
+        imports = [(node.module, alias.name, alias.asname) for node in ast.walk(fixed)
+                   if isinstance(node, ast.ImportFrom) for alias in node.names]
+        assert imports == [('scripts', PROFILE_CONTRACTS[profile][2], 'original')]
+        calls = {ast.unparse(node) for node in ast.walk(fixed) if isinstance(node, ast.Call)}
+        assert {'original.load_profile(root)', 'original.load_profile(proof.root)',
+                'project_history(root)', 'historical_proof_view(history, originals)'} <= calls
+    else:
+        assert consumers == [PROFILE_CONTRACTS[profile][2]], 'Inventory profile and its exact consumer must agree'
     return profile
+
+
+@pytest.mark.parametrize('change', ['wrong_adapter', 'wrong_original', 'raw_current'])
+def test_current_inventory_rejects_wrong_historical_profile_consumer(tmp_path, change):
+    for name in ('scripts/runtime_ci_inventory.py', 'scripts/current_historical_profiles.py'):
+        target = tmp_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((ROOT / name).read_bytes())
+    assert selected_profile(tmp_path) == 'grafana-source-20261222'
+    if change == 'wrong_adapter':
+        path = tmp_path / 'scripts/runtime_ci_inventory.py'
+        old = 'from scripts.current_historical_profiles import load_exact_grafana_profile'
+        new = 'from scripts.current_historical_profiles import load_exact_legacy_source_scope'
+    else:
+        path = tmp_path / 'scripts/current_historical_profiles.py'
+        if change == 'wrong_original':
+            old = 'from scripts import check_grafana_source_build_20261114 as original'
+            new = 'from scripts import check_grafana_source_build_20261110 as original'
+        else:
+            old = 'return original.load_profile(proof.root)'
+            new = 'return original.load_profile(root)'
+    text = path.read_text(encoding='utf8')
+    assert text.count(old) == 1
+    path.write_text(text.replace(old, new), encoding='utf8')
+    with pytest.raises(AssertionError):
+        selected_profile(tmp_path)
 
 
 @pytest.fixture(scope='module', params=['maintenance', 'fixed20261107'])
@@ -205,13 +257,15 @@ def command(steps, script, *, artifact=None):
                   'build_grafana_20261211.py', 'build_minio_alpine_20261121.py'}:
         assert tokens[:4] == ['uv', 'run', '--frozen', '--no-dev']
         tokens = tokens[4:]
-    record_verdict = tokens[-1] == '--record-verdict'
-    if record_verdict:
-        tokens.pop()
+    flags = {}
+    while tokens[-1] in {'--record-verdict', '--verified-historical-evidence'}:
+        flag = tokens.pop()
+        assert flag not in flags
+        flags[flag] = True
     assert tokens[:2] == ['python', 'scripts/' + script] and len(tokens[2:]) % 2 == 0
     arguments = dict(zip(tokens[2::2], tokens[3::2]))
     assert len(arguments) == len(tokens[2:]) // 2
-    return index, step, arguments | ({'--record-verdict': True} if record_verdict else {})
+    return index, step, arguments | flags
 
 
 def assert_source_gate_contract(steps, profile):
@@ -232,7 +286,8 @@ def assert_source_gate_contract(steps, profile):
     assert producer_index < old_index < new_index < final_index
     assert inventory_index < final_index and not current_args
     assert current.get('if') in (None, SOURCE_READY) and not current.get('continue-on-error')
-    recorded = {'--record-verdict': True} if profile == 'grafana-source-20261222' else {}
+    recorded = ({'--record-verdict': True, '--verified-historical-evidence': True}
+                if profile == 'grafana-source-20261222' else {})
     assert all(step.get('continue-on-error') is (None if recorded else True) for step in (old, new))
     assert old.get('if') in (None, SOURCE_READY) and new.get('if') == SOURCE_READY
     # The current gate independently recomputes the intermediate verdicts.
@@ -253,6 +308,16 @@ def assert_source_gate_contract(steps, profile):
 
 def test_raw_source_scan_completion_cannot_replace_the_independent_technical_gate():
     assert_source_gate_contract(source_steps(), selected_profile(ROOT))
+
+
+@pytest.mark.parametrize('script', ['check_fs_source_applicability.py', 'check_grafana_candidate_source_exact2.py'])
+def test_current_source_gate_requires_explicit_fixed_historical_evidence(script):
+    steps = deepcopy(source_steps())
+    _, step, _ = command(steps, script)
+    assert step['run'].count('--verified-historical-evidence') == 1
+    step['run'] = step['run'].replace('--verified-historical-evidence ', '')
+    with pytest.raises(AssertionError):
+        assert_source_gate_contract(steps, selected_profile(ROOT))
 
 
 def test_both_exact_profiles_keep_the_required_gate_in_a_real_temporary_selector_patch(selected_workflow_root):

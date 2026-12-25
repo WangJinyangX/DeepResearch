@@ -38,9 +38,9 @@
       "old_openpgp_named_functions": 0,
       "function_count": 33790,
       "other_xcrypto_named_functions": 124,
-      "graph_path": "E:\\project\\DeepResearch\\.cache\\optimization-20261027-daily\\final145333f-ci-failure\\minio-static\\mcli-production-transport2-deps.json",
+      "graph_path": "[historical local value redacted 0001]",
       "graph_sha256": "aedf680b42b211577113d699fe5838ba0a3b6694aac62a253e50f6d6a518888b",
-      "function_inventory_path": "E:\\project\\DeepResearch\\.cache\\optimization-20261027-daily\\final145333f-ci-failure\\minio-static\\mcli-functions.json",
+      "function_inventory_path": "[historical local value redacted 0002]",
       "function_inventory_sha256": "7b71213aca361b562b7e9e992bd17ea2250359d465d005e78fb0879e1ef8f37a",
       "native_Go_module_buildinfo_matches_original_frozen_bytes_excluding_filename": true,
       "effective_dependency_path_version_sum_all_match_actual_ELF": true,
@@ -64,9 +64,9 @@
       "old_openpgp_named_functions": 0,
       "function_count": 115493,
       "other_xcrypto_named_functions": 518,
-      "graph_path": "E:\\project\\DeepResearch\\.cache\\optimization-20261027-daily\\final145333f-ci-failure\\minio-static\\silo-production-complete-final-deps.json",
+      "graph_path": "[historical local value redacted 0003]",
       "graph_sha256": "894d2511347e332a83c8249b734f731949d6f35f7f8960673e980e08f98552bb",
-      "function_inventory_path": "E:\\project\\DeepResearch\\.cache\\optimization-20261027-daily\\final145333f-ci-failure\\minio-static\\silo-functions.json",
+      "function_inventory_path": "[historical local value redacted 0004]",
       "function_inventory_sha256": "c06e4babe065c4ed3227dab2bced7449e628fe45a67eef9c978db5c1256d19ed",
       "native_Go_module_buildinfo_matches_original_frozen_bytes_excluding_filename": true,
       "effective_dependency_path_version_sum_all_match_actual_ELF": true,
@@ -95,21 +95,21 @@
   "independent_authorship_boundary": "This security_review_agent independently checked the two complete graphs, effective native module path/version/sum, exact ELF/function inventories and raw145 report in the referenced original review. This is its own automated technical applicability judgment, not an impersonated root coordinator or human risk acceptance.",
   "independent_review_records": [
     {
-      "path": "C:/Users/25452/.codex/visualizations/2026/10/25/01a172e2-8a39-7783-b536-b6dbe2f478cd/execution-20261026/deepresearch-145-minio-exact2-agent-independent-review.json",
+      "path": "[historical local value redacted 0005]",
       "sha256": "07a74bc049cb183c8ace87cccd005dfa4beb99a21d29349949934a4f6fd3ca62"
     },
     {
-      "path": "C:/Users/25452/.codex/visualizations/2026/10/25/01a172e2-8a39-7783-b536-b6dbe2f478cd/execution-20261026/deepresearch-145-minio-exact2-agent-followup-review.json",
+      "path": "[historical local value redacted 0006]",
       "sha256": "6bcbcecf781ee21a8c252b0833e21bd62eccb982684a8a06d9ddc60e55adb880"
     }
   ],
   "final_private_implementation_static_review": {
     "pre_pin_consumer": {
-      "path": "E:/project/DeepResearch/.cache/optimization-20261027-daily/final145333f-ci-failure/minio-static/check_minio_openpgp_exact2.draft.py",
+      "path": "[historical local value redacted 0007]",
       "sha256": "6fc521ea22abeb3d80379b2cb245efd09feb380452c70261760e8c95b1e76c9f"
     },
     "unexecuted_test_draft": {
-      "path": "E:/project/DeepResearch/.cache/optimization-20261027-daily/final145333f-ci-failure/minio-static/test_minio_openpgp_exact2.draft.py",
+      "path": "[historical local value redacted 0008]",
       "sha256": "33c8ebff7844691ddaa1736aeb9c326a91313e6e7d668fbf6bd15c1ace0893e7"
     },
     "reported_P1_and_P2_closed": true,

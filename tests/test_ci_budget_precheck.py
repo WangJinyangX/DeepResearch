@@ -26,7 +26,7 @@ def test_paid_evaluation_requires_dispatch_and_automatic_ci_keeps_offline_regres
     assert {'push', 'pull_request'} <= set(ci['on'])
     quality = ci['jobs']['quality']
     commands = [step.get('run', '') for step in quality['steps']]
-    assert 'uv run pytest -q' in commands
+    assert 'uv run python scripts/run_history_aware_quality.py' in commands
     assert any('scripts/evaluate.py --verify' in command for command in commands)
     assert not quality.get('env', {}).get('LLM_API_KEY')
     assert not any('LLM_API_KEY' in step.get('env', {}) for step in quality['steps'])

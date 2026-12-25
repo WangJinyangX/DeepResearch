@@ -10,20 +10,26 @@ ENV SOURCE_DATE_EPOCH=1796169600 TZ=UTC LC_ALL=C
 
 FROM native-toolchain AS glibc-security
 WORKDIR /input
-COPY deployment/vendors/milvus/runtime-20261202/glibc/ /input/
+COPY deployment/vendors/milvus/runtime-20261202/glibc/glibc_2.39.orig.tar.xz deployment/vendors/milvus/runtime-20261202/glibc/glibc_2.39.orig.tar.xz.asc /input/
+COPY deployment/vendors/milvus/runtime-20261224/glibc/ /input/
+COPY deployment/vendors/milvus/runtime-20261224/noble-security-index/InRelease deployment/vendors/milvus/runtime-20261224/noble-security-index/Sources.xz /input/ubuntu-security-index/
+COPY deployment/vendors/milvus/runtime-20261224/verify_glibc_source.py /input/verify_glibc_source.py
+RUN gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg /input/ubuntu-security-index/InRelease \
+    && printf '%s  %s\n' '6aad3708a43cc394affe57d89464ae8584e5cb14948101be95ef9180d3a56125' /input/ubuntu-security-index/InRelease | sha256sum -c - \
+    && digest=$(awk '/^SHA256:/{checks=1;next} checks && $3=="main/source/Sources.xz"{print $1;exit}' /input/ubuntu-security-index/InRelease) \
+    && test "$digest" = 94478825b28f5e4325b82fdce2343a107fe617eae8aa5066fd590583329df5ef \
+    && printf '%s  %s\n' "$digest" /input/ubuntu-security-index/Sources.xz | sha256sum -c - \
+    && python3 /input/verify_glibc_source.py
 RUN printf '%s\n' \
-         '2dd63e1aef4623627bd67c1b8479baa585a68e98f27d2d4fe60d7cde57bcf7fc  glibc_2.39-0ubuntu8.12.dsc' \
+         '9db037d32a855ec75008ffa69c049b6e6f9c554e51556afaf018f5ef63b7dcd1  glibc_2.39-0ubuntu8.14.dsc' \
          'f77bd47cf8170c57365ae7bf86696c118adb3b120d3259c64c502d3dc1e2d926  glibc_2.39.orig.tar.xz' \
          '2cce427ef7933c17379f5514e4f0ccf8dffae5bf8c72f0f7e0bf8b8401f34be5  glibc_2.39.orig.tar.xz.asc' \
-         'cc7cf38a3060a282011e83c946b6cec1aebe9b04e21e133449abe28340a710f6  glibc_2.39-0ubuntu8.12.debian.tar.xz' \
+         'fa738c986c5d63cfa82f3f184f52e9b779dff5c914d26bf3af58bd79077b9b3c  glibc_2.39-0ubuntu8.14.debian.tar.xz' \
          | sha256sum -c -
-COPY deployment/vendors/agent-native-20261122/glibc-local-production-only.patch deployment/vendors/agent-native-20261122/glibc-iso2022-production-only.patch /patches/
-COPY deployment/vendors/agent-native-20261122/glibc-regex-regs.patch deployment/vendors/agent-native-20261122/glibc-output-charset.patch /patches/
-COPY deployment/vendors/agent-native-20261122/glibc-catalog-locale.patch deployment/vendors/agent-native-20261122/glibc-stateful-charmaps.patch /patches/
-COPY deployment/vendors/milvus/runtime-20261202/CVE-2026-100290.patch deployment/vendors/milvus/runtime-20261202/CVE-2026-115819.patch /patches/
+COPY deployment/vendors/milvus/runtime-20261224/glibc-121757-retained.patch deployment/vendors/agent-native-20261122/glibc-regex-regs.patch /patches/
 WORKDIR /build
 RUN mkdir /glibc-src \
-    && dpkg-source -x /input/glibc_2.39-0ubuntu8.12.dsc /glibc-src/glibc-2.39 \
+    && dpkg-source -x /input/glibc_2.39-0ubuntu8.14.dsc /glibc-src/glibc-2.39 \
     && for patchfile in /patches/*.patch; do patch -d /glibc-src/glibc-2.39 -p1 --fuzz=0 < "$patchfile" || exit; done \
     && ln -s x86_64-linux-gnu/asm /usr/include/asm \
     && /glibc-src/glibc-2.39/configure --prefix=/usr --libdir=/usr/lib/x86_64-linux-gnu --with-headers=/usr/include \
@@ -38,7 +44,8 @@ RUN mkdir /glibc-src \
     && install -D -m 0644 /glibc-src/glibc-2.39/COPYING.LIB /out/usr/share/licenses/glibc-source/COPYING.LIB
 
 RUN mkdir -p /out/usr/share/deepresearch \
-    && cd /patches && sha256sum *.patch > /out/usr/share/deepresearch/milvus-glibc-patches.sha256
+    && cd /patches && sha256sum *.patch > /out/usr/share/deepresearch/milvus-glibc-patches.sha256 \
+    && cd /input && sha256sum glibc_2.39-0ubuntu8.14.dsc glibc_2.39-0ubuntu8.14.debian.tar.xz glibc_2.39.orig.tar.xz glibc_2.39.orig.tar.xz.asc ubuntu-security-index/InRelease ubuntu-security-index/Sources.xz > /out/usr/share/deepresearch/milvus-glibc-source.sha256
 
 FROM native-toolchain AS openssl-security
 WORKDIR /input
@@ -114,6 +121,7 @@ SHELL ["/bin/bash", "-e", "-c"]
 COPY --from=native-toolchain /etc/ssl/certs/ca-certificates.crt /tmp/ubuntu-archive-ca.pem
 # Seed APT with the original signed indexes to keep package selection reproducible during snapshot outages.
 RUN --mount=type=bind,source=deployment/vendors/milvus/runtime-20261202/noble-indexes,target=/tmp/milvus-indexes,ro \
+    --mount=type=bind,source=deployment/vendors/milvus/runtime-20261224/noble-security-index,target=/tmp/milvus-glibc-index,ro \
     --mount=type=bind,from=noble-perl,source=/perl-base.deb,target=/tmp/perl-base.deb,ro \
     snapshot=https://snapshot.ubuntu.com/ubuntu/20261202T020000Z \
     && archive_key=/usr/share/keyrings/ubuntu-archive-keyring.gpg \
@@ -158,8 +166,46 @@ RUN --mount=type=bind,source=deployment/vendors/milvus/runtime-20261202/noble-in
     && fetch_mirrored "${runtime_packages[@]}" \
     && apt_snapshot install -y --no-install-recommends libstdc++6 libgcc-s1 \
          libzstd1=1.5.5+dfsg2-2build1.1 liblzma5 perl-base "${runtime_packages[@]}" \
-    && fetch_mirrored libc6=2.39-0ubuntu8.12 libc-bin=2.39-0ubuntu8.12 \
-    && apt_snapshot install -y --only-upgrade libc6=2.39-0ubuntu8.12 libc-bin=2.39-0ubuntu8.12 \
+    && glibc_snapshot=https://snapshot.ubuntu.com/ubuntu/20261224T000000Z \
+    && glibc_release=/tmp/milvus-glibc-index/InRelease \
+    && glibc_packages=/tmp/milvus-glibc-index/Packages.xz \
+    && gpgv --keyring "$archive_key" "$glibc_release" \
+    && printf '%s  %s\n' '6aad3708a43cc394affe57d89464ae8584e5cb14948101be95ef9180d3a56125' "$glibc_release" | sha256sum -c - \
+    && digest=$(awk '/^SHA256:/{checks=1;next} checks && $3=="main/binary-amd64/Packages.xz"{print $1;exit}' "$glibc_release") \
+    && test "$digest" = 242f4be9d59952a2d087843dc8575f1f743aaf5fba975cd302e9a3311e83e0e6 \
+    && printf '%s  %s\n' "$digest" "$glibc_packages" | sha256sum -c - \
+    && glibc_prefix=${glibc_snapshot#https://} \
+    && glibc_prefix=${glibc_prefix//\//_} \
+    && glibc_cache=/var/lib/apt/lists/${glibc_prefix}_dists_noble-security \
+    && cp "$glibc_release" "${glibc_cache}_InRelease" \
+    && cp "$glibc_packages" "${glibc_cache}_main_binary-amd64_Packages.xz" \
+    && printf '%s\n' '' 'Types: deb' "URIs: $glibc_snapshot/" 'Suites: noble-security' 'Components: main' \
+      "Signed-By: $archive_key" >> /tmp/milvus-noble-snapshot.sources \
+    && fetch_fixed_glibc() { \
+         local package metadata path digest expected_path expected_digest file; \
+         for package in "$@"; do \
+           case "$package" in \
+             libc6=2.39-0ubuntu8.14) expected_path=pool/main/g/glibc/libc6_2.39-0ubuntu8.14_amd64.deb; expected_digest=d8a19cfaa7f524f8027ba84763c984c2ca1667cc73f22c8bf9b9f8160e1019b6 ;; \
+             libc-bin=2.39-0ubuntu8.14) expected_path=pool/main/g/glibc/libc-bin_2.39-0ubuntu8.14_amd64.deb; expected_digest=0e0338d2f768c6956f36de80d2687a78f383039aed87858460480026529e712b ;; \
+             *) return 1 ;; \
+           esac; \
+           metadata=$(apt-cache "${apt_options[@]}" show "$package") && \
+           path=$(printf '%s\n' "$metadata" | sed -n 's/^Filename: //p' | sort -u) && \
+           digest=$(printf '%s\n' "$metadata" | sed -n 's/^SHA256: //p' | sort -u) && \
+           [[ "$path" == "$expected_path" && "$digest" == "$expected_digest" ]] || return 1; \
+           file="/var/cache/apt/archives/${path##*/}"; \
+           /usr/lib/apt/apt-helper "${apt_options[@]}" download-file "$glibc_snapshot/$path" "$file" "SHA256:$digest" || \
+           /usr/lib/apt/apt-helper "${apt_options[@]}" download-file "https://security.ubuntu.com/ubuntu/$path" "$file" "SHA256:$digest" || return 1; \
+         done; \
+       } \
+    && fetch_fixed_glibc libc6=2.39-0ubuntu8.14 libc-bin=2.39-0ubuntu8.14 \
+    && glibc_plan=$(LC_ALL=C apt_snapshot -s install -y --only-upgrade libc6=2.39-0ubuntu8.14 libc-bin=2.39-0ubuntu8.14) \
+    && glibc_changes=$(printf '%s\n' "$glibc_plan" | awk '/^Inst /{print $2}' | LC_ALL=C sort -u) \
+    && test "$glibc_changes" = $'libc-bin\nlibc6' \
+    && ! printf '%s\n' "$glibc_plan" | grep -q '^Remv ' \
+    && apt_snapshot install -y --only-upgrade libc6=2.39-0ubuntu8.14 libc-bin=2.39-0ubuntu8.14 \
+    && test "$(dpkg-query -W -f='${Version}' libc6)" = 2.39-0ubuntu8.14 \
+    && test "$(dpkg-query -W -f='${Version}' libc-bin)" = 2.39-0ubuntu8.14 \
     && dpkg -i /tmp/perl-base.deb \
     && test "$(dpkg-query -W -f='${Version}' perl-base)" = 5.38.2-3.2ubuntu0.9 \
     && groupadd -g 999 milvus && useradd -M -u 999 -g 999 -d /milvus -s /usr/sbin/nologin milvus \
@@ -179,7 +225,7 @@ COPY --from=health-client /licenses/curl/ /licenses/curl/
 COPY --from=glibc-security /out/ /
 COPY --from=openssl-security /out/ /
 COPY --from=zstd-security /out/ /
-RUN echo '87a27363c9be038b49b6121dea98b5b6c86b2cb36ee14d3f2185ff2a840481bb  /usr/bin/curl' | sha256sum -c - \
+RUN echo 'e80d67f1291fb0dd4d504f48921649f758e66d90ee281e608a15f0033a3e3c75  /usr/bin/curl' | sha256sum -c - \
     && rm /usr/lib/x86_64-linux-gnu/libzstd.so.1.5.5 \
     && ln -sfn libzstd.so.1.6.0 /usr/lib/x86_64-linux-gnu/libzstd.so.1 \
     && for name in libssl libcrypto; do \

@@ -5,7 +5,7 @@
   "security_verdict": "NOT_AN_APPROVAL",
   "original_timestamps_not_reconstructed": true,
   "environment": {
-    "GRYPE_DB_CACHE_DIR": "E:\\project\\DeepResearch\\.cache\\native-jvm\\grype-db\\grafana-controlled-import-ioohf1kl",
+    "GRYPE_DB_CACHE_DIR": "[historical local value redacted 0001]",
     "GRYPE_DB_AUTO_UPDATE": "false",
     "GRYPE_DB_VALIDATE_BY_HASH_ON_START": "true",
     "GRYPE_DB_VALIDATE_AGE": "true",
@@ -15,21 +15,21 @@
   "inherited_scanner_environment_removed": true,
   "tool_pins": {
     "trivy": {
-      "path": "E:\\project\\DeepResearch\\.cache\\security-fix-20261105\\trivy.exe",
+      "path": "[historical local value redacted 0002]",
       "actual_sha256": "3b4fcf6fec53c4c73c325cfd518c7264100695b19e6c59c6a777e4a67dc9f0e6",
       "expected_version": "0.75.0",
       "source": "https://github.com/aquasecurity/trivy/releases/download/v0.75.0/trivy_0.75.0_checksums.txt",
       "actual_version_stdout": "Version: 0.75.0\n"
     },
     "syft": {
-      "path": "E:\\project\\DeepResearch\\.cache\\native-jvm\\tools\\syft.exe",
+      "path": "[historical local value redacted 0003]",
       "actual_sha256": "8f9da8a74ca785b3a2b660a0f2503c17ceaa5eebb880fd1cd4395376929bee64",
       "expected_version": "v1.55.0",
       "source": "deployment/security/native-jvm-tools.json",
       "actual_version_stdout": "Application:   syft\nVersion:       1.55.0\nBuildDate:     2026-10-19T18:54:46Z\nGitCommit:     f15c3343e29dfb20cf6d82c820e7090b49808c96\nGitDescription: v1.55.0\nPlatform:      windows/amd64\nGoVersion:     go1.26.8\nCompiler:      gc\nSchemaVersion: 16.1.11\n"
     },
     "grype": {
-      "path": "E:\\project\\DeepResearch\\.cache\\native-jvm\\tools\\grype.exe",
+      "path": "[historical local value redacted 0004]",
       "actual_sha256": "4f366a6f8ed46f97280e14ded6acb8711ac49744f99c09214f5e676f34a16ecb",
       "expected_version": "v0.121.0",
       "source": "deployment/security/native-jvm-tools.json",
@@ -40,7 +40,7 @@
     {
       "stage": "trivy-version",
       "argv": [
-        "E:\\project\\DeepResearch\\.cache\\security-fix-20261105\\trivy.exe",
+        "[historical local value redacted 0005]",
         "--version"
       ],
       "start_utc": "2026-11-07T09:15:17.247867+00:00",
@@ -55,7 +55,7 @@
     {
       "stage": "syft-version",
       "argv": [
-        "E:\\project\\DeepResearch\\.cache\\native-jvm\\tools\\syft.exe",
+        "[historical local value redacted 0006]",
         "version"
       ],
       "start_utc": "2026-11-07T09:15:17.667162+00:00",
@@ -70,7 +70,7 @@
     {
       "stage": "grype-version",
       "argv": [
-        "E:\\project\\DeepResearch\\.cache\\native-jvm\\tools\\grype.exe",
+        "[historical local value redacted 0007]",
         "version"
       ],
       "start_utc": "2026-11-07T09:15:18.052789+00:00",
@@ -85,9 +85,9 @@
     {
       "stage": "grype-db-status",
       "argv": [
-        "E:\\project\\DeepResearch\\.cache\\native-jvm\\tools\\grype.exe",
+        "[historical local value redacted 0008]",
         "--config",
-        "E:\\project\\DeepResearch\\.cache\\grafana-20261107\\final-c6acf98-a2\\lineage-proof\\database-config.json",
+        "[historical local value redacted 0009]",
         "db",
         "status",
         "-o",
@@ -122,9 +122,9 @@
     {
       "stage": "trivy-full-scan",
       "argv": [
-        "E:\\project\\DeepResearch\\.cache\\security-fix-20261105\\trivy.exe",
+        "[historical local value redacted 0010]",
         "--config",
-        "E:\\project\\DeepResearch\\.cache\\grafana-20261107\\final-c6acf98-a2\\lineage-proof\\trivy-config.yaml",
+        "[historical local value redacted 0011]",
         "image",
         "--image-src",
         "docker",
@@ -136,14 +136,14 @@
         "--format",
         "json",
         "--output",
-        "E:\\project\\DeepResearch\\.cache\\grafana-20261107\\final-c6acf98-a2\\lineage-proof\\full-trivy.json",
+        "[historical local value redacted 0012]",
         "--ignorefile",
-        "E:\\project\\DeepResearch\\.cache\\grafana-20261107\\final-c6acf98-a2\\lineage-proof\\empty-ignore",
+        "[historical local value redacted 0013]",
         "--exit-code",
         "0",
         "--skip-db-update",
         "--cache-dir",
-        "E:\\project\\DeepResearch\\.cache\\grafana-20261107\\trivy-cache",
+        "[historical local value redacted 0014]",
         "--quiet",
         "sha256:b774883fbc1f9878c8c4527d084821fd919408880613581ae5aa8a9aec63bfba"
       ],
@@ -159,13 +159,13 @@
     {
       "stage": "syft-full-inventory",
       "argv": [
-        "E:\\project\\DeepResearch\\.cache\\native-jvm\\tools\\syft.exe",
+        "[historical local value redacted 0015]",
         "--config",
-        "E:\\project\\DeepResearch\\.cache\\grafana-20261107\\final-c6acf98-a2\\lineage-proof\\syft-config.json",
+        "[historical local value redacted 0016]",
         "scan",
         "docker:sha256:b774883fbc1f9878c8c4527d084821fd919408880613581ae5aa8a9aec63bfba",
         "-o",
-        "syft-json=E:\\project\\DeepResearch\\.cache\\grafana-20261107\\final-c6acf98-a2\\lineage-proof\\full-syft.json",
+        "[historical local value redacted 0017]",
         "--quiet"
       ],
       "start_utc": "2026-11-07T09:15:24.061323+00:00",
@@ -180,14 +180,14 @@
     {
       "stage": "grype-full-scan",
       "argv": [
-        "E:\\project\\DeepResearch\\.cache\\native-jvm\\tools\\grype.exe",
+        "[historical local value redacted 0018]",
         "--config",
-        "E:\\project\\DeepResearch\\.cache\\grafana-20261107\\final-c6acf98-a2\\lineage-proof\\grype-config.json",
-        "sbom:E:\\project\\DeepResearch\\.cache\\grafana-20261107\\final-c6acf98-a2\\lineage-proof\\full-syft.json",
+        "[historical local value redacted 0019]",
+        "[historical local value redacted 0020]",
         "-o",
         "json",
         "--file",
-        "E:\\project\\DeepResearch\\.cache\\grafana-20261107\\final-c6acf98-a2\\lineage-proof\\full-grype.json",
+        "[historical local value redacted 0021]",
         "--quiet"
       ],
       "start_utc": "2026-11-07T09:17:00.936614+00:00",
@@ -224,11 +224,11 @@
     ".cache\\grafana-20261107\\final-c6acf98-a2\\lineage-proof\\database-config.json": {
       "sha256": "c42027e8b9bfe8ed419bea20b04b31fc3b3f66caca48fa37792961211c5caeda",
       "bytes": 262,
-      "content": "{\n  \"db\": {\n    \"cache-dir\": \"E:\\\\project\\\\DeepResearch\\\\.cache\\\\native-jvm\\\\grype-db\\\\grafana-controlled-import-ioohf1kl\",\n    \"auto-update\": false,\n    \"validate-by-hash-on-start\": true,\n    \"validate-age\": true\n  },\n  \"check-for-app-update\": false\n}\n"
+      "content": "[historical local value redacted 0022]"
     }
   },
   "database_before": {
-    "path": "E:\\project\\DeepResearch\\.cache\\native-jvm\\grype-db\\grafana-controlled-import-ioohf1kl\\6\\vulnerability.db",
+    "path": "[historical local value redacted 0023]",
     "bytes": 3398836224,
     "sha256": "79e778b4b604bea1aa1687c007fe01e0cd9e3d51807552beb38ad623c170be6e",
     "import_metadata_sha256": "b672cc7a2b454dc23f80d1aa728727c9eff22fb8df9eb0bbdf886a720a8720ef"
@@ -237,7 +237,7 @@
     "schemaVersion": "v6.1.10",
     "from": "manual import",
     "built": "2026-11-07T06:18:48Z",
-    "path": "E:\\project\\DeepResearch\\.cache\\native-jvm\\grype-db\\grafana-controlled-import-ioohf1kl\\6\\vulnerability.db",
+    "path": "[historical local value redacted 0024]",
     "valid": true
   },
   "trivy_database": {
@@ -251,7 +251,7 @@
     }
   },
   "database_after": {
-    "path": "E:\\project\\DeepResearch\\.cache\\native-jvm\\grype-db\\grafana-controlled-import-ioohf1kl\\6\\vulnerability.db",
+    "path": "[historical local value redacted 0025]",
     "bytes": 3398836224,
     "sha256": "79e778b4b604bea1aa1687c007fe01e0cd9e3d51807552beb38ad623c170be6e",
     "import_metadata_sha256": "b672cc7a2b454dc23f80d1aa728727c9eff22fb8df9eb0bbdf886a720a8720ef"

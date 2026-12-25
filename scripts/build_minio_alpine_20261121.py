@@ -26,7 +26,15 @@ PROFILE = 'minio-alpine-source-20261121'
 DOCKERFILE = 'deployment/docker/Dockerfile.minio-alpine-20261121'
 GO_IMAGE = 'deepresearch-minio-go-build:20261122'
 ENTRYPOINT_SHA256 = '77bebe7e478412a9f54b1e02fa605764b8cb4e33818ec2efe82fee6c73f61fc0'
-CURL_SHA256 = '87a27363c9be038b49b6121dea98b5b6c86b2cb36ee14d3f2185ff2a840481bb'
+CURL_SHA256 = 'e80d67f1291fb0dd4d504f48921649f758e66d90ee281e608a15f0033a3e3c75'
+CURL_SOURCE_INPUTS = (
+    {'name': 'curl-8.24.0.tar.xz', 'bytes': 3043492,
+     'sha256': 'fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174',
+     'url': 'https://curl.se/download/curl-8.24.0.tar.xz'},
+    {'name': 'curl-8.24.0.tar.xz.asc', 'bytes': 488,
+     'sha256': 'a015edb44530b3ddd28e32aeb4db316bf37e075a0d0cda32e9d3be0849a6b8d9',
+     'url': 'https://curl.se/download/curl-8.24.0.tar.xz.asc'},
+)
 CURL_UPDATED_APKS = {
     'libcrypto3-3.5.10-r0.apk': (1981271, '4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817'),
     'libssl3-3.5.10-r0.apk': (383411, 'f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4'),
@@ -83,7 +91,8 @@ def prepare_curl_inputs(output, input_dir):
     rows = [row for row in previous['inputs'] if
             (row['name'].endswith('.apk') and row['name'] not in transport.FROZEN_OPENSSL_APKS
              and row['name'] not in {f'{name}-1.5.7-r2.apk' for name in ('zstd', 'zstd-dev', 'zstd-libs', 'zstd-static')})
-            or row['name'] in {'curl-8.23.0.tar.xz', 'curl-8.23.0.tar.xz.asc', 'daniel-stenberg.asc'}]
+            or row['name'] == 'daniel-stenberg.asc']
+    rows.extend(CURL_SOURCE_INPUTS)
     rows.extend({'name': name, 'bytes': size, 'sha256': digest,
                  'url': 'https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/' + name}
                 for name, (size, digest) in CURL_UPDATED_APKS.items())

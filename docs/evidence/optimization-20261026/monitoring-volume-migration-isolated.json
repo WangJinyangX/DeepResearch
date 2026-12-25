@@ -1,36 +1,18 @@
 {
-  "status": "passed",
-  "scope": "own synthetic Compose fixtures only",
-  "cases": [
-    {
-      "service": "prometheus",
-      "running_source_rejected": true
-    },
-    {
-      "service": "alertmanager",
-      "running_source_rejected": true
-    },
-    {
-      "service": "prometheus",
-      "storage_kind": "volume",
-      "copied_files": 1,
-      "file_hash_uid_gid_mode_preserved": true,
-      "runtime_uid65534_can_read_write": true,
-      "wrong_project_rejected": true,
-      "source_retained_stopped": true
-    },
-    {
-      "service": "alertmanager",
-      "storage_kind": "container_layer",
-      "copied_files": 1,
-      "file_hash_uid_gid_mode_preserved": true,
-      "runtime_uid65534_can_read_write": true,
-      "wrong_project_rejected": true,
-      "source_retained_stopped": true
-    }
-  ],
-  "resources_retained": {
-    "project": "dr-opt-monitor-storage-20261026",
-    "compose": "E:\\project\\DeepResearch\\.cache\\optimization-20261026\\monitor-storage-fixture\\compose.yml"
+  "not_current_release_approval": true,
+  "original_bytes_are_not_the_projection": true,
+  "original_git_blob": "ac092a512cbf7648771c52a3b4b72eba9809bbea",
+  "original_is_available_for_exact_historical_verification_from_immutable_git_history": true,
+  "original_path": "docs/evidence/optimization-20261026/monitoring-volume-migration-isolated.json",
+  "original_sha256": "264acf0847c20e5a77b35f822a913a54e8e5f0d5a9d902256fb546523f180c57",
+  "original_source_commit": "467dc7672c0381ddc2333c89c6825260a4a49125",
+  "original_source_tree": "e1b42174c50ca3ab563cf58a50650e0eeb691628",
+  "original_structured_field_count": 4,
+  "privacy_scope": "Only structural counts and immutable original identity; no original host command, mount, raw scan, private review path, user data or individual resource identity.",
+  "record_kind": "historical-maintenance-summary",
+  "schema": "deepresearch-historical-public-projection/1",
+  "top_level_container_counts": {
+    "cases": 4,
+    "resources_retained": 2
   }
 }

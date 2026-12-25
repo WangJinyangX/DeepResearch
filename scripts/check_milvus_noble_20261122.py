@@ -6,6 +6,7 @@ import hashlib
 import tarfile
 
 from scripts import check_milvus_os_20261115 as legacy
+from scripts import milvus_noble_identity_20261224 as current_identity
 from scripts.build_milvus_legacy import LEGACY_RECIPE_SHA256
 from scripts.go_stdlib_rebuild_20261112 import require
 
@@ -101,15 +102,19 @@ OS_FINDINGS = {
 }
 
 
-def verify_patch_receipts(archive):
+def _verify_library_patch_receipt(archive, library, patches):
     sources = legacy.ROOT / 'deployment/vendors'
+    require(all(hashlib.sha256((sources / name).read_bytes()).hexdigest() == digest
+                for name, digest in patches.items()), f'The reviewed {library} production fixes changed')
+    path = f'usr/share/deepresearch/milvus-{library}-patches.sha256'
+    actual = archive.extractfile(path).read().decode('ascii').splitlines()
+    expected = [f"{digest}  {name.rsplit('/', 1)[1]}" for name, digest in patches.items()]
+    require(sorted(actual) == sorted(expected), f'Incorrect {library} patch receipt')
+
+
+def verify_patch_receipts(archive):
     for library, patches in (('glibc', GLIBC_PATCHES), ('openssl', OPENSSL_PATCHES)):
-        require(all(hashlib.sha256((sources / name).read_bytes()).hexdigest() == digest
-                    for name, digest in patches.items()), f'The reviewed {library} production fixes changed')
-        path = f'usr/share/deepresearch/milvus-{library}-patches.sha256'
-        actual = archive.extractfile(path).read().decode('ascii').splitlines()
-        expected = [f"{digest}  {name.rsplit('/', 1)[1]}" for name, digest in patches.items()]
-        require(sorted(actual) == sorted(expected), f'Incorrect {library} patch receipt')
+        _verify_library_patch_receipt(archive, library, patches)
 
 
 def verify_absent_components(rows):
@@ -142,6 +147,10 @@ def verify_noble_perl(rows):
 
 def verify_native_libraries(archive, rows, elf_paths):
     verify_patch_receipts(archive)
+    _verify_native_payload(archive, rows, elf_paths)
+
+
+def _verify_native_payload(archive, rows, elf_paths):
     receipt = archive.extractfile('usr/share/deepresearch/milvus-runtime-libs.sha256').read().decode('ascii')
     recorded = [line.split('  ', 1) for line in receipt.splitlines()]
     require(len(recorded) == len(NATIVE_PATHS)
@@ -206,13 +215,37 @@ def verify_rebuilt_cpp_libraries(archive, rows, elf_paths):
             'The installed Rust components did not build against the reviewed shared Zstandard runtime')
 
 
-def verify(facts, scan, rootfs):
-    require(hashlib.sha256((legacy.ROOT / NOBLE_RECIPE).read_bytes()).hexdigest() == NOBLE_RECIPE_SHA256
+def verify_exact_os_findings(os_result, expected):
+    require(Counter(legacy.finding_key(row) for row in os_result.get('Vulnerabilities', []))
+            == Counter(expected.keys()), 'The exact Milvus Noble advisory tuples changed')
+
+
+def _verify_runtime_contract(facts, scan, rootfs, *, current):
+    if current:
+        identity = current_identity.load_current_identity(legacy.ROOT)
+        expected_findings = current_identity.derive_current_scope(
+            OS_FINDINGS, identity, prior_recipe_sha256=NOBLE_RECIPE_SHA256,
+            prior_inventory_sha256=OS_INVENTORY_SHA256)
+        curl_identity = current_identity.load_current_curl_identity(legacy.ROOT, identity, prior_curl_sha256=CURL_SHA256)
+        recipe_sha256 = curl_identity['current_noble_recipe_sha256']
+        curl_sha256 = curl_identity['current_curl_sha256']
+        inventory_sha256 = identity['current']['inventory_sha256']
+        libc_version = identity['current']['libc_version']
+    else:
+        identity = None
+        expected_findings = OS_FINDINGS
+        recipe_sha256 = NOBLE_RECIPE_SHA256
+        curl_sha256 = CURL_SHA256
+        inventory_sha256 = OS_INVENTORY_SHA256
+        libc_version = '2.39-0ubuntu8.12'
+    require(hashlib.sha256((legacy.ROOT / NOBLE_RECIPE).read_bytes()).hexdigest() == recipe_sha256
             and hashlib.sha256((legacy.ROOT / NATIVE_RECIPE).read_bytes()).hexdigest() == NATIVE_RECIPE_SHA256
             and hashlib.sha256((legacy.ROOT / NATIVE_SOURCE_DIR / 'build-progress.sh').read_bytes()).hexdigest() == NATIVE_PROGRESS_SHA256
             and hashlib.sha256((legacy.ROOT / NATIVE_SOURCE_DIR / 'stage-native.sh').read_bytes()).hexdigest() == NATIVE_STAGE_SHA256
             and hashlib.sha256((legacy.ROOT / 'Dockerfile.milvus').read_bytes()).hexdigest() == LEGACY_RECIPE_SHA256,
             'The reviewed Noble runtime recipe or retained Milvus application build changed')
+    if current:
+        current_identity.verify_current_curl_inputs(legacy.ROOT, curl_identity)
     payload = legacy.collect_payload(rootfs, facts['runtime_manifest'], scan)
     rows = {row['path']: row for row in facts['runtime_manifest']}
     config = facts['inspection']['Config']
@@ -223,16 +256,15 @@ def verify(facts, scan, rootfs):
             and 'LD_LIBRARY_PATH=/opt/milvus-krb5/lib:/milvus/lib:/usr/lib' in config['Env'],
             'Milvus Noble platform, layers or runtime configuration changed')
     inventory = payload['complete_os_package_inventory']
-    require(len(inventory) == 78 and legacy.subject_hash(inventory) == OS_INVENTORY_SHA256
-            and all(inventory[name]['Version'] + '-' + inventory[name]['Release'] == '2.39-0ubuntu8.12'
+    require(len(inventory) == 78 and legacy.subject_hash(inventory) == inventory_sha256
+            and all(inventory[name]['Version'] + '-' + inventory[name]['Release'] == libc_version
                     for name in ('libc6', 'libc-bin'))
             and all(inventory[name]['Version'] + '-' + inventory[name]['Release'] == '2.1.28+dfsg1-5ubuntu3.2'
                     for name in ('libsasl2-2', 'libsasl2-modules-db'))
             and not {'apt', 'gpgv', 'libgnutls30t64', 'libsystemd0', 'libudev1'} & inventory.keys(),
             'Complete Milvus Noble package inventory or signed libc update differs')
     os_result, = [result for result in scan['Results'] if result.get('Class') == 'os-pkgs']
-    require(Counter(legacy.finding_key(row) for row in os_result.get('Vulnerabilities', []))
-            == Counter(OS_FINDINGS.keys()), 'The exact Milvus Noble advisory tuples changed')
+    verify_exact_os_findings(os_result, expected_findings)
     verify_absent_components(rows)
     verify_noble_perl(rows)
     verify_noble_locale(rows)
@@ -245,7 +277,7 @@ def verify(facts, scan, rootfs):
                 and not any(path.rsplit('/', 1)[-1] == name for path in payload['complete_executable_and_link_payload']),
                 'An affected Milvus runtime tool returned: ' + name)
     require(rows['usr/bin/sh']['target'] == 'bash'
-            and rows['usr/bin/curl']['sha256'] == CURL_SHA256
+            and rows['usr/bin/curl']['sha256'] == curl_sha256
             and not any('digestmd5' in path.lower() or 'digestmd5' in row.get('target', '').lower()
                         for path, row in rows.items()),
             'Milvus shell, fixed curl or Cyrus SASL mechanism boundary changed')
@@ -257,6 +289,21 @@ def verify(facts, scan, rootfs):
     with tarfile.open(rootfs) as archive:
         signature = archive.extractfile('opt/milvus-krb5/lib/kerberos-signature.txt').read()
         require(SIGNER in signature and b'BADSIG' not in signature, 'Milvus Kerberos release signature is missing')
-        verify_native_libraries(archive, rows, payload['complete_elf_payload'])
+        if current:
+            current_identity.verify_current_glibc_receipts(archive, legacy.ROOT, identity)
+            _verify_library_patch_receipt(archive, 'openssl', OPENSSL_PATCHES)
+            _verify_native_payload(archive, rows, payload['complete_elf_payload'])
+        else:
+            verify_native_libraries(archive, rows, payload['complete_elf_payload'])
         verify_rebuilt_cpp_libraries(archive, rows, payload['complete_elf_payload'])
-    return {key: {'disposition': reason} for key, reason in OS_FINDINGS.items()}
+    return {key: {'disposition': reason} for key, reason in expected_findings.items()}
+
+
+def verify(facts, scan, rootfs):
+    """Exact historical Noble identity, retained for strictly historical verification."""
+    return _verify_runtime_contract(facts, scan, rootfs, current=False)
+
+
+def verify_current(facts, scan, rootfs):
+    """Single strict, current official Noble candidate verification; no fallback."""
+    return _verify_runtime_contract(facts, scan, rootfs, current=True)

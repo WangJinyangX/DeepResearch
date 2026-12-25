@@ -19,10 +19,10 @@
     "role": "historical observation, not the derived-byte gate"
   },
   "import_tool": {
-    "path": "E:\\project\\DeepResearch\\.cache\\native-jvm\\tools\\grype.exe",
+    "path": "[historical local value redacted 0001]",
     "sha256": "4f366a6f8ed46f97280e14ded6acb8711ac49744f99c09214f5e676f34a16ecb"
   },
-  "fresh_cache": "E:\\project\\DeepResearch\\.cache\\release-followup-20261113\\security-minio\\grype-own-db\\verified-import-9q61dl28",
+  "fresh_cache": "[historical local value redacted 0002]",
   "preexisting_database_reused": false,
   "archive": {
     "identity_url": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-11-14T00:20:33Z_1794637165.tar.zst?checksum=sha256%3A762b01ba9c79e6a250bd73f11ef62fbf44539ee8e08e043d80df4aaad3afc2aa",
@@ -42,12 +42,12 @@
     {
       "stage": "local-import",
       "argv": [
-        "E:\\project\\DeepResearch\\.cache\\native-jvm\\tools\\grype.exe",
+        "[historical local value redacted 0003]",
         "--config",
-        "E:\\project\\DeepResearch\\.cache\\release-v015-20261115\\runtime\\minio-native-01\\database-config.json",
+        "[historical local value redacted 0004]",
         "db",
         "import",
-        "E:\\project\\DeepResearch\\.cache\\release-v015-20261115\\runtime\\minio-native-01\\pinned-advisory-db.tar.zst"
+        "[historical local value redacted 0005]"
       ],
       "exit_code": 0,
       "stdout_tail": "",
@@ -56,16 +56,16 @@
     {
       "stage": "validate-status",
       "argv": [
-        "E:\\project\\DeepResearch\\.cache\\native-jvm\\tools\\grype.exe",
+        "[historical local value redacted 0006]",
         "--config",
-        "E:\\project\\DeepResearch\\.cache\\release-v015-20261115\\runtime\\minio-native-01\\database-config.json",
+        "[historical local value redacted 0007]",
         "db",
         "status",
         "-o",
         "json"
       ],
       "exit_code": 0,
-      "stdout_tail": "{\n \"schemaVersion\": \"v6.1.10\",\n \"from\": \"manual import\",\n \"built\": \"2026-11-14T06:19:25Z\",\n \"path\": \"E:\\\\project\\\\DeepResearch\\\\.cache\\\\release-followup-20261113\\\\security-minio\\\\grype-own-db\\\\verified-import-9q61dl28\\\\6\\\\vulnerability.db\",\n \"valid\": true\n}\n",
+      "stdout_tail": "[historical local value redacted 0008]",
       "stderr_tail": ""
     }
   ],
@@ -75,7 +75,7 @@
     "client_version": "v6.1.10"
   },
   "derived_database": {
-    "path": "E:\\project\\DeepResearch\\.cache\\release-followup-20261113\\security-minio\\grype-own-db\\verified-import-9q61dl28\\6\\vulnerability.db",
+    "path": "[historical local value redacted 0009]",
     "bytes": 3438088192,
     "sha256": "6f2a064f9443e4f0b896eeeeb3ca8cb15b74d13792b84e147b68c00b426e187c"
   },
@@ -84,7 +84,7 @@
     "schemaVersion": "v6.1.10",
     "from": "manual import",
     "built": "2026-11-14T06:19:25Z",
-    "path": "E:\\project\\DeepResearch\\.cache\\release-followup-20261113\\security-minio\\grype-own-db\\verified-import-9q61dl28\\6\\vulnerability.db",
+    "path": "[historical local value redacted 0010]",
     "valid": true
   },
   "derived_integrity_checks": [

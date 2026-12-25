@@ -28,7 +28,7 @@ def test_cold_and_hit_always_use_the_same_original_strict_builder(artifact, tmp_
     assert hit == cold + ['--no-build']
     assert cold[0] == cache.sys.executable and '--prepare' not in cold
     assert Path(cold[2]).name == ('build_minio_otel_20261115.py' if artifact == 'minio'
-                                  else 'build_go_otel_security_20261114.py')
+                                  else 'build_current_grafana_donor.py')
 
 
 def test_failed_cache_load_does_not_fall_back_to_a_cold_build(tmp_path, monkeypatch):
@@ -245,3 +245,18 @@ actual = donor.source_inputs()
 assert actual.keys() == reviewed.keys()
 assert [k for k in actual if actual[k] != reviewed[k]] == [donor.gate.DOCKERFILE]
 """], cwd=root, check=True)
+
+
+def test_changed_current_grafana_entry_changes_cache_key_without_changing_original_subject(monkeypatch):
+    initial = cache.cache_key('grafana', {'original-source': 'fixed'}, b'helper', b'action')
+    minio = cache.cache_key('minio', {'original-source': 'fixed'}, b'helper', b'action')
+    expected_path = cache.ROOT / 'scripts/build_current_grafana_donor.py'
+    original = Path.read_bytes
+
+    def changed(path):
+        data = original(path)
+        return data + b"\n" if path == expected_path else data
+
+    monkeypatch.setattr(Path, 'read_bytes', changed)
+    assert cache.cache_key('grafana', {'original-source': 'fixed'}, b'helper', b'action') != initial
+    assert cache.cache_key('minio', {'original-source': 'fixed'}, b'helper', b'action') == minio
