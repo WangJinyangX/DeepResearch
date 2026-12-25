@@ -23,7 +23,7 @@ RUN --network=none apko=/work/apko; python3 wolfi_build.py verify-apko && test -
  && mkdir /work/oci /work/sbom \
  && "$apko" lock /work/wolfi.apko.yaml --arch amd64 --output /work/resolved.lock.json \
  && "$apko" build /work/wolfi.apko.yaml deepresearch-web-base:locked /work/oci/ \
-      --arch amd64 --lockfile /work/resolved.lock.json --sbom-path /work/sbom --vcs=false \
+      --arch amd64 --lockfile /work/resolved.lock.json --sbom-path /work/sbom --vcs=false --offline \
  && python3 wolfi_build.py materialize
 
 FROM scratch

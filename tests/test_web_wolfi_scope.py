@@ -1,10 +1,14 @@
+import hashlib
 import io
 import json
 import tarfile
 import unittest
+from unittest.mock import patch
 
-from frontend.docker.wolfi_build import exact_lock, INSTALLED_FIELDS
-from scripts.check_web_wolfi_scope import (AUDIT_LABEL, copied_file, verify_loaded_web_database, verify_standard_web_scope)
+from frontend.docker.wolfi_build import BASE, KEY_NAME, exact_lock, INSTALLED_FIELDS
+from scripts.check_web_wolfi_scope import (
+    AUDIT_LABEL, copied_file, copied_runtime_keyring, verify_loaded_web_database, verify_standard_web_scope,
+)
 
 
 def copy_tar(name, content):
@@ -16,8 +20,35 @@ def copy_tar(name, content):
     return buf.getvalue()
 
 
+def copy_keyring(content, *, extra=False, symlink=False):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode='w') as archive:
+        directory = tarfile.TarInfo('keys')
+        directory.type = tarfile.DIRTYPE
+        archive.addfile(directory)
+        key = tarfile.TarInfo('keys/' + KEY_NAME)
+        if symlink:
+            key.type = tarfile.SYMTYPE
+            key.linkname = 'other'
+            archive.addfile(key)
+        else:
+            key.size = len(content)
+            archive.addfile(key, io.BytesIO(content))
+        if extra:
+            archive.addfile(tarfile.TarInfo('keys/extra'), io.BytesIO())
+    return buf.getvalue()
+
+
 class ActualWebContract(unittest.TestCase):
-    def simulate(self, modify=False, mounts=False, bad_owner=False, bad_ack=False):
+    def setUp(self):
+        self.signing_key = b'synthetic fixed signing key bytes'
+        self.repository = (BASE + '\n').encode()
+        key_patch = patch('frontend.docker.wolfi_build.KEY_SHA', hashlib.sha256(self.signing_key).hexdigest())
+        key_patch.start()
+        self.addCleanup(key_patch.stop)
+
+    def simulate(self, modify=False, mounts=False, bad_owner=False, bad_ack=False,
+                 bad_repository=False, bad_key=False, extra_key=False):
         image_id = 'sha256:' + 'a' * 64
         diff_ids = ['sha256:' + 'b' * 64]
         container_id = 'c' * 64
@@ -52,7 +83,13 @@ class ActualWebContract(unittest.TestCase):
             if args[:2] == ['cp', '-L']:
                 if args[2].endswith('/installed'):
                     return copy_tar('installed', db)
-                return copy_tar('os-release', b'ID=wolfi\n')
+                if args[2].endswith('/os-release'):
+                    return copy_tar('os-release', b'ID=wolfi\n')
+                if args[2].endswith('/repositories'):
+                    return copy_tar('repositories', b'/work/wolfi-snapshot\n' if bad_repository else self.repository)
+                raise AssertionError(args)
+            if args[0] == 'cp' and args[1] == container_id + ':/etc/apk/keys' and args[2] == '-':
+                return copy_keyring(b'unexpected key' if bad_key else self.signing_key, extra=extra_key)
             if args == ['rm', container_id]:
                 return container_id.encode()
             raise AssertionError(args)
@@ -65,13 +102,28 @@ class ActualWebContract(unittest.TestCase):
         with self.assertRaises(ValueError):
             copied_file(copy_tar('other', b'abc'), 'installed', 100)
 
+    def test_exact_keyring_copy_rejects_extra_or_link(self):
+        self.assertEqual(copied_runtime_keyring(copy_keyring(self.signing_key)), self.signing_key)
+        for kwargs in ({'extra': True}, {'symlink': True}):
+            with self.assertRaises(ValueError):
+                copied_runtime_keyring(copy_keyring(self.signing_key, **kwargs))
+
     def test_created_container_not_started(self):
         image_id, diff_ids, container_id, commands, fake = self.simulate()
         result = verify_loaded_web_database(image_id, diff_ids, run=fake)
         self.assertEqual(result['package_count'], 29)
         self.assertFalse(result['container_started'])
+        self.assertEqual(result['runtime_repositories_sha256'], hashlib.sha256(self.repository).hexdigest())
+        self.assertEqual(result['runtime_signing_key_sha256'], hashlib.sha256(self.signing_key).hexdigest())
         self.assertEqual(commands[-1], ['rm', container_id])
         self.assertFalse(any(cmd[0] in ('start', 'run', 'exec') for cmd in commands))
+
+    def test_wrong_runtime_repository_or_key_fails_and_cleans(self):
+        for case in ({'bad_repository': True}, {'bad_key': True}, {'extra_key': True}):
+            image_id, diff_ids, container_id, commands, fake = self.simulate(**case)
+            with self.assertRaises(ValueError):
+                verify_loaded_web_database(image_id, diff_ids, run=fake)
+            self.assertEqual(commands[-1], ['rm', container_id])
 
     def test_missing_package_fails_and_cleans(self):
         image_id, diff_ids, container_id, commands, fake = self.simulate(modify=True)

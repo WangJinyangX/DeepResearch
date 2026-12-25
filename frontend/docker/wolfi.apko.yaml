@@ -2,6 +2,9 @@
 contents:
   build_repositories:
     - /work/wolfi-snapshot
+  # Build resolution stays on the verified local repository. Only this official URL is saved in the image.
+  runtime_repositories:
+    - https://packages.wolfi.dev/os
   keyring:
     - /work/wolfi-signing.rsa.pub
   packages:

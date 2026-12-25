@@ -15,7 +15,9 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from frontend.docker.wolfi_build import LOCK, exact_lock, verify_installed, verify_package_scan  # noqa: E402
+from frontend.docker.wolfi_build import (  # noqa: E402
+    KEY_NAME, LOCK, exact_lock, verify_installed, verify_package_scan, verify_runtime_repository,
+)
 from scripts.check_image_secrets import assess  # noqa: E402
 
 IMAGE_ID = re.compile(r'^sha256:[0-9a-f]{64}$')
@@ -46,6 +48,22 @@ def copied_file(data, filename, max_bytes):
                 and entry.isfile() and 0 < entry.size <= max_bytes,
                 'Actual image copy did not produce the expected regular file')
         return archive.extractfile(entry).read()
+
+
+def copied_runtime_keyring(data):
+    require(len(data) <= 16384 + 64 * 1024, 'Unexpected Docker keyring archive size')
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as archive:
+        members = archive.getmembers()
+        expected_key = PurePosixPath('keys') / KEY_NAME
+        by_path = {PurePosixPath(entry.name): entry for entry in members}
+        require(len(members) == len(by_path) == 2
+                and set(by_path) == {PurePosixPath('keys'), expected_key},
+                'Actual image keyring has unexpected or duplicate entries')
+        directory = by_path[PurePosixPath('keys')]
+        key = by_path[expected_key]
+        require(directory.isdir() and key.isfile() and 0 < key.size <= 16384,
+                'Actual image keyring is not the exact directory and regular signing key')
+        return archive.extractfile(key).read()
 
 
 def owned_container(reference, image_id, name, owner, run):
@@ -110,6 +128,10 @@ def verify_loaded_web_database(image_id, expected_diff_ids, *, run=capture):
                       if '=' in line and not line.startswith('#'))
         require(fields.get('ID', '').strip('"') == 'wolfi', 'Actual Web OS identity is not Wolfi')
         verified = verify_installed(database, exact_lock())
+        repositories = copied_file(run(['cp', '-L', identifier + ':/etc/apk/repositories', '-']),
+                                   'repositories', 16384)
+        signing_key = copied_runtime_keyring(run(['cp', identifier + ':/etc/apk/keys', '-']))
+        repository_evidence = verify_runtime_repository(repositories, signing_key)
         after, = json.loads(run(['image', 'inspect', image_id]))
         require(after['Id'] == actual['Id'] and after['RootFS'] == actual['RootFS']
                 and after['Config'] == actual['Config'], 'Accepted loaded Web image changed while inspecting')
@@ -117,7 +139,7 @@ def verify_loaded_web_database(image_id, expected_diff_ids, *, run=capture):
                 'package_count': len(verified), 'exact_lock_sha256': hashlib.sha256(LOCK.read_bytes()).hexdigest(),
                 'installed_db_sha256': hashlib.sha256(database).hexdigest(),
                 'os_release_sha256': hashlib.sha256(os_release).hexdigest(),
-                'container_started': False}
+                **repository_evidence, 'container_started': False}
 
 def verify_standard_web_scope(raw, image_tag, *, run=capture):
     require(image_tag == 'deepresearch-scan-web:ci', 'Unexpected standard Web CI image reference')

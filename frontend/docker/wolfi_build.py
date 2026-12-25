@@ -198,6 +198,26 @@ def verify_installed(data, lock):
     return actual
 
 
+def verify_runtime_keyring_paths(all_paths, regular_files):
+    root = b'/etc/apk/keys'
+    key_path = root + b'/' + KEY_NAME.encode('ascii')
+    expected_paths = [root, key_path]
+    require(isinstance(all_paths, bytes) and all_paths.endswith(b'\0')
+            and sorted(all_paths[:-1].split(b'\0')) == sorted(expected_paths),
+            'Actual Wolfi rootfs contains unexpected signing-key entries')
+    require(regular_files == key_path + b'\0',
+            'Actual Wolfi rootfs signing key is not the exact regular file')
+
+
+def verify_runtime_repository(repository, key):
+    """The runtime records the official source, never a builder-local repository."""
+    require(isinstance(repository, bytes) and repository == (BASE + '\n').encode('ascii'),
+            'Actual Wolfi runtime repository differs from the single official repository')
+    require(isinstance(key, bytes) and digest(key) == KEY_SHA,
+            'Actual Wolfi runtime signing key differs from the fixed official key')
+    return {'runtime_repositories_sha256': digest(repository), 'runtime_signing_key_sha256': digest(key)}
+
+
 def verify_package_scan(scan, lock):
     """Independent current-image scope check; caller retains original full raw finding/secret gate."""
     require(scan.get('Metadata', {}).get('OS', {}).get('Family') == 'wolfi',
@@ -405,6 +425,10 @@ def materialize(work=Path('/work'), root=Path('/out/rootfs')):
     db = actual('/usr/bin/busybox', 'cat', '/lib/apk/db/installed')
     verify_installed(db, lock)
     verify_required_busybox(actual)
+    verify_runtime_keyring_paths(actual('/usr/bin/busybox', 'find', '/etc/apk/keys', '-print0'),
+                                 actual('/usr/bin/busybox', 'find', '/etc/apk/keys', '-type', 'f', '-print0'))
+    verify_runtime_repository(actual('/usr/bin/busybox', 'cat', '/etc/apk/repositories'),
+                              actual('/usr/bin/busybox', 'cat', '/etc/apk/keys/' + KEY_NAME))
     # Use chroot-local paths and only fill absent command links. Never overwrite vendor links/files.
     actual('/usr/bin/busybox', 'sh', '-ec',
            'for applet in sh cat wget sha256sum; do '

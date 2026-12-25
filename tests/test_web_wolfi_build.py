@@ -82,6 +82,42 @@ class WebWolfiInputs(unittest.TestCase):
         self.assertEqual(paths['/var/cache/nginx']['uid'], 65532)
         self.assertEqual(paths['/var/cache/nginx']['gid'], 65532)
 
+    def test_runtime_repository_is_distinct_from_offline_build_inputs(self):
+        root = Path(__file__).resolve().parents[1] / 'frontend'
+        contents = yaml.safe_load((root / 'docker/wolfi.apko.yaml').read_bytes())['contents']
+        self.assertEqual(contents['runtime_repositories'], [web.BASE])
+        self.assertEqual(contents['build_repositories'], ['/work/wolfi-snapshot'])
+        self.assertNotIn('repositories', contents)
+        dockerfile = (root / 'Dockerfile').read_text(encoding='utf-8')
+        self.assertIn('RUN --network=none apko=', dockerfile)
+        self.assertIn('--vcs=false --offline', dockerfile)
+
+    def test_runtime_repository_actual_official_identity_required(self):
+        key = b'synthetic repository-signing key bytes'
+        with patch.object(web, 'KEY_SHA', hashlib.sha256(key).hexdigest()):
+            valid = (web.BASE + '\n').encode()
+            expected = web.verify_runtime_repository(valid, key)
+            self.assertEqual(expected['runtime_repositories_sha256'], hashlib.sha256(valid).hexdigest())
+            self.assertEqual(expected['runtime_signing_key_sha256'], hashlib.sha256(key).hexdigest())
+            for repository in (b'', b'/work/wolfi-snapshot\n', valid + b'extra.invalid\n',
+                               b'https://unapproved.invalid/os\n', valid.rstrip(b'\n'),
+                               valid.replace(b'\n', b'\r\n')):
+                with self.assertRaises(ValueError):
+                    web.verify_runtime_repository(repository, key)
+            with self.assertRaises(ValueError):
+                web.verify_runtime_repository(valid, b'wrong key bytes')
+
+    def test_exact_runtime_keyring_contains_only_the_fixed_regular_key(self):
+        root = b'/etc/apk/keys'
+        key = root + b'/' + web.KEY_NAME.encode()
+        all_paths = root + b'\0' + key + b'\0'
+        web.verify_runtime_keyring_paths(all_paths, key + b'\0')
+        for paths, files in ((all_paths + root + b'/extra\0', key + b'\0'),
+                             (all_paths, b''), (all_paths, key + b'\0' + key + b'\0'),
+                             (all_paths[:-1], key + b'\0')):
+            with self.assertRaises(ValueError):
+                web.verify_runtime_keyring_paths(paths, files)
+
     def test_actual_official_apko_signature_receipt(self):
         self.assertEqual(web.verify_apko_receipt(), web.APKO_RECEIPT_SHA)
         with tempfile.TemporaryDirectory() as folder:
