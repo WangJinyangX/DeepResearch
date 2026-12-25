@@ -1053,3 +1053,74 @@ def test_new_fixed_source_metadata_still_rejects_any_other_precise_severity(revi
     matches[0]["Severity"] = severity
     with pytest.raises(ValueError, match="Unreviewed, changed or missing full-severity finding tuple"):
         decide(reviewed_inputs)
+
+
+def test_sqlite_verified_source_current_profile_keeps_exact_existing_contract():
+    previous = gate.load_profile(gate.PRIVACY_PROFILE_NAME)
+    current = gate.load_profile(gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME)
+    assert len(previous["findings"]) == 102
+    assert current["findings"][:102] == previous["findings"]
+    reviewed = current["findings"][102:]
+    assert len(reviewed) == 3
+    assert all(row["disposition"] == "FIXED_IN_VERIFIED_SOURCE" for row in reviewed)
+    assert all(row["tuple"]["package"] == "libsqlite3-0" and row["tuple"]["version"] == "3.55.0-1" for row in reviewed)
+    hashes = sorted(hashlib.sha256(json.dumps(row["tuple"], sort_keys=True, separators=(",", ":"),
+                                            ensure_ascii=True).encode()).hexdigest() for row in reviewed)
+    assert hashes == ['8f486ad25d2f9b9eb5d71bf46dc9c95b2b7d3a1128f967bce36a32215bea6ee5', 'aef0a8e629d3a8c790048760c326b9b82586045ab19212ef65d68d3869538ca5', 'da1967d4916d913c07d236021adbea1775425230c5f63a91323dcc94f517fb52']
+    for key in previous.keys() - {"name", "source_review_evidence", "review_scope", "findings"}:
+        assert current[key] == previous[key]
+    assert len(current["packages"]) == 125 and current["risk_acceptance"] is False
+    old_evidence = json.loads((gate.ROOT / previous["source_review_evidence"]["path"]).read_bytes())
+    evidence = json.loads((gate.ROOT / current["source_review_evidence"]["path"]).read_bytes())
+    assert evidence["additional_evidence_files"][:154] == old_evidence["additional_evidence_files"]
+    assert len(evidence["additional_evidence_files"]) == 156
+    review = evidence["sqlite_verified_source_continuation_20261225"]
+    assert sorted(item["tuple_sha256"] for item in review["exact_source_facts"]) == hashes
+    assert all(item["official_fixed_source_record"]["declared_fixed_version"] == "3.55.0-1"
+               for item in review["exact_source_facts"])
+    assert review["actual_standard_build"]["actual_export_manifest_list"] == review["actual_standard_build"]["actual_scanned_image_id"]
+    assert review["current_independent_native_passive_readback_complete"] is False
+    assert review["full_current_runtime_gate_claimed"] is review["risk_acceptance"] is False
+    assert review["binary_redistribution_approved"] is review["other_new_findings_approved"] is False
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME], indirect=True)
+def test_sqlite_verified_source_metadata_fixture_keeps_raw_observations(reviewed_inputs):
+    result = decide(reviewed_inputs)
+    assert result["passed"] is True
+    assert result["review_profile"] == gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME
+    assert result["raw_findings"] == 105
+    assert result["raw_report_modified"] is result["raw_zero_claim"] is result["risk_acceptance"] is False
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("changed", ["missing", "unknown", "changed-metadata", "old-package", "sqlite", "native", "python", "locale"])
+def test_sqlite_verified_source_exact_metadata_and_runtime_contract_rejects_changes(reviewed_inputs, changed):
+    report, _, runtime, _, _, _ = reviewed_inputs
+    findings = report["Results"][0]["Vulnerabilities"]
+    if changed == "missing":
+        findings.pop()
+    elif changed == "unknown":
+        findings.append(findings[-1] | {"VulnerabilityID": "SYNTHETIC-UNKNOWN-METADATA"})
+    elif changed == "changed-metadata":
+        findings[-1]["Severity"] = "HIGH" if findings[-1]["Severity"] != "HIGH" else "MEDIUM"
+    elif changed == "old-package":
+        package = next(row for row in report["Results"][0]["Packages"] if row["Name"] == "libsqlite3-0")
+        package["Version"] = "unverified-version"
+    elif changed == "sqlite":
+        runtime["sqlite"]["loaded"][0]["sha256"] = "0" * 64
+    elif changed == "native":
+        runtime["native_elf_closure"]["sha256"] = "0" * 64
+    elif changed == "python":
+        runtime["python_source_closure"]["sha256"] = "0" * 64
+    elif changed == "locale":
+        runtime["locpath"] = "/unreviewed"
+    with pytest.raises(ValueError):
+        decide(reviewed_inputs)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.PRIVACY_PROFILE_NAME, gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME], indirect=True)
+def test_source_continuations_preserve_predecessor_character_locale_review(reviewed_inputs):
+    reviewed_inputs[2]["locpath"] = "/unreviewed"
+    with pytest.raises(ValueError, match="Character locale"):
+        decide(reviewed_inputs)

@@ -765,6 +765,58 @@ def test_followup_current_codeql_record_binds_actual_current_sources_and_keeps_a
     assert continuation["new_real_codeql_scan_required"] is True
     assert current["historical_projection_manifest_sha256"] == previous["historical_projection_manifest_sha256"]
     assert current["privacy_historical_continuation_20261224"] == previous["privacy_historical_continuation_20261224"]
+    # The previous exact current record remains evidence of its actual older candidate.
+    prior_revision = "bbdf0fa55013cc24fcf365e0ba1ec003655eb6e6"
+    assert subprocess.check_output(["git", "rev-parse", prior_revision + "^{tree}"], cwd=root).decode().strip() == (
+        "0f484389c641c1ac75827e76384f7fb596627001")
+    subprocess.run(["git", "merge-base", "--is-ancestor", prior_revision, "HEAD"], cwd=root, check=True)
+    historical_changed = {".github/workflows/security.yml", "scripts/check_agent_full_scope.py",
+                          "tests/test_fs_workflow_gate.py"}
+    historic_names = sorted(historical_changed)
+    request = ("".join(prior_revision + ":" + name + "\n" for name in historic_names)).encode("utf-8")
+    raw = subprocess.check_output(["git", "cat-file", "--batch"], cwd=root, input=request)
+    stream = io.BytesIO(raw)
+    historic_sha256 = {}
+    for name in historic_names:
+        header = stream.readline().decode("ascii").split()
+        assert len(header) == 3 and len(header[0]) == 40 and header[1] == "blob"
+        size = int(header[2])
+        data = stream.read(size)
+        assert len(data) == size and stream.read(1) == b"\n"
+        historic_sha256[name] = hashlib.sha256(data).hexdigest()
+    assert not stream.read(1) and set(historic_sha256) == historical_changed
+    changed = {}
+    for i, (before, after) in enumerate(zip(previous["findings"], current["findings"], strict=True)):
+        assert {k: v for k, v in before.items() if k != "evidence_sha256"} == {
+            k: v for k, v in after.items() if k != "evidence_sha256"}
+        assert before["evidence_sha256"].keys() == after["evidence_sha256"].keys()
+        for name, digest in after["evidence_sha256"].items():
+            actual = (historic_sha256[name] if name in historical_changed else
+                      hashlib.sha256((root / name).read_bytes()).hexdigest())
+            assert actual == digest
+            old_digest = before["evidence_sha256"][name]
+            if old_digest != digest:
+                assert name not in after["historical_evidence_paths"]
+                changed.setdefault(str(i), {})[name] = {"before_sha256": old_digest, "after_sha256": digest}
+    assert changed == continuation["current_source_binding_changes"]
+    assert set(changed) == {"3"}
+    assert set(changed["3"]) == {'.github/workflows/security.yml', 'scripts/check_agent_full_scope.py', 'scripts/check_grafana_source_scan_20261121.py', 'scripts/ci_reviewed_image_cache.py', 'tests/test_fs_workflow_gate.py'}
+
+
+def test_sqlite_source_current_codeql_review_preserves_exact_identities_and_current_bindings():
+    root = Path(__file__).resolve().parents[1]
+    previous_path = root / "deployment/security/codeql-reviewed-findings-20261224-privacy-followup-current.json"
+    current_path = root / "deployment/security/codeql-reviewed-findings-20261225-sqlite-source-current.json"
+    previous = json.loads(previous_path.read_bytes())
+    current = json.loads(current_path.read_bytes())
+    continuation = current["sqlite_verified_source_continuation_20261225"]
+    assert continuation["prior_exact_review"]["sha256"] == hashlib.sha256(previous_path.read_bytes()).hexdigest()
+    assert continuation["severity_threshold"] == 7.0
+    assert continuation["risk_acceptance"] is continuation["new_findings_exempted"] is False
+    assert continuation["final_codeql_gate_claimed"] is False
+    assert continuation["new_real_codeql_scan_required"] is True
+    for key in previous.keys() - {"findings"}:
+        assert current[key] == previous[key]
     changed = {}
     for i, (before, after) in enumerate(zip(previous["findings"], current["findings"], strict=True)):
         assert {k: v for k, v in before.items() if k != "evidence_sha256"} == {
@@ -778,4 +830,5 @@ def test_followup_current_codeql_record_binds_actual_current_sources_and_keeps_a
                 changed.setdefault(str(i), {})[name] = {"before_sha256": old_digest, "after_sha256": digest}
     assert changed == continuation["current_source_binding_changes"]
     assert set(changed) == {"3"}
-    assert set(changed["3"]) == {'.github/workflows/security.yml', 'scripts/check_agent_full_scope.py', 'scripts/check_grafana_source_scan_20261121.py', 'scripts/ci_reviewed_image_cache.py', 'tests/test_fs_workflow_gate.py'}
+    assert set(changed["3"]) == {".github/workflows/security.yml", "scripts/check_agent_full_scope.py",
+                                  "tests/test_fs_workflow_gate.py"}
