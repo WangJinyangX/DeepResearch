@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import yaml
+
 from frontend.docker import wolfi_build as web
 
 
@@ -65,6 +67,20 @@ class WebWolfiInputs(unittest.TestCase):
             else:
                 with self.assertRaises(ValueError):
                     web.verify_required_busybox(actual)
+
+    def test_nginx_runtime_logs_are_direct_streams_without_dangling_apko_mutations(self):
+        root = Path(__file__).resolve().parents[1] / 'frontend/docker'
+        config = (root / 'nginx-main.conf').read_text(encoding='utf-8')
+        self.assertIn('error_log stderr notice;', config)
+        self.assertIn('access_log /dev/stdout combined;', config)
+        self.assertNotIn('/var/log/nginx/access.log', config)
+        self.assertNotIn('/var/log/nginx/error.log', config)
+        paths = {row['path']: row for row in yaml.safe_load((root / 'wolfi.apko.yaml').read_bytes())['paths']}
+        self.assertNotIn('/var/log/nginx/access.log', paths)
+        self.assertNotIn('/var/log/nginx/error.log', paths)
+        self.assertEqual(paths['/var/log/nginx']['type'], 'directory')
+        self.assertEqual(paths['/var/cache/nginx']['uid'], 65532)
+        self.assertEqual(paths['/var/cache/nginx']['gid'], 65532)
 
     def test_actual_official_apko_signature_receipt(self):
         self.assertEqual(web.verify_apko_receipt(), web.APKO_RECEIPT_SHA)

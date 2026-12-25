@@ -63,10 +63,4 @@ paths:
   - path: /var/log/nginx
     type: directory
     permissions: 0o755
-  - path: /var/log/nginx/access.log
-    type: symlink
-    source: /dev/stdout
-  - path: /var/log/nginx/error.log
-    type: symlink
-    source: /dev/stderr
 # Verify actual BusyBox trigger/app links; create only necessary links if absent.
