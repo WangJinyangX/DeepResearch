@@ -178,7 +178,7 @@
         "deployment/security/codeql-backend-busybox-addendum-20261113.json": "ca5e0acfd4223d764f934be226a5e5de8e6ebb36efaae3cdafd1a087e3ffa396",
         ".github/workflows/ci.yml": "d28e2fd1e6546834f2365154d65da68c390a94bdc051f7a3c110b71d9096c28d",
         ".github/workflows/rag-quality.yml": "496970161c53fdbac3bf2f0c44f8992862a3f6a29a4e51e79802d96d78d6b090",
-        ".github/workflows/security.yml": "8e1d7cbf99a5e4e299987e2a7af47de957ffab2c99f6e2186aacd0d52029d598",
+        ".github/workflows/security.yml": "5ca8e420192348cb11b263d45bc95895c508f396b140c2399dedab2de8cee212",
         "deployment/compose/compose.cloud.yaml": "2e4b0229f5f0f41098e3e90107ba8b95a7ddc8509dc22359e8f012833bedfa85",
         "deployment/compose/compose.verify.yaml": "219b0155f54c13475caa644c355e45a1fe8cc4c70a20a12f6fec76e80b8f03db",
         "deployment/docker/Dockerfile.minio-20261112.dockerignore": "c2da2af78d20ac5746524327f5f42b0eb6dd65b0cf3ca82c388cf812f19b7e23",
@@ -226,7 +226,7 @@
         "deployment/security/grafana-source-20261112-evidence/historical-source-bridge-20261113.json": "144ae827c66236a369b7b7b7f64875f8698f8ecce0ccb08c1e9fb586b8aba877",
         "deployment/security/grafana-source-20261112-evidence/source-python-scope-20261113.json": "34acad929e59d408d97e5fc9686aa497a53936984655ef548e55001649f936f3",
         "deployment/security/minio-os-20261113-evidence/review-advisory-provenance.json": "7a8bf1d7f18776704b9938e4440acb960b980d46634495fa4305ce1cd331da00",
-        "scripts/check_agent_full_scope.py": "2b4feac1a5c3e5fabda1c2765e434cc70e9d271c84930a0cb8e0f1c2dcda40e6",
+        "scripts/check_agent_full_scope.py": "4c29cadb2b5beae9f8e8b26af07a3f49ec7d0e48d49e46783ade0a74e9500f83",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/actual-source-import-scope.json": "d79549662b069559d287d9d2e564750e5e72dd2a48252f5dc0b2ff437f11345e",
         "deployment/security/agent-soupsieve-paths-evidence-20261113.json": "2b2dd46f4d9ea2480ce627b83ae04202c67209e9a4f35ea697da0b4fb0d1e228",
         "deployment/security/agent-soupsieve-paths-profile-20261113.json": "b4fb5109ddaaa15acd93ea9cbcd5c4003a6c4d95c3f478371cd928f2d7574e6b",
@@ -488,21 +488,21 @@
         "frontend/docker/web-entrypoint.sh": "648ec31a99df1cd746c19557daa7f471e329e1ee50650b5edf84b4e558c12b34",
         "frontend/docker/wolfi-packages.lock.json": "a60f6446b2c4e5b4848ecc6c11cfb57661eb3778f39b19c4f11a0521bea9e137",
         "frontend/docker/wolfi.apko.yaml": "59240a3518051cc065a5338a32e71d289e8a5164fc2d0afd3f59f25ee5707eab",
-        "frontend/docker/wolfi_build.py": "ba0525213fce4873da91fae2079f9b0994af237c71eb19ab7ec1beed8078d402",
+        "frontend/docker/wolfi_build.py": "8c07ec5f84d720dd810542b13fee10c7525e5eee48f0c60c7cc36a0699da4121",
         "frontend/docker/apko-source-tool-signature.json": "043839339e36dc2ac0c7116d5e15c14e320ace048de52de50aad14cc308f99dc",
         "scripts/check_backend_distroless_runtime.py": "c7e98baf5bb1812167987e135b4bad3dd1b4653e8eb318a8afbcdfb2cf3d75b8",
         "scripts/check_web_wolfi_scope.py": "1512d1335a5826e31e7d3e79646ee4abc7690ec4a97b23c99728baadcb8fd8c1",
         "scripts/publish_application_packages.py": "b4d08ffb9cc0cb19be651dd895e9d35bc16b01434ad9c7c5d87b421a8160a76b",
-        "scripts/verify_runtime_source.py": "7b2bf4f5a2c19c8fc6b69925e89a33df9bdf4dc3c9512f13019620409567bfef",
+        "scripts/verify_runtime_source.py": "1a6df2d7d0723700c2f735f16adc63c80e5e09643967dba5fe78ee21972d30b0",
         "scripts/run_history_aware_quality.py": "a2adb1bc12dd14e758056ea87046bb687dc9a26eba2af9467b42bb7a692140b7",
         "tests/test_backend_distroless_runtime_contract.py": "fc8c35985d57e21fbdf2d2a024e8d1481a66ca98762008660191ad5552d3b025",
         "tests/test_backend_distroless_integration.py": "45a3fcbf8b24c78581bb1f7acb7084fdaba8a91b3126cad2c579ef7278134e2f",
         "tests/test_backend_busybox_20261113.py": "e226f4bb18476b85879e5044bd47bd8eb2352f764685679d9f7ff4b88fa130b8",
-        "tests/test_web_wolfi_build.py": "64800fb3f2c9ed19a93a2e85b5d057e9e21dccbad0758c62f0913fce7d6f517f",
+        "tests/test_web_wolfi_build.py": "f282d29fb1ea51a5da85a22486ae5d31718b0faf74b6ccfdda2ebb3e9e796ab0",
         "tests/test_web_wolfi_scope.py": "69d069f0da328597f2fee2fb2a7c90c00826cf19bafc3c8b82543113c8473611",
         "tests/test_application_package_publication.py": "4687a6f43eb5bc7948be3c2951f33ba16a3d553a4bc4cfd426235798543bc9be",
-        "tests/test_codeql_results.py": "ecb49baad0d19023617b7a1f800c06377fdb056d6c50835dd853c3f9df73739a",
-        "tests/test_web_runtime_source_contract.py": "2604db08cbb83dfd07fdafda66a5f7ec1ba2595b26d5d7efeb1a9424bb8352ab",
+        "tests/test_codeql_results.py": "42d33d2a31475cf11e9f2f8bdd73a0c7e09653f81b4b22ad85b8e6afd8d1aace",
+        "tests/test_web_runtime_source_contract.py": "46be7303b7a739cae2bfa26a9fa58359e4f733bf2c84c644460125f0825ae58e",
         "frontend/.dockerignore": "30fc8514f197660adce37724c73a2eea81e11d72c8936f6e896524978fb5bbb4"
       },
       "historical_evidence_paths": [
@@ -699,7 +699,7 @@
         },
         ".github/workflows/security.yml": {
           "before_sha256": "3de80000e60d7f8b2e2b35be093a7a38771049187601158f21e6b1a3ea589bdd",
-          "after_sha256": "8e1d7cbf99a5e4e299987e2a7af47de957ffab2c99f6e2186aacd0d52029d598"
+          "after_sha256": "5ca8e420192348cb11b263d45bc95895c508f396b140c2399dedab2de8cee212"
         },
         "deployment/compose/compose.cloud.yaml": {
           "before_sha256": "df3ecb7ee72d1185da0262d653731aa07bd53f781ca5a85bfcc7bd2d840859ff",
@@ -712,6 +712,10 @@
         "tests/test_fs_workflow_gate.py": {
           "before_sha256": "5530a55304371b2bcb9de497ef9d7d4e5c5e67a57f8d389c0e03c02a0e51938a",
           "after_sha256": "247ff8635027e78c8a98e660e2db2b37b4822c37ebb52a1e8a03795ff7007ff1"
+        },
+        "scripts/check_agent_full_scope.py": {
+          "before_sha256": "2b4feac1a5c3e5fabda1c2765e434cc70e9d271c84930a0cb8e0f1c2dcda40e6",
+          "after_sha256": "4c29cadb2b5beae9f8e8b26af07a3f49ec7d0e48d49e46783ade0a74e9500f83"
         }
       }
     },
@@ -728,21 +732,21 @@
         "frontend/docker/web-entrypoint.sh": "648ec31a99df1cd746c19557daa7f471e329e1ee50650b5edf84b4e558c12b34",
         "frontend/docker/wolfi-packages.lock.json": "a60f6446b2c4e5b4848ecc6c11cfb57661eb3778f39b19c4f11a0521bea9e137",
         "frontend/docker/wolfi.apko.yaml": "59240a3518051cc065a5338a32e71d289e8a5164fc2d0afd3f59f25ee5707eab",
-        "frontend/docker/wolfi_build.py": "ba0525213fce4873da91fae2079f9b0994af237c71eb19ab7ec1beed8078d402",
+        "frontend/docker/wolfi_build.py": "8c07ec5f84d720dd810542b13fee10c7525e5eee48f0c60c7cc36a0699da4121",
         "frontend/docker/apko-source-tool-signature.json": "043839339e36dc2ac0c7116d5e15c14e320ace048de52de50aad14cc308f99dc",
         "scripts/check_backend_distroless_runtime.py": "c7e98baf5bb1812167987e135b4bad3dd1b4653e8eb318a8afbcdfb2cf3d75b8",
         "scripts/check_web_wolfi_scope.py": "1512d1335a5826e31e7d3e79646ee4abc7690ec4a97b23c99728baadcb8fd8c1",
         "scripts/publish_application_packages.py": "b4d08ffb9cc0cb19be651dd895e9d35bc16b01434ad9c7c5d87b421a8160a76b",
-        "scripts/verify_runtime_source.py": "7b2bf4f5a2c19c8fc6b69925e89a33df9bdf4dc3c9512f13019620409567bfef",
+        "scripts/verify_runtime_source.py": "1a6df2d7d0723700c2f735f16adc63c80e5e09643967dba5fe78ee21972d30b0",
         "scripts/run_history_aware_quality.py": "a2adb1bc12dd14e758056ea87046bb687dc9a26eba2af9467b42bb7a692140b7",
         "tests/test_backend_distroless_runtime_contract.py": "fc8c35985d57e21fbdf2d2a024e8d1481a66ca98762008660191ad5552d3b025",
         "tests/test_backend_distroless_integration.py": "45a3fcbf8b24c78581bb1f7acb7084fdaba8a91b3126cad2c579ef7278134e2f",
         "tests/test_backend_busybox_20261113.py": "e226f4bb18476b85879e5044bd47bd8eb2352f764685679d9f7ff4b88fa130b8",
-        "tests/test_web_wolfi_build.py": "64800fb3f2c9ed19a93a2e85b5d057e9e21dccbad0758c62f0913fce7d6f517f",
+        "tests/test_web_wolfi_build.py": "f282d29fb1ea51a5da85a22486ae5d31718b0faf74b6ccfdda2ebb3e9e796ab0",
         "tests/test_web_wolfi_scope.py": "69d069f0da328597f2fee2fb2a7c90c00826cf19bafc3c8b82543113c8473611",
         "tests/test_application_package_publication.py": "4687a6f43eb5bc7948be3c2951f33ba16a3d553a4bc4cfd426235798543bc9be",
-        "tests/test_codeql_results.py": "ecb49baad0d19023617b7a1f800c06377fdb056d6c50835dd853c3f9df73739a",
-        "tests/test_web_runtime_source_contract.py": "2604db08cbb83dfd07fdafda66a5f7ec1ba2595b26d5d7efeb1a9424bb8352ab",
+        "tests/test_codeql_results.py": "42d33d2a31475cf11e9f2f8bdd73a0c7e09653f81b4b22ad85b8e6afd8d1aace",
+        "tests/test_web_runtime_source_contract.py": "46be7303b7a739cae2bfa26a9fa58359e4f733bf2c84c644460125f0825ae58e",
         "frontend/.dockerignore": "30fc8514f197660adce37724c73a2eea81e11d72c8936f6e896524978fb5bbb4"
       }
     }

@@ -970,5 +970,6 @@ def test_official_runtime_current_review_keeps_exact_prior_findings_and_requires
     assert set(changed) == set(added) == {"3"}
     assert set(changed["3"]) == {".github/workflows/security.yml", "business-backend/Dockerfile",
         "compose.yaml", "deployment/compose/compose.cloud.yaml", "frontend/Dockerfile",
-        "scripts/runtime_ci_inventory.py", "tests/test_fs_workflow_gate.py"}
+        "scripts/runtime_ci_inventory.py", "tests/test_fs_workflow_gate.py",
+        "scripts/check_agent_full_scope.py"}
     assert set(added["3"]) == expected_new

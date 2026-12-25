@@ -1,5 +1,6 @@
 """Pure contract tests for exact current Web source and dist coverage."""
 import hashlib
+import subprocess
 
 import pytest
 
@@ -121,3 +122,26 @@ def test_exact_five_source_roles_each_once_not_just_count():
     assert len(duplicate)==5 and not source.exact_source_roles_pass(duplicate)
     assert not source.exact_source_roles_pass(rows[:-1])
     assert not source.exact_source_roles_pass([dict(rows[0],passed=False),*rows[1:]])
+
+
+def test_actual_runtime_default_device_and_stdio_contract():
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 0, b'deepresearch-runtime-stdout\n',
+                                           b'deepresearch-runtime-stderr\n')
+
+    assert source.verify_web_runtime_devices('synthetic-container', run=run) == {
+        'default_character_devices': 4, 'stdout_stderr_verified': True}
+    command, options = calls[0]
+    assert command[:6] == ['docker', 'exec', 'synthetic-container', '/usr/bin/busybox', 'sh', '-ec']
+    assert '/dev/console' not in command[-1]
+    assert all(path in command[-1] for path in ('/dev/null', '/dev/zero', '/dev/random', '/dev/urandom',
+                                                '/dev/stdout', '/dev/stderr'))
+    assert options['timeout'] == 30 and options['capture_output'] and not options['check']
+    for ret, stdout, stderr in ((1, b'', b''), (0, b'wrong', b'deepresearch-runtime-stderr\n'),
+                                (0, b'deepresearch-runtime-stdout\n', b'wrong')):
+        with pytest.raises(ValueError, match='runtime /dev defaults or process streams'):
+            source.verify_web_runtime_devices('synthetic-container',
+                run=lambda command, **kwargs: subprocess.CompletedProcess(command, ret, stdout, stderr))

@@ -438,7 +438,7 @@ jobs:
         if: matrix.name == 'agent'
         run: >-
           python scripts/check_agent_full_scope.py --image deepresearch-scan-agent:ci
-          --report application-image.json --review-profile agent-openssl-psycopg-20261225-sqlite-verified-source-followup
+          --report application-image.json --review-profile agent-openssl-psycopg-20261226-sqlite-scanner-severity
           --output .cache/eval/agent-native/verdict.json
       - name: Record selected Agent packaged identity (evidence only, not approval)
         id: agent-passive-receipt

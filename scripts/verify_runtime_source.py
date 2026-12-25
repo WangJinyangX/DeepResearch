@@ -18,6 +18,23 @@ def capture(args, *, timeout=None):
     return result.stdout
 
 
+def verify_web_runtime_devices(container, *, run=subprocess.run):
+    """Verify the real standard runtime supplies ordinary /dev and both process streams."""
+    script = (
+        'set -eu; for path in /dev/null /dev/zero /dev/random /dev/urandom; '
+        'do test -c "$path"; done; test -L /dev/stdout; test -L /dev/stderr; '
+        "printf 'deepresearch-runtime-stdout\\n' > /dev/stdout; "
+        "printf 'deepresearch-runtime-stderr\\n' > /dev/stderr"
+    )
+    result = run(['docker', 'exec', container, '/usr/bin/busybox', 'sh', '-ec', script],
+                 cwd=ROOT, capture_output=True, timeout=30, check=False)
+    if (result.returncode or result.stdout != b'deepresearch-runtime-stdout\n'
+            or result.stderr != b'deepresearch-runtime-stderr\n'):
+        raise ValueError('Actual Web runtime /dev defaults or process streams failed')
+    # /dev/console is optional when the container has no TTY.
+    return {'default_character_devices': 4, 'stdout_stderr_verified': True}
+
+
 def parse_manifest(value):
     output = {}
     for line in value.decode().splitlines():
@@ -260,6 +277,7 @@ def verify(project):
             dist = parse_manifest(raw)
             result['dist_files'] = len(dist)
             result['container_files_modified'] = verify_web_static_dist(container, dist)
+            result['actual_runtime_devices'] = verify_web_runtime_devices(container)
         result['passed'] = not result['checkout_differences'] and not result.get('container_files_modified')
         rows.append(result)
     return {'project': project, 'passed': exact_source_roles_pass(rows), 'services': rows,

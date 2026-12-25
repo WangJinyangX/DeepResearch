@@ -251,6 +251,57 @@ class WebWolfiInputs(unittest.TestCase):
                 web.safe_rootfs(archive, out)
             self.assertEqual((out / 'usr/share/example').read_bytes(), b'real')
 
+    def test_apko_runtime_device_templates_are_never_materialized(self):
+        def tar_devices():
+            buffer = io.BytesIO()
+            with tarfile.open(fileobj=buffer, mode='w') as archive:
+                directory = tarfile.TarInfo('dev')
+                directory.type = tarfile.DIRTYPE
+                directory.mode = 0o755
+                archive.addfile(directory)
+                for path, (mode, major, minor) in web.APKO_RUNTIME_DEVICE_TEMPLATES.items():
+                    member = tarfile.TarInfo(path.as_posix())
+                    member.type = tarfile.CHRTYPE
+                    member.mode, member.devmajor, member.devminor = mode, major, minor
+                    archive.addfile(member)
+                regular = tarfile.TarInfo('ordinary')
+                regular.size = 3
+                archive.addfile(regular, io.BytesIO(b'abc'))
+            return buffer.getvalue()
+        source = tar_devices()
+        with tempfile.TemporaryDirectory() as tmp:
+            default = Path(tmp) / 'default-rejected'
+            with tarfile.open(fileobj=io.BytesIO(source), mode='r:') as archive:
+                with self.assertRaisesRegex(ValueError, 'Unexpected non-file OCI member'):
+                    web.safe_rootfs(archive, default)
+            self.assertFalse(default.exists())
+            actual = Path(tmp) / 'only-regular-files'
+            with tarfile.open(fileobj=io.BytesIO(source), mode='r:') as archive:
+                omitted = web.safe_rootfs(archive, actual, apko_runtime_device_templates=True)
+            self.assertEqual(omitted, sorted(p.as_posix() for p in web.APKO_RUNTIME_DEVICE_TEMPLATES))
+            self.assertTrue((actual / 'dev').is_dir())
+            self.assertEqual(list((actual / 'dev').iterdir()), [])
+            self.assertEqual((actual / 'ordinary').read_bytes(), b'abc')
+            for field, value in (
+                ('type', tarfile.FIFOTYPE), ('uid', 1), ('gid', 1),
+                ('size', 1), ('mode', 0o777), ('devmajor', 2), ('devminor', 98),
+                ('linkname', 'other'), ('name', 'dev//console'),
+                ('name', 'dev/unreviewed'), ('name', 'dev/../console'),
+            ):
+                with self.subTest(field=field, value=value):
+                    out = Path(tmp) / 'rejected'
+                    with tarfile.open(fileobj=io.BytesIO(source), mode='r:') as archive:
+                        member = next(item for item in archive.getmembers() if item.name == 'dev/console')
+                        setattr(member, field, value)
+                        with self.assertRaises(ValueError):
+                            web.safe_rootfs(archive, out, apko_runtime_device_templates=True)
+                    self.assertFalse(out.exists())
+            with tarfile.open(fileobj=io.BytesIO(source), mode='r:') as archive:
+                archive.getmembers().remove(next(item for item in archive.getmembers() if item.name == 'dev/null'))
+                with self.assertRaises(ValueError):
+                    web.safe_rootfs(archive, Path(tmp)/'missing-template', apko_runtime_device_templates=True)
+            self.assertFalse((Path(tmp)/'missing-template').exists())
+
     def test_rootfs_duplicate_detection(self):
         data = io.BytesIO()
         with tarfile.open(fileobj=data, mode='w') as archive:

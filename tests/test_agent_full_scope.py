@@ -249,6 +249,7 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.PRIVACY_PROFILE_NAME: 102,
         gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME: 105,
         gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME: 121,
+        gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME: 121,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -1096,7 +1097,8 @@ def test_sqlite_verified_source_metadata_fixture_keeps_raw_observations(reviewed
 
 
 @pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME,
-                                             gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME], indirect=True)
+                                             gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME,
+                                             gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME], indirect=True)
 @pytest.mark.parametrize("changed", ["missing", "unknown", "changed-metadata", "old-package", "sqlite", "native", "python", "locale"])
 def test_sqlite_verified_source_exact_metadata_and_runtime_contract_rejects_changes(reviewed_inputs, changed):
     report, _, runtime, _, _, _ = reviewed_inputs
@@ -1167,3 +1169,56 @@ def test_sqlite_verified_source_followup_fixture_keeps_all_raw_observations(revi
     assert result["review_profile"] == gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME
     assert result["raw_findings"] == 121
     assert result["raw_report_modified"] is result["raw_zero_claim"] is result["risk_acceptance"] is False
+
+
+def test_sqlite_scanner_severity_continuation_changes_only_nine_exact_reviewed_tuples():
+    previous = gate.load_profile(gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME)
+    current = gate.load_profile(gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME)
+    for key in previous.keys() - {"name", "source_review_evidence", "review_scope", "findings"}:
+        assert current[key] == previous[key]
+    changed = []
+    for i, (old, new) in enumerate(zip(previous["findings"], current["findings"], strict=True), 1):
+        if old != new:
+            assert old["disposition"] == new["disposition"] == "FIXED_IN_VERIFIED_SOURCE"
+            assert {k: v for k, v in old["tuple"].items() if k != "severity"} == {
+                k: v for k, v in new["tuple"].items() if k != "severity"}
+            assert old["tuple"]["severity"] == "UNKNOWN" and new["tuple"]["severity"] == "MEDIUM"
+            changed.append(i)
+    assert changed == list(range(92, 101))
+    prior_evidence = json.loads((gate.ROOT / previous["source_review_evidence"]["path"]).read_bytes())
+    evidence = json.loads((gate.ROOT / current["source_review_evidence"]["path"]).read_bytes())
+    assert evidence["additional_evidence_files"][:158] == prior_evidence["additional_evidence_files"]
+    assert len(evidence["additional_evidence_files"]) == 161
+    identity = evidence["sqlite_scanner_severity_continuation_20261226"]
+    assert [row["prior_profile_1_based_ordinal"] for row in identity["exact_severity_only_identity_changes"]] == changed
+    for row in identity["exact_severity_only_identity_changes"]:
+        index = row["prior_profile_1_based_ordinal"] - 1
+        old_tuple = previous["findings"][index]["tuple"]
+        new_tuple = current["findings"][index]["tuple"]
+        assert hashlib.sha256(json.dumps(old_tuple, sort_keys=True, separators=(",", ":"),
+                                        ensure_ascii=False).encode()).hexdigest() == row["previous_exact_tuple_sha256"]
+        assert hashlib.sha256(json.dumps(new_tuple, sort_keys=True, separators=(",", ":"),
+                                        ensure_ascii=False).encode()).hexdigest() == row["actual_current_exact_tuple_sha256"]
+        for name, digest in identity["original_bound_review_reason_documents"].items():
+            reason_bytes = (gate.ROOT / name).read_bytes()
+            assert hashlib.sha256(reason_bytes).hexdigest() == digest
+            reason = json.loads(reason_bytes)["review"][old_tuple["id"]]
+            assert hashlib.sha256(reason.encode()).hexdigest() == row["same_original_two_review_reason_sha256"]
+    assert identity["risk_acceptance"] is identity["new_findings_approved"] is False
+    assert identity["current_native_passive_readback_complete"] is identity["current_full_runtime_gate_passed"] is False
+    assert len(current["packages"]) == 125
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME], indirect=True)
+def test_sqlite_scanner_severity_retains_actual_medium_and_old_unknown_no_longer_matches(reviewed_inputs):
+    verdict = decide(reviewed_inputs)
+    assert verdict["passed"] and verdict["raw_findings"] == 121
+    assert verdict["risk_acceptance"] is verdict["raw_zero_claim"] is verdict["raw_report_modified"] is False
+    reviewed = reviewed_inputs[3]["findings"][91]["tuple"]
+    findings = [item for result in reviewed_inputs[0]["Results"] for item in result.get("Vulnerabilities", [])]
+    target = next(item for item in findings if item["VulnerabilityID"] == reviewed["id"]
+                  and item["PkgName"] == reviewed["package"] and item["InstalledVersion"] == reviewed["version"])
+    assert target["Severity"] == "MEDIUM"
+    target["Severity"] = "UNKNOWN"
+    with pytest.raises(ValueError, match="Unreviewed, changed or missing"):
+        decide(reviewed_inputs)

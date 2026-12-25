@@ -342,9 +342,29 @@ def normalized(name):
     return path
 
 
-def safe_rootfs(archive, out):
+# These exact APKO v1.5.26 initialization templates were confirmed by a
+# separate real standard-build diagnostic. The OCI runtime supplies /dev.
+APKO_RUNTIME_DEVICE_TEMPLATES = {
+    PurePosixPath('dev/console'): (0o620, 5, 1),
+    PurePosixPath('dev/null'): (0o666, 1, 3),
+    PurePosixPath('dev/random'): (0o666, 1, 8),
+    PurePosixPath('dev/urandom'): (0o666, 1, 9),
+    PurePosixPath('dev/zero'): (0o666, 1, 5),
+}
+
+
+def exact_apko_runtime_template(member, path):
+    expected = APKO_RUNTIME_DEVICE_TEMPLATES.get(path)
+    return (expected is not None and member.type == tarfile.CHRTYPE
+            and member.name in (path.as_posix(), './' + path.as_posix())
+            and member.uid == member.gid == member.size == 0 and member.linkname == ''
+            and (member.mode, member.devmajor, member.devminor) == expected)
+
+
+def safe_rootfs(archive, out, *, apko_runtime_device_templates=False):
     members = archive.getmembers()
     paths = {}
+    omitted = set()
     for member in members:
         path = normalized(member.name)
         require(path not in paths and not any(part.startswith('.wh.') for part in path.parts),
@@ -352,8 +372,10 @@ def safe_rootfs(archive, out):
         require(set(member.pax_headers) <= {'path', 'linkpath', 'size', 'mtime', 'uid',
                                            'gid', 'uname', 'gname', 'atime', 'ctime'},
                 'OCI layer has metadata not faithfully materialized by this helper')
-        require(member.isdir() or member.isfile() or member.issym() or member.islnk(),
-                'Unexpected non-file OCI member')
+        if not (member.isdir() or member.isfile() or member.issym() or member.islnk()):
+            require(apko_runtime_device_templates is True and exact_apko_runtime_template(member, path),
+                    'Unexpected non-file OCI member')
+            omitted.add(path)
         if member.islnk():
             normalized(member.linkname)
         if member.issym():
@@ -369,6 +391,10 @@ def safe_rootfs(archive, out):
                 else:
                     parts.append(part)
         paths[path] = member
+    if apko_runtime_device_templates:
+        require(omitted == set(APKO_RUNTIME_DEVICE_TEMPLATES)
+                and PurePosixPath('dev') in paths and paths[PurePosixPath('dev')].isdir(),
+                'Actual APKO runtime device template set or /dev directory differs')
     for path, member in paths.items():
         require(all(parent not in paths or paths[parent].isdir() for parent in path.parents),
                 'OCI member has non-directory parent')
@@ -378,7 +404,15 @@ def safe_rootfs(archive, out):
     out.mkdir(parents=True, exist_ok=False)
     # The source is the validated signed-input apko-generated fresh layer. Preserve numeric owner,
     # metadata, mode and absolute runtime-root links, without permitting writes through links.
-    archive.extractall(path=out, members=members, numeric_owner=True, filter='fully_trusted')
+    allowed = [member for member in members if normalized(member.name) not in omitted]
+    archive.extractall(path=out, members=allowed, numeric_owner=True, filter='fully_trusted')
+    # Verify that the five templates were not materialized. This is not a
+    # request to create devices inside the builder or to mount host /dev.
+    for path in omitted:
+        candidate = out.joinpath(*path.parts)
+        require(not candidate.exists() and not candidate.is_symlink(),
+                'An APKO runtime device template was materialized unexpectedly')
+    return sorted(path.as_posix() for path in omitted)
 
 
 def verify_required_busybox(actual):
@@ -416,7 +450,9 @@ def materialize(work=Path('/work'), root=Path('/out/rootfs')):
         require('sha256:' + hashlib.file_digest(stream, 'sha256').hexdigest() == diff_ids[0],
                 'Uncompressed OCI layer differs from config')
     with tarfile.open(layer, 'r:gz') as archive:
-        safe_rootfs(archive, root)
+        omitted = safe_rootfs(archive, root, apko_runtime_device_templates=True)
+    print(json.dumps({'apko_runtime_device_templates_not_materialized': omitted,
+                      'actual_runtime_device_supply_checked_at_container_acceptance': False}))
 
     def actual(*args):
         return subprocess.check_output(['chroot', str(root), *args], stderr=subprocess.STDOUT, timeout=30)
