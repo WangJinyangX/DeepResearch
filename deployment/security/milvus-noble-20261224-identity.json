@@ -1,0 +1,92 @@
+{
+  "active_glibc_patch_sha256": {
+    "deployment/vendors/agent-native-20261122/glibc-regex-regs.patch": "48b396e17f653737aa7466e92d8ef753d05876b1d8cc78aa055be01159ef2641",
+    "deployment/vendors/milvus/runtime-20261224/glibc-121757-retained.patch": "b2ec36a979437996083806fc3b73d492fc9fce25306c438839b924733f483cdf"
+  },
+  "actual_identity_evidence": {
+    "actual_source_and_retained_patch_receipts_match": true,
+    "artifact_id": 17779546154,
+    "artifact_sha256": "b719df42be5bfe3b08c5095346b5347e0eb2cce984037be9f929e9015d40313e",
+    "complete_package_inventory_count": 78,
+    "current_runtime_gate_passed": false,
+    "current_source_receipt_matches_signed_source_files": true,
+    "head": "c24cc1b79ea266c66c0d5412b84305b0fa06087a",
+    "identical_complete_tuples": 50,
+    "manifest_sha256": "47123687287f831b7302ddbbb2b247b0232536132376fa213ba65f60a9a9cac6",
+    "new_identity_count": 0,
+    "official_snapshot": "20261224T000000Z",
+    "official_source_notice": "https://ubuntu.com/security/notices/USN-9923-1",
+    "only_official_version_changed": 4,
+    "previous_tuples_absent": 16,
+    "raw_sha256": "a5cf58e9b1b87cead666e88497537557b4cba7af2ba1b9d56f02c01ad11de6d0",
+    "same_other_package_identities": 76,
+    "subject": "b6000edf47bc558374222c6d8c040611a815db5e",
+    "workflow_run": 51608396957
+  },
+  "current": {
+    "inventory_sha256": "1ef167b4f63ae62772daa1cf3fd139e83b5f1092c6732efc3ca1103dcb687861",
+    "libc_version": "2.39-0ubuntu8.14",
+    "policy_map_sha256": "2503f0907018617fd48397c534ce19784358f3e461fc6edfc5a1edc20ae74e91",
+    "recipe_sha256": "8a7435d4e9fb7993956d44974e2fc6532cdd16ed505f68e7f8041ae391409111",
+    "tuple_count": 54,
+    "tuple_set_sha256": "88e989ec2f4a3270ea95f3a44da333d95a08703804040e8f2189f89c8e8d6c90"
+  },
+  "glibc_patch_receipt_sha256": "4721fca210c2a4deade96cfd11abdf255428518fddacd505f83529208730fe83",
+  "new_dispositions_approved": false,
+  "not_observed_prior_tuple_sha256": [
+    "00b205d275c043b915cc0f56a3871acad3d10948f0409cc5c754fb856ac2c0f9",
+    "1a757a2db69949873b55382594c900a576ec88fc3d0f836cb7f0c3e1b6cb9ffc",
+    "2e79cbd2689f92b692cf57e4c2348262115167efc9652bed49550a180f3a21d3",
+    "3383d6f96c1dcf1800c5e45c604b324789eaf6e06f1e87970d7a17e377dd28b2",
+    "36af3711799a139884a90ca49425ac92470b0c4bedcda49e08f7c267d968aaed",
+    "55fdf0de9711ffb030d150102e4e94deecb8cd6286a085587de839d104e84f20",
+    "653bf43d1fc9af9f276b5f279db2e511e8b9b5fd114ec95937c6c7ffead202b3",
+    "7efd549da3be3918d43ae4941cc33462a7dd7e2c22911486cf24522f0201164c",
+    "a644ff949888d7a2196e90e6283d95277eee414cfea55173ba6ba9899dd07ec1",
+    "bbdbf2b5539d50f14a562554d00116a39abf58c3b6225f25618f85e60fc5767f",
+    "c85436549531974f9dc91789c33a930a9d599d4e67bf067d0a51eda9414db0c3",
+    "e3ecf87aea145f6c0759ce47ad6a9ba63f4817c75821e85844768a7d52eca32c",
+    "e74b7ff4c4207141bd2c8ce46681e2ebce300381dc45769795c6b222757c4e82",
+    "f1b42b27c36a5e646136db0670113329f556cb997a8acc57316be7114220ee37",
+    "f20b527dfd8b6010af722c26d70172d118df9f49208f41cfc8491a336cbac836",
+    "f24ed63448d4b87d146a822af01a2bf27f04d68eee5c1ec42558e1a16f019cbd"
+  ],
+  "prior": {
+    "inventory_sha256": "39e5a284fd3ecc3781c545246d9f580fa59bf47012bea9563f2ae810595582b7",
+    "libc_version": "2.39-0ubuntu8.12",
+    "policy_map_sha256": "52e706399d1282d2ac584240c8ce76c65367a13ff6b8d0dcefdd50fe2b22f546",
+    "recipe_sha256": "9d96b781000dbeca86270b4728fe871785113dc9226cbaf56e13ab9ef869b84b",
+    "tuple_count": 70,
+    "tuple_set_sha256": "ba40bb4dcba021fc1d193ba7abebed7da832105f4524b94b99410c22c8a0f312"
+  },
+  "risk_acceptance": false,
+  "schema": "deepresearch-milvus-noble-official-version-identity/1",
+  "source_material_sha256": {
+    "deployment/vendors/milvus/runtime-20261202/glibc/glibc_2.39.orig.tar.xz": "f77bd47cf8170c57365ae7bf86696c118adb3b120d3259c64c502d3dc1e2d926",
+    "deployment/vendors/milvus/runtime-20261202/glibc/glibc_2.39.orig.tar.xz.asc": "2cce427ef7933c17379f5514e4f0ccf8dffae5bf8c72f0f7e0bf8b8401f34be5",
+    "deployment/vendors/milvus/runtime-20261224/glibc/glibc_2.39-0ubuntu8.14.debian.tar.xz": "fa738c986c5d63cfa82f3f184f52e9b779dff5c914d26bf3af58bd79077b9b3c",
+    "deployment/vendors/milvus/runtime-20261224/glibc/glibc_2.39-0ubuntu8.14.dsc": "9db037d32a855ec75008ffa69c049b6e6f9c554e51556afaf018f5ef63b7dcd1",
+    "deployment/vendors/milvus/runtime-20261224/noble-security-index/InRelease": "6aad3708a43cc394affe57d89464ae8584e5cb14948101be95ef9180d3a56125",
+    "deployment/vendors/milvus/runtime-20261224/noble-security-index/Packages.xz": "242f4be9d59952a2d087843dc8575f1f743aaf5fba975cd302e9a3311e83e0e6",
+    "deployment/vendors/milvus/runtime-20261224/noble-security-index/Sources.xz": "94478825b28f5e4325b82fdce2343a107fe617eae8aa5066fd590583329df5ef"
+  },
+  "source_receipt_sha256": "017b8576c8f5d84bf5c2018c00a7a07a0a51e7b113a7e014301f037f7ff4444a",
+  "version_only_bindings": [
+    {
+      "current": "0b8684d8a4b4b66827d28b82f3ed3e22cdff18cf349b467f0946b20903b37e74",
+      "previous": "0c247378904cfb885a24dcc83563844da1deddbee68b43b79a586baea1add4ed"
+    },
+    {
+      "current": "430f4a8d5f9fa52faa952e6dcf02a2b0e0e11c89b84f317f5d97d44979444705",
+      "previous": "51a3d7bc03f1539212a62dbacf397acc8114d384a7b4d6c72f83722cccaeabea"
+    },
+    {
+      "current": "24ed32034cc0fc8001683425bd127080b45ab93893d85eaa7b99796b70f199b1",
+      "previous": "85300fd036f5217560777c5cb6f3771352c133eda593563f07d6466d01885b2d"
+    },
+    {
+      "current": "83c99177c96efc3c980675155e395255c1bb9b00753c34026ed124ea4194ff0b",
+      "previous": "c95ab2a05e677f9c5162643343dd54a886fa46e4864ef3efe9a3d2782fcb912d"
+    }
+  ]
+}

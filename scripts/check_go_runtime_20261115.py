@@ -436,9 +436,10 @@ def run(args):
     if args.component == 'milvus':
         if scan['Metadata']['OS'] == {'Family': 'ubuntu', 'Name': '24.04'}:
             from scripts import check_milvus_noble_20261122 as milvus_os
+            milvus_os_scope = milvus_os.verify_current(facts, scan, out / 'actual-payload/rootfs.tar')
         else:
             from scripts import check_milvus_os_20261115 as milvus_os
-        milvus_os_scope = milvus_os.verify(facts, scan, out / 'actual-payload/rootfs.tar')
+            milvus_os_scope = milvus_os.verify(facts, scan, out / 'actual-payload/rootfs.tar')
     verdict = evaluate_findings(scan, graphs, tempo_proof, milvus_os_scope, gateway.RUNTIMES.intersection(targets))
     verdict.update(component=args.component, image_id=facts['image_id'],
                    config_digest=facts['config_digest'], diff_ids=facts['diff_ids'],
