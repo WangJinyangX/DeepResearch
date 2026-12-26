@@ -93,7 +93,7 @@
         "deployment/security/agent-native-fixed-code-supplement-20261107.json": "f0960cbc117072656b5038706634e11f79281fe876f84642fa234953f25338df",
         "scripts/check_agent_native_packages.py": "f58993e9d958b39e8dad90883cd1af2ece225fcc2ee6f0f5d60ed8df92a04ac7",
         "compose.yaml": "725e81594502f71e3b5b09fa525176896f6cb8874007a95a84000f01054f0e20",
-        "frontend/Dockerfile": "5338194008a38208282f727c2c19aee706f8ac9aa1ecb65d3fcdab610e2f0855",
+        "frontend/Dockerfile": "92593e06333af997774f0a9ecba8196d69f8741ef22f6397e6f4fda11df12431",
         "frontend/nginx.conf": "9dfa67b7fe4d3159b2dabf772c51a82e625b3757de35ca37bd36db297c15ccb2",
         "Dockerfile": "eb1868e44de4bbe7f4cdf295d07ddeaa239cbd6ccf38b54635a53622210ca5fc",
         "deployment/security/codeql-continuation-review-20261111.json": "ab47a6c04b523a9f45396a04cc0199ddb83f21b07ad5677030ce1e4441488e4f",
@@ -109,7 +109,7 @@
         "deployment/security/go-stdlib-20261112-evidence/source.lock.json": "20746730bbf420fce6ed6765e79bac882c02d237f5a51cf212581840ff019dbe",
         "deployment/security/codeql-grafana-license-directory-addendum-20261112.json": "98387c241d54ca8d180e2331b6c50c63d429d0489b2f74e1760997da31aadb0d",
         ".dockerignore": "ba86d0da7f8d321801b45fa83cf98695cd53ee28905bb644f0e7ecb2e6b870c0",
-        "business-backend/Dockerfile": "10c33a7dcbe73d662d29622f3cde1a81f81d7ad7524a061a5701cac13dc9719b",
+        "business-backend/Dockerfile": "85927b1999ee8f610b0c290e01ed8b602f81c2947e60bf39a9e0ef10e013e46b",
         "business-backend/maven-container-settings.xml": "1acca1c25300fa7e82d4dcba4e67390d144ed49cea1e2e5cf27f9d83cd6191a1",
         "business-backend/runtime/backend_busybox_benign.py": "056c23944daff0ebbc8048e9e8c63ae8b56c0c3bca5a36d021cd7780874787fd",
         "deployment/vendors/grafana-20261110/busybox/.gitignore": "3a4e5d348c53bfc29b908a15ef2e03398a31876b54b37b2609292a6fccd043f6",
@@ -484,14 +484,14 @@
         "frontend/docker/web-entrypoint.sh": "648ec31a99df1cd746c19557daa7f471e329e1ee50650b5edf84b4e558c12b34",
         "frontend/docker/wolfi-packages.lock.json": "a60f6446b2c4e5b4848ecc6c11cfb57661eb3778f39b19c4f11a0521bea9e137",
         "frontend/docker/wolfi.apko.yaml": "59240a3518051cc065a5338a32e71d289e8a5164fc2d0afd3f59f25ee5707eab",
-        "frontend/docker/wolfi_build.py": "a271c3a0e1baa4d9ef4528ac1c719ed731c219f347fda8b08e3abe4c966e8355",
+        "frontend/docker/wolfi_build.py": "03e2959d8fd08a806d0ce10b5173739050c6aef361be2518b2d04e4604854754",
         "frontend/docker/apko-source-tool-signature.json": "043839339e36dc2ac0c7116d5e15c14e320ace048de52de50aad14cc308f99dc",
         "scripts/check_web_wolfi_scope.py": "47e17999774c7f7e85bd88f5ea629e5a2ec7adafb0c2e66aa61586ab4cc91cac",
         "scripts/publish_application_packages.py": "469c4a356f9ebeea4a46f7db036d7ba74fb9b3597def5d07cae8ebbdf2ea485f",
         "scripts/verify_runtime_source.py": "afecbac64d4f6be9980656044acbe2555dbfb3fa0003072821604265e3609f3d",
         "scripts/run_history_aware_quality.py": "a2adb1bc12dd14e758056ea87046bb687dc9a26eba2af9467b42bb7a692140b7",
         "tests/test_backend_busybox_20261113.py": "6e7e13bb924f62089fd473688ef6bcf4da1ae0213b51de939cd97adc22d61cb5",
-        "tests/test_web_wolfi_build.py": "0b4a0f37254380a4c0abadecb3966dd054af026b764a11543899b429b544abee",
+        "tests/test_web_wolfi_build.py": "097c05bba894b40737e613b6790642a782d1c8bd4c98ea6452882171f5e7fc1c",
         "tests/test_web_wolfi_scope.py": "b0fade99c3e88d68db8066ab3c17b85a7532035f5dd56d40bbcd8167d6b3e5df",
         "tests/test_application_package_publication.py": "02312881a52ca4fef883a80ec75cd14be813d9f200a8a6daf743f97501d5bb07",
         "tests/test_codeql_results.py": "561f6ecae81483fd6343da441a0bf3eb79d68099f31d03dc561f6d7e11b00ec0",
@@ -506,11 +506,11 @@
         "business-backend/runtime/wolfi-backend-jre-manifest.json": "c9d9a09db9ba6d81c661cd5a626717514738342bd2d9260eb2dbd8ffc1e0d0b4",
         "business-backend/runtime/wolfi-backend-packages.lock.json": "584b0cdff52a54acd32582e3b75c8025c8c9ee0936197fe74531314eeedc5a8e",
         "business-backend/runtime/wolfi-backend.apko.yaml": "96bca055b918fe0eac5235023876461f1b4750017f0194fe71c59435e563b5d9",
-        "business-backend/runtime/wolfi_backend_build.py": "2559ef978f3948d131c3d4fb6f775c3d2a14e2c0076e6d13a0d2413bee4db4c3",
+        "business-backend/runtime/wolfi_backend_build.py": "614ebfb4fd1be498a2a80317dbf74a101b51ddc835548eea22751b1b71598824",
         "deployment/security/backend-wolfi-runtime.json": "c35d0c49e080af69b546e023fecdf4b711eb3f38f1f2d4d59933d764c1433f59",
         "scripts/check_backend_wolfi_runtime.py": "910bb0ffeec45f710464a7f60bc50c549691d096bd51fd16842141ea0ac3b3cb",
         "tests/test_backend_wolfi_integration.py": "f2f9de482766c0fe770e2d0a4b1386d42eac49b33819f5e63f2565a6f21335c6",
-        "tests/test_backend_wolfi_runtime.py": "09f037d29dca57c87c02fc2a4f46a78467f6b8b97a46cc0332b61ebc833f9f65"
+        "tests/test_backend_wolfi_runtime.py": "7cf97390acc411360d3fbf3f0f272ac389fc7e864949feb17a9a9d3aa92d20aa"
       },
       "historical_evidence_paths": [
         "deployment/security/agent-gap-coverage-20261115-evidence/scan-scan-receipt.json",
@@ -698,11 +698,11 @@
         },
         "frontend/Dockerfile": {
           "before_sha256": "8715f9ee403d18ebc23640fd590570654043f99f89a021194a6f35cd341c802e",
-          "after_sha256": "5338194008a38208282f727c2c19aee706f8ac9aa1ecb65d3fcdab610e2f0855"
+          "after_sha256": "92593e06333af997774f0a9ecba8196d69f8741ef22f6397e6f4fda11df12431"
         },
         "business-backend/Dockerfile": {
           "before_sha256": "2ef9463a6be4728bb1d3165ac5035e6baaa935e3b0c6c51ade2ecdd72dd74671",
-          "after_sha256": "10c33a7dcbe73d662d29622f3cde1a81f81d7ad7524a061a5701cac13dc9719b"
+          "after_sha256": "85927b1999ee8f610b0c290e01ed8b602f81c2947e60bf39a9e0ef10e013e46b"
         },
         ".github/workflows/security.yml": {
           "before_sha256": "3de80000e60d7f8b2e2b35be093a7a38771049187601158f21e6b1a3ea589bdd",
@@ -739,14 +739,14 @@
         "frontend/docker/web-entrypoint.sh": "648ec31a99df1cd746c19557daa7f471e329e1ee50650b5edf84b4e558c12b34",
         "frontend/docker/wolfi-packages.lock.json": "a60f6446b2c4e5b4848ecc6c11cfb57661eb3778f39b19c4f11a0521bea9e137",
         "frontend/docker/wolfi.apko.yaml": "59240a3518051cc065a5338a32e71d289e8a5164fc2d0afd3f59f25ee5707eab",
-        "frontend/docker/wolfi_build.py": "a271c3a0e1baa4d9ef4528ac1c719ed731c219f347fda8b08e3abe4c966e8355",
+        "frontend/docker/wolfi_build.py": "03e2959d8fd08a806d0ce10b5173739050c6aef361be2518b2d04e4604854754",
         "frontend/docker/apko-source-tool-signature.json": "043839339e36dc2ac0c7116d5e15c14e320ace048de52de50aad14cc308f99dc",
         "scripts/check_web_wolfi_scope.py": "47e17999774c7f7e85bd88f5ea629e5a2ec7adafb0c2e66aa61586ab4cc91cac",
         "scripts/publish_application_packages.py": "469c4a356f9ebeea4a46f7db036d7ba74fb9b3597def5d07cae8ebbdf2ea485f",
         "scripts/verify_runtime_source.py": "afecbac64d4f6be9980656044acbe2555dbfb3fa0003072821604265e3609f3d",
         "scripts/run_history_aware_quality.py": "a2adb1bc12dd14e758056ea87046bb687dc9a26eba2af9467b42bb7a692140b7",
         "tests/test_backend_busybox_20261113.py": "6e7e13bb924f62089fd473688ef6bcf4da1ae0213b51de939cd97adc22d61cb5",
-        "tests/test_web_wolfi_build.py": "0b4a0f37254380a4c0abadecb3966dd054af026b764a11543899b429b544abee",
+        "tests/test_web_wolfi_build.py": "097c05bba894b40737e613b6790642a782d1c8bd4c98ea6452882171f5e7fc1c",
         "tests/test_web_wolfi_scope.py": "b0fade99c3e88d68db8066ab3c17b85a7532035f5dd56d40bbcd8167d6b3e5df",
         "tests/test_application_package_publication.py": "02312881a52ca4fef883a80ec75cd14be813d9f200a8a6daf743f97501d5bb07",
         "tests/test_codeql_results.py": "561f6ecae81483fd6343da441a0bf3eb79d68099f31d03dc561f6d7e11b00ec0",
@@ -761,11 +761,11 @@
         "business-backend/runtime/wolfi-backend-jre-manifest.json": "c9d9a09db9ba6d81c661cd5a626717514738342bd2d9260eb2dbd8ffc1e0d0b4",
         "business-backend/runtime/wolfi-backend-packages.lock.json": "584b0cdff52a54acd32582e3b75c8025c8c9ee0936197fe74531314eeedc5a8e",
         "business-backend/runtime/wolfi-backend.apko.yaml": "96bca055b918fe0eac5235023876461f1b4750017f0194fe71c59435e563b5d9",
-        "business-backend/runtime/wolfi_backend_build.py": "2559ef978f3948d131c3d4fb6f775c3d2a14e2c0076e6d13a0d2413bee4db4c3",
+        "business-backend/runtime/wolfi_backend_build.py": "614ebfb4fd1be498a2a80317dbf74a101b51ddc835548eea22751b1b71598824",
         "deployment/security/backend-wolfi-runtime.json": "c35d0c49e080af69b546e023fecdf4b711eb3f38f1f2d4d59933d764c1433f59",
         "scripts/check_backend_wolfi_runtime.py": "910bb0ffeec45f710464a7f60bc50c549691d096bd51fd16842141ea0ac3b3cb",
         "tests/test_backend_wolfi_integration.py": "f2f9de482766c0fe770e2d0a4b1386d42eac49b33819f5e63f2565a6f21335c6",
-        "tests/test_backend_wolfi_runtime.py": "09f037d29dca57c87c02fc2a4f46a78467f6b8b97a46cc0332b61ebc833f9f65"
+        "tests/test_backend_wolfi_runtime.py": "7cf97390acc411360d3fbf3f0f272ac389fc7e864949feb17a9a9d3aa92d20aa"
       }
     }
   }

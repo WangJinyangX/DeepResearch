@@ -18,6 +18,7 @@ from urllib.request import Request, urlopen
 import zlib
 
 BASE = 'https://packages.wolfi.dev/os'
+INPUTS = Path('/wolfi-inputs')
 KEY_NAME = 'wolfi-signing.rsa.pub'
 KEY_SHA = 'f0031424cf46f7db780ce63a45f0fd6aa6f85f601e6bb3b7a91fe3d4d5b7d2cc'
 APKO_URL = ('https://github.com/chainguard-dev/apko/releases/download/v1.5.26/'
@@ -60,14 +61,25 @@ def exact_lock(path=LOCK):
     return result
 
 
+def using_snapshot():
+    return INPUTS.is_dir() and any(INPUTS.iterdir())
+
+
 def obtain(url, limit, expected_size=None, expected_sha=None):
-    request = Request(url, headers={'User-Agent': 'DeepResearch fixed build inputs', 'Accept-Encoding': 'identity'})
-    with urlopen(request, timeout=60) as response:
-        require(response.status == 200 and response.geturl().startswith('https://'), 'Input not obtained over HTTPS')
-        claimed = response.headers.get('Content-Length')
-        if claimed:
-            require(int(claimed) <= limit, 'Input exceeds limit')
-        data = response.read(limit + 1)
+    if using_snapshot():
+        # A supplied snapshot must be complete. Never mix it with live downloads.
+        path = INPUTS / url.rsplit('/', 1)[-1]
+        require(not path.is_symlink() and path.is_file() and path.stat().st_size <= limit,
+                f'Missing or invalid Wolfi build input: {path.name}')
+        data = path.read_bytes()
+    else:
+        request = Request(url, headers={'User-Agent': 'DeepResearch fixed build inputs', 'Accept-Encoding': 'identity'})
+        with urlopen(request, timeout=60) as response:
+            require(response.status == 200 and response.geturl().startswith('https://'), 'Input not obtained over HTTPS')
+            claimed = response.headers.get('Content-Length')
+            if claimed:
+                require(int(claimed) <= limit, 'Input exceeds limit')
+            data = response.read(limit + 1)
     require(len(data) <= limit, 'Input exceeds limit')
     if expected_size is not None:
         require(len(data) == expected_size, 'Fixed input size mismatch')

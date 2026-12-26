@@ -5,19 +5,21 @@ RUN npm config set maxsockets 1 \
  && npm config set fetch-retries 4 \
  && npm config set fetch-retry-mintimeout 1000 \
  && npm config set fetch-retry-maxtimeout 8000 \
- && for attempt in 1 2 3; do npm ci --no-audit --no-fund --prefer-offline && exit 0; sleep $((attempt * 3)); done; exit 1
+ && for attempt in 1 2 3; do npm ci --no-audit --no-fund --prefer-offline && node -e "import('vite')" && exit 0; sleep $((attempt * 3)); done; exit 1
 COPY . .
 RUN (sha256sum Dockerfile .dockerignore package.json package-lock.json index.html vite.config.ts tsconfig*.json nginx.conf; find src public docker \( -type d -name __pycache__ -prune \) -o \( -type f ! -name '*.pyc' ! -name '*.pyo' -print0 \) | sort -z | xargs -0 sha256sum) > /ui/source-fingerprint.txt
 RUN npm run build
 RUN find dist -type f -print0 | sort -z | xargs -0 sha256sum > /ui/dist-fingerprint.txt
 
+# An optional named build context can supply the same signed inputs locally.
+FROM scratch AS wolfi-inputs
 FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS wolfi-runtime-builder
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /work
 COPY docker/wolfi-packages.lock.json docker/wolfi.apko.yaml docker/wolfi_build.py docker/apko-source-tool-signature.json ./
-RUN python3 wolfi_build.py fetch
+RUN --mount=type=bind,from=wolfi-inputs,target=/wolfi-inputs python3 wolfi_build.py fetch
 # apko command, input directory and tag are all fixed; no registry publishing, network, shared daemon or host paths.
 RUN --network=none apko=/work/apko; python3 wolfi_build.py verify-apko && test -x "$apko" \
  && mkdir /work/oci /work/sbom \

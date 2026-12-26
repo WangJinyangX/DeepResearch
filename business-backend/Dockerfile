@@ -23,6 +23,8 @@ RUN --network=none mkdir -p /workspace/runtime-probe /workspace/runtime-probe-te
     && (cd /workspace/runtime-probe && sha256sum HealthProbe.class 'HealthProbe$Check.class') > /workspace/runtime-probe-fingerprint.txt
 
 # The original application build is unchanged. Resolve the exact official Wolfi base separately.
+# An optional named build context can supply the same signed inputs locally.
+FROM scratch AS wolfi-inputs
 FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS backend-wolfi-runtime-builder
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 openssl ca-certificates \
@@ -33,7 +35,7 @@ COPY business-backend/runtime/wolfi-backend-packages.lock.json business-backend/
 COPY frontend/docker/wolfi_build.py frontend/docker/apko-source-tool-signature.json frontend/docker/
 # Exact same Git receipt, also at the original APKO executable verifier work-root path.
 COPY frontend/docker/apko-source-tool-signature.json /work/apko-source-tool-signature.json
-RUN PYTHONPATH=/work python3 business-backend/runtime/wolfi_backend_build.py fetch
+RUN --mount=type=bind,from=wolfi-inputs,target=/wolfi-inputs PYTHONPATH=/work python3 business-backend/runtime/wolfi_backend_build.py fetch
 RUN --network=none apko=/work/apko; PYTHONPATH=/work python3 business-backend/runtime/wolfi_backend_build.py verify-apko && test -x "$apko" \
  && mkdir /work/oci /work/sbom \
  && "$apko" lock /work/business-backend/runtime/wolfi-backend.apko.yaml --arch amd64 --output /work/resolved.lock.json \

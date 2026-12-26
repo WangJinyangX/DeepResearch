@@ -40,6 +40,17 @@ def scan(lock):
 
 
 class WebWolfiInputs(unittest.TestCase):
+    def test_snapshot_is_complete_or_fails_without_network_fallback(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(web, 'INPUTS', Path(folder)), patch.object(web, 'urlopen') as request:
+            self.assertFalse(web.using_snapshot())
+            (Path(folder) / 'a.apk').write_bytes(b'locked')
+            url = web.BASE + '/x86_64/a.apk'
+            self.assertEqual(web.obtain(url, 6, 6, hashlib.sha256(b'locked').hexdigest()), b'locked')
+            for source, limit, sha in [(url, 5, None), (url, 6, '0' * 64), (url + '.missing', 6, None)]:
+                with self.assertRaises(ValueError):
+                    web.obtain(source, limit, expected_sha=sha)
+            request.assert_not_called()
+
     def setUp(self):
         self.lock = web.exact_lock()
 

@@ -74,6 +74,15 @@ def download_exact_apk(path, row):
     """One normal public request; exact signed identity and byte count, no retries or fallback."""
     url = common.BASE + '/x86_64/' + path.name
     expected = int(row['S'])
+    if common.using_snapshot():
+        source = common.INPUTS / path.name
+        require(not source.is_symlink() and source.is_file() and source.stat().st_size == expected,
+                f'Missing or invalid Backend package: {path.name}')
+        with source.open('rb') as stream, path.open('xb') as out:
+            while block := stream.read(65536):
+                out.write(block)
+        # verify_backend_apk checks the whole file hash and signed control/payload next.
+        return
     request = Request(url, headers={'User-Agent': 'DeepResearch fixed Backend build inputs',
                                     'Accept-Encoding': 'identity'})
     h = hashlib.sha256()
@@ -90,7 +99,7 @@ def download_exact_apk(path, row):
             require(count <= expected, 'Official package exceeds its fixed length')
             h.update(block)
             out.write(block)
-    require(count == expected and h.hexdigest() == row['apk_sha256'], 'Exact Backend APK bytes differ')
+    require(count == expected and h.hexdigest() == row['apk_sha256'], f"Backend APK {path.name} differs from lock (received {count} of {expected} bytes)")
     partial.rename(path)
 
 

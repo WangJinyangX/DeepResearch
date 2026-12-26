@@ -369,6 +369,42 @@ class BackendWolfiContracts(unittest.TestCase):
                 gate.full_scope({'artifacts': artifacts, 'files': [
                     {'location': {'path': path}, 'executable': {'importedLibraries': imports}}]}, lock, profile)
 
+    def test_snapshot_still_requires_signed_apk_bytes(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(build, 'urlopen') as request:
+            inputs = Path(folder) / 'inputs'
+            inputs.mkdir()
+            target = Path(folder) / 'package.apk'
+            (inputs / target.name).write_bytes(b'wrong')
+            row = {'S': '5', 'apk_sha256': hashlib.sha256(b'valid').hexdigest()}
+            with patch.object(build.common, 'INPUTS', inputs):
+                build.download_exact_apk(target, row)
+                with self.assertRaisesRegex(ValueError, 'whole APK'):
+                    build.verify_backend_apk(target, None, row)
+                with self.assertRaisesRegex(ValueError, 'Missing'):
+                    build.download_exact_apk(target.with_name('absent.apk'), row)
+            request.assert_not_called()
+
+    def test_engine_and_archive_reports_are_not_interchangeable(self):
+        profile, lock, _ = gate.exact_profile()
+        engine, config = 'sha256:' + '1' * 64, 'sha256:' + '2' * 64
+        layers = ['layer-1', 'layer-2']
+        inspection = {'Id': engine, 'RootFS': {'Layers': layers}}
+        report = {'SchemaVersion': 2, 'ArtifactType': 'container_image', 'Trivy': {'Version': '0.75.0'},
+                  'Metadata': {'OS': {'Family': 'wolfi'}, 'ImageConfig': {'os': 'linux', 'architecture': 'amd64'},
+                               'DiffIDs': layers},
+                  'Results': [{'Type': 'wolfi', 'Class': 'os-pkgs', 'Target': 'wolfi',
+                               'Packages': [{'Name': k, 'Version': v['V']} for k, v in lock.items()]},
+                              {'Type': 'jar', 'Target': 'app.jar', 'Class': 'lang-pkgs',
+                               'Packages': [{'Name': str(i), 'Version': '1'} for i in range(142)]}]}
+        for expected, wrong in ((engine, config), (config, engine)):
+            report['Metadata'].update(ImageID=expected, DiffIDs=layers)
+            self.assertEqual(gate.check_raw(report, inspection, lock, profile, report_id=expected)['raw_findings'], 0)
+            with self.assertRaises(ValueError):
+                gate.check_raw(report, inspection, lock, profile, report_id=wrong)
+            report['Metadata']['DiffIDs'] = layers[::-1]
+            with self.assertRaises(ValueError):
+                gate.check_raw(report, inspection, lock, profile, report_id=expected)
+
     def test_ownership_and_file_hash_are_both_required(self):
         profile, _, manifest = gate.exact_profile()
         name = '/usr/lib/jvm/java-21-openjdk/bin/java'
