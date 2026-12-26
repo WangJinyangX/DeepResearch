@@ -114,9 +114,14 @@ def evidence_context(items: list[dict], text_limit=4500, total_limit=48000, quer
                 terms.update(segment[i:i+2] for i in range(len(segment)-1))
                 if len(segment) == 1:
                     terms.add(segment)
+            # A multiword term in a short heading can be more specific than
+            # its individual words in prose. Retain the following definition.
+            phrases = {f" {s} " for s in re.findall(r"[a-z0-9_]+(?:[ \t]+[a-z0-9_]+)+", query.lower())}
             spans = []
             sentence_pattern = re.compile(r".+?(?:[。！？!?]+|\.(?=\s|$)|\n|$)")
             for paragraph in re.finditer(r"[^\n]+(?:\n|$)", text):
+                if not paragraph.group().strip():
+                    continue
                 if len(paragraph.group().encode("utf-8")) <= share:
                     spans.append(paragraph.span())
                     continue
@@ -126,7 +131,13 @@ def evidence_context(items: list[dict], text_limit=4500, total_limit=48000, quer
             windows = [text[start:end] for start, end in spans]
             paragraph_text = [window.lower() for window in windows]
             frequencies = {term: sum(term in paragraph for paragraph in paragraph_text) for term in terms}
+
+            def matches_heading(line: str) -> bool:
+                heading = line.strip()
+                return " " in heading and any(f" {heading} " in phrase for phrase in phrases)
+
             ranked = sorted(range(len(windows)), key=lambda i: (
+                matches_heading(paragraph_text[i]),
                 sum(1 / frequencies[term] for term in terms if frequencies[term] and term in paragraph_text[i]),
                 i in {0,len(windows)-1}, -i), reverse=True)
             chosen, size = set(), 0
@@ -514,7 +525,9 @@ class ResearchGraph:
             "用户已明确同一批次、同一范围或同一对象时，不得把缺少编号扩展成是否属于同一范围的问题；"
             "只可把具体编号、时间或边界未知列为待确认项。"
             "历史研究摘要不作为本次事实证据。只拆解用户要求，不扩展成无证据的原因猜测或治理建议。"
-            "根据资料概括结论时，优先问资料明确验证了什么及未验证什么；不要把额外指标或原始数据设为概括的前置条件。"
+            "区分预期、规定和实际结果。仅当用户询问验证情况或判断结论确实需要实测时，才追问已验证与未验证的范围。"
+            "概括资料时保留原文的限制，不把无关指标或元数据扩展为子问题。"
+            "概念辨析和机制比较聚焦用户点名的对象、主要差别及影响结论的条件；不自动扩展为所有版本、实现细节或异常情形的排查。"
             "不得擅自限定只使用公开资料；没有指定日期或地区时标记未知，不假设为今天或最新数据。",
             {"topic": state["topic"], "mode": state["mode"], "context": state.get("context", ""), "today": now()[:10], "image_observations": state.get("attachment_evidence", [])},
             Plan, state["run_id"])
@@ -772,10 +785,17 @@ class ResearchGraph:
     async def analyst(self, state):
         if not state["evidence"]:
             return {"claims": [], "gaps": state["plan"]["questions"], "analysis_input_hash": ""}
-        data = {"topic": state.get("topic", ""), "plan": state["plan"],
+        # A follow-up can find the same long document for a different reason.
+        # Keep earlier search terms when a later round addresses another gap.
+        topic = state.get("topic", "")
+        query = topic
+        if state.get("round", 0) > 0:
+            terms = normalize_queries([*state.get("searched", []), *state["queries"]])
+            query = "\n".join([topic, *terms])
+        data = {"topic": topic, "plan": state["plan"],
                 "source_facts": state.get("recovered_claims", []),
                 "revision": {k:v for k,v in state.get("revision_plan", {}).items() if k not in {"seed_sources"}},
-                "evidence": evidence_context(state["evidence"], query=state.get("topic", "")),
+                "evidence": evidence_context(state["evidence"], query=query),
                 "conflicts": state["conflicts"], "source_comparisons": state.get("source_comparisons", [])}
         if scope := supplement_scope(state):
             data["original_constraints"] = scope
@@ -784,7 +804,8 @@ class ResearchGraph:
             await self.db.event(state["run_id"], "analysis_reused", {"reason": "unchanged_evidence"})
             return {"claims": state["claims"], "gaps": state["gaps"]}
         analysis = await self.ask("analyst",
-            "先回答 topic 中用户原始问题，再处理计划。计划增加的元数据问题不构成事实提取的前置条件。"
+            "以 topic 中用户原始问题为准，计划只辅助定位证据。gaps 记录用户所问而缺证的内容或缺失后会影响答案成立的必要条件。"
+            "保留原文中的适用范围、例外、证据冲突和不确定性。不要推测或追问未被要求且不影响答案的额外细节、其他制度内容。"
             "如有 original_constraints，仅用它约束当前 topic；不把原始大问题扩为本轮研究任务。"
             "定向补查只提取直接回答所选问题的最小断言；需要引述时只保留直接支撑答案的连续原文。"
             "省去无关的章节号、示例条数和代码参数，同时保留影响结论成立的所有条件。"
@@ -794,16 +815,17 @@ class ResearchGraph:
             "说明当前采用哪一版及为何，历史适用范围仍按原文写明。"
             "每条只表达一个可核验命题；同一规则的主体、否定、适用前提和并列必要条件必须完整保留。"
             "推断标明对照资料得出，说明原文支持的依据与适用条件，不可冒充各来源原话。"
-            "原文是否逐字陈述、是否提供额外细节或是否被截断属于研究过程与信息缺口，放入 gaps，"
+            "原文缺少所需引文、必要细节或截断影响结论时，在 gaps 写明限制，"
             "不要为了表现谨慎而把这些元断言拼接到带引用的事实或推断中。"
             "用户要求梳理待验项、证据缺口或不可比口径时，来源明确标注的尚未完成、待验或未测量状态"
             "本身是可核验事实，应保留来源范围与 source_ids 写入 claims，接受通常核验，不要仅放入 gaps。"
-            "选段未出现某项或未经证明的全文缺失不能据此写成事实，仍放入 gaps。"
+            "选段未出现某项或未经证明的全文缺失不能据此写成事实；若因此无法核实所问事实或必要条件，列入 gaps。"
             "先逐源保留主体、数量、状态、适用范围与并列限制，避免为了概括统计口径再改写一遍。"
             "仅引用图片时，以‘图中显示’限定可见内容，不把图片中的说法当成外部事实。"
             "仅引用本地文档时，以‘《文件名》记载’明确归属。source_ids 会渲染引用的页码和字符范围，"
             "无需把这些引用定位写入事实正文；要求原文时保留支持结论的连续引文。"
-            "证据不支持的内容不要写为事实，列入 gaps。数字必须保留年份、地域、统计定义。"
+            "证据不支持的内容不要写为事实。缺少回答所需的证据时列入 gaps。数字必须保留年份、地域、统计定义。"
+            "定性比较按资料给出的条件和边界分别说明取舍，不能外推。仅在所问或判断所需时要求定量对比或其他版本的证据。"
             "问题措辞与证据术语不一致时，先按原文回答主体、数量和肯否关系；对应关系未知只列入 gaps，"
             "不要写成带 source_ids 的事实 claim；"
             "证据明确写明同一批次、同一范围或同一对象时，保留该共有范围；缺少具体编号或边界"

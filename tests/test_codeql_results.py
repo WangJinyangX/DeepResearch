@@ -975,7 +975,7 @@ def test_official_runtime_review_keeps_exact_prior_findings_and_reviewed_sources
         before_map, after_map = before["evidence_sha256"], after["evidence_sha256"]
         assert before_map.keys() <= after_map.keys()
         for name, digest in after_map.items():
-            if name in GRYPE_REVIEW_CHANGES:
+            if name in GRYPE_REVIEW_CHANGES | SCOPE_REVIEW_CHANGES:
                 content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
             else:
                 content = (root / name).read_bytes()
@@ -996,13 +996,44 @@ def test_official_runtime_review_keeps_exact_prior_findings_and_reviewed_sources
     assert set(added["3"]) == expected_new
 
 
+SCOPE_REVIEW_CHANGES = {
+    ".github/workflows/security.yml", "scripts/run_history_aware_quality.py", "tests/test_fs_workflow_gate.py",
+    "tests/test_codeql_results.py", "scripts/check_agent_full_scope.py", "backend/research/graph.py",
+}
+SCOPE_REVIEW_ADDITIONS = {
+    "tests/research/test_research_performance.py", "tests/test_agent_full_scope.py",
+    "tests/test_agent_native_packages.py", "tests/test_agent_native_file_inventory.py",
+    "deployment/security/agent-20261226-research-scope-evidence.json",
+    "deployment/security/agent-20261226-research-scope-profile.json",
+}
+
+
 def test_grype_archive_review_binds_both_versions_without_changing_prior_findings():
+    check_exact_continuation(
+        "official-runtime", "grype-archive", "grype_archive_continuation_20261226",
+        GRYPE_REVIEW_CHANGES, {"tests/test_native_database_preparation.py"},
+        revision="65010fcb09926bda0a0260660227902854262875",
+    )
+
+
+def test_research_scope_review_preserves_prior_findings_and_binds_active_sources():
+    check_exact_continuation(
+        "grype-archive", "research-scope", "research_scope_continuation_20261226",
+        SCOPE_REVIEW_CHANGES, SCOPE_REVIEW_ADDITIONS,
+    )
+
+
+def check_exact_continuation(previous_name, current_name, review_key, expected_changes, expected_additions, *, revision=None):
     root = Path(__file__).resolve().parents[1]
-    previous_path = root / "deployment/security/codeql-reviewed-findings-20261226-official-runtime-current.json"
-    current_path = root / "deployment/security/codeql-reviewed-findings-20261226-grype-archive-current.json"
+    if revision:
+        assert subprocess.check_output(["git", "rev-parse", revision + "^{tree}"], cwd=root).decode().strip() == (
+            "12e5de3f744b0dccf02845bc83b7bbe3c3c45aee")
+        subprocess.run(["git", "merge-base", "--is-ancestor", revision, "HEAD"], cwd=root, check=True)
+    previous_path = root / f"deployment/security/codeql-reviewed-findings-20261226-{previous_name}-current.json"
+    current_path = root / f"deployment/security/codeql-reviewed-findings-20261226-{current_name}-current.json"
     previous = json.loads(previous_path.read_bytes())
     current = json.loads(current_path.read_bytes())
-    continuation = current["grype_archive_continuation_20261226"]
+    continuation = current[review_key]
     assert continuation["prior_exact_review"]["sha256"] == hashlib.sha256(previous_path.read_bytes()).hexdigest()
     assert continuation["severity_threshold"] == 7.0
     assert continuation["risk_acceptance"] is continuation["new_findings_exempted"] is False
@@ -1017,7 +1048,11 @@ def test_grype_archive_review_binds_both_versions_without_changing_prior_finding
         prior, active = before["evidence_sha256"], after["evidence_sha256"]
         assert prior.keys() <= active.keys()
         for name, digest in active.items():
-            assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+            if revision and name in SCOPE_REVIEW_CHANGES:
+                content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
+            else:
+                content = (root / name).read_bytes()
+            assert hashlib.sha256(content).hexdigest() == digest
             if prior.get(name) != digest:
                 assert name not in after["historical_evidence_paths"]
                 if name in prior:
@@ -1027,8 +1062,8 @@ def test_grype_archive_review_binds_both_versions_without_changing_prior_finding
     assert changed == continuation["current_source_binding_changes"]
     assert added == continuation["additional_strict_current_source_bindings"]
     assert set(changed) == set(added) == {"3"}
-    assert set(changed["3"]) == GRYPE_REVIEW_CHANGES
-    assert set(added["3"]) == {"tests/test_native_database_preparation.py"}
+    assert set(changed["3"]) == expected_changes
+    assert set(added["3"]) == expected_additions
 
 
 def test_postgres_metadata_tool_uses_exact_licensed_immutable_source_bytes():

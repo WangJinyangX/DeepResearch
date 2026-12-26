@@ -1,5 +1,21 @@
 # DeepResearch 评测与真实流程验收
 
+## 长文补查与回答范围
+
+分析阶段按原题判断缺失的证据。用户只问定性取舍时，报告应说明材料适用范围。用户要求量化比较而材料没有数据时，仍须保留缺口。补查再次命中同一篇长文时，分析会根据原题和历轮检索词重选段落。相同的分析输入可以复用，选段改变可能增加模型调用。
+
+可用以下命令离线检查词条定义、补查后的证据保留和分析复用。这里的分析调用使用测试替身，不能据此推断真实报告质量。
+
+```powershell
+uv run pytest tests/research/test_research_performance.py -k "long_glossary or followup_uses_more_specific_queries"
+```
+
+### 2026-12-26 隔离诊断
+
+[诊断基线](https://github.com/WangJinyangX/DeepResearch/commit/085b7f13b6a8cde537023e47d28b7ed582fbe1f3)使用默认来源策略时，PostgreSQL、Redis 和 OpenID Connect 三道官网限定题均为 `partial`。另一次隔离试验只对指定的 PostgreSQL、Redis 和 OpenID Foundation 官网启用 `SOURCE_TRUST_OVERRIDES`，用于区分来源信任和长文选段的影响。该配置不用于日常部署或双来源题。
+
+修复词条选段前的隔离试验中，Redis 支持 21/21 条主张，仍因版本和定量比较的缺口判为 `partial`。OpenID Connect 支持 5/7 条，删除 2 条，未答全。用取得的规范原文离线回放后，4,500 字节内能同时选到身份认证、ID Token 和 Access Token 的相关定义。是否完整回答仍需以真实模型生成、引用核验和原题覆盖结果判断。
+
 ## 2026-12-14 v1.0.0 正式镜像
 
 [正式镜像](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0)隔离验收通过企业冒烟和 7 项 Chromium 用例，覆盖 OIDC、导出、文档权限、向量检索和 GPT 重排。双账号审核与撤回使用预置报告，见[截图说明](images/README.md)。
