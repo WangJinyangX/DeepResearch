@@ -25,7 +25,17 @@
 | Agent 的 libstdc++ 与 OpenSSL 3.5 | GCC 运行库 GPLv3 与 GCC Runtime Library Exception，OpenSSL Apache-2.0 | [Agent 原生源码锁](deployment/vendors/agent-native-20261122/source.lock.json)记录实际编译的归档、修订和补丁。镜像在 `/usr/share/licenses/gcc-source` 与 `/usr/share/licenses/openssl-source` 携带上游许可。 |
 | Grafana 安全复核的上游源码与补丁副本，`deployment/security/grafana-source-20261110-evidence/extra22/` | 按实际文件分别保留 AGPL-3.0-only、Apache-2.0 等原许可，不改为 MIT | [逐文件许可映射](deployment/security/grafana-source-20261110-evidence/extra22/source-license-map.json)、[完整许可与来源回执](deployment/security/grafana-source-20261110-evidence/extra22/legal-source-receipts.json)。映射覆盖精确 Grafana 提交、历史修复补丁及经 Go 模块摘要验证的 Loki／MySQL／Tempo／Alerting 源码；`packages/grafana-data` 使用其真实 Apache 例外。这些源码证据不构成新第三方二进制分发批准。 |
 
+## v1.0.1 应用运行时
+
+Backend 使用 [Wolfi 软件包锁](business-backend/runtime/wolfi-backend-packages.lock.json)中的 OpenJDK 21 无头运行时。Java 健康探针随应用构建。Web 使用[另一份软件包锁](frontend/docker/wolfi-packages.lock.json)中的 Nginx 及运行依赖，并从[项目源码](frontend/docker/web_health_probe.go)编译 Go 健康探针。两份锁分别记录包版本、来源和完整 APK 摘要。
+
+PostgreSQL 镜像构建使用随源码提供的上游 [fake-git.sh](deployment/vendors/gosu/fake-git.sh)。[Apache-2.0 原许可](deployment/vendors/gosu/fake-git.LICENSE)和[固定来源与摘要](deployment/vendors/gosu/source.lock.json)与脚本保存在同一目录。
+
+正式分发时，请从[同一版本](https://github.com/WangJinyangX/DeepResearch/releases)获取镜像声明、源码清单与对应源码，并按[应用镜像说明](docs/container-packages.md)核验版本。上游原文、构建配方和适用补丁随对应源码提供。OpenJDK、Wolfi 软件包、Go 标准库及第三方应用依赖各自保留原有许可。
+
 ## 2026-11-13 Backend BusyBox 修补材料
+
+以下三段仅描述 2026-11-13 的历史候选。当前 Backend 的 Java 运行时及探针见上节。
 
 Backend 候选复用[锁定的 BusyBox 构建输入](deployment/vendors/grafana-20261110/busybox/source.lock.json)，重新构建带 HTTP 请求边界修补的实际程序；不是官方 Alpine 新修订版。BusyBox 保留 GPL-2.0-only、原 AUTHORS 与完整 LICENSE，参与构建的 utmps／skalibs 保留各自 ISC 许可；不把这些组件改为 MIT，也不据此改变独立 Java 源码的许可。
 
