@@ -927,6 +927,9 @@ def test_official_runtime_current_review_keeps_exact_prior_findings_and_requires
         'business-backend/runtime/HealthProbe.java',
         'business-backend/runtime/HealthProbeTest.java',
         'deployment/compose/compose.performance.yaml',
+        'deployment/vendors/gosu/fake-git.sh',
+        'deployment/vendors/gosu/fake-git.LICENSE',
+        'deployment/vendors/gosu/source.lock.json',
         'deployment/security/backend-distroless-runtime-20261226.json',
         'deployment/security/backend-distroless-official-amd64-config.json',
         'deployment/security/backend-distroless-official-signature-receipt.json',
@@ -974,5 +977,36 @@ def test_official_runtime_current_review_keeps_exact_prior_findings_and_requires
     assert set(changed["3"]) == {".github/workflows/security.yml", "business-backend/Dockerfile",
         "compose.yaml", "deployment/compose/compose.cloud.yaml", "frontend/Dockerfile",
         "scripts/runtime_ci_inventory.py", "tests/test_fs_workflow_gate.py",
-        "scripts/check_agent_full_scope.py"}
+        "scripts/check_agent_full_scope.py", "deployment/docker/Dockerfile.postgres"}
     assert set(added["3"]) == expected_new
+
+
+def test_postgres_metadata_tool_uses_exact_licensed_immutable_source_bytes():
+    root = Path(__file__).resolve().parents[1]
+    vendored = root / "deployment/vendors/gosu"
+    lock = json.loads((vendored / "source.lock.json").read_bytes())
+    record = lock["metadata_tool_immutable_vendoring_20261226"]
+    actual = (vendored / "fake-git.sh").read_bytes()
+    license_bytes = (vendored / "fake-git.LICENSE").read_bytes()
+    sha = "6ffaef5b0b820070c02253fb27bd07f62d1e501e757f71d8b501f1c8e17d828e"
+    assert lock["metadata_tool_commit"] == record["commit"] == "aaa875961611764a86a21cf80c250929a7786179"
+    assert record["root_tree"] == "9a5b363f9398300a9bb7cb2afc8070d6185807b5"
+    assert lock["metadata_tool_sha256"] == record["source"]["sha256"] == sha == hashlib.sha256(actual).hexdigest()
+    assert len(actual) == record["source"]["bytes"] == 5686
+    assert hashlib.sha1(b"blob 5686\0" + actual, usedforsecurity=False).hexdigest() == (
+        record["source"]["git_blob"]) == "e903608a7933e8b1936c960ca09f7daf35a13047"
+    assert hashlib.sha256(license_bytes).hexdigest() == record["license"]["sha256"] == (
+        "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30")
+    assert len(license_bytes) == record["license"]["bytes"] == 11358
+    assert record["license"]["spdx"] == "Apache-2.0"
+    assert b"\r" not in actual and b"\r" not in license_bytes
+    assert hashlib.sha256(actual + b" ").hexdigest() != sha
+    recipe = (root / "deployment/docker/Dockerfile.postgres").read_text(encoding="utf-8")
+    copy = "COPY deployment/vendors/gosu/fake-git.sh /usr/local/bin/git"
+    check = f"RUN printf '%s  %s\\n' '{sha}' /usr/local/bin/git | sha256sum -c -"
+    assert recipe.count(copy) == recipe.count(check) == 1
+    assert recipe.index(copy) < recipe.index(check) < recipe.index("chmod 0755 /usr/local/bin/git")
+    assert "https://raw.githubusercontent.com/tianon/fake-git/" not in recipe
+    assert "FAKEGIT_GO_REVISION=1.19 FAKEGIT_GO_SEMVER=v1.19.0" in recipe
+    assert "go build -mod=readonly -trimpath -buildvcs=true" in recipe
+    assert "COPY --from=build /out/gosu /usr/local/bin/gosu" in recipe
