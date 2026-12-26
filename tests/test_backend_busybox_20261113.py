@@ -111,8 +111,18 @@ def test_additional_or_missing_legal_source_content_is_rejected(contract):
         gate.archive_files(archive({'../escape': b'no'}))
 
 
-def test_backend_build_uses_explicit_sources_and_never_runs_adversarial_regression():
-    recipe = (gate.ROOT / 'business-backend/Dockerfile').read_text()
+def test_historical_alpine_backend_build_uses_explicit_sources_and_never_runs_adversarial_regression():
+    from scripts.historical_evidence import _git, _git_object
+
+    # The current runtime recipe uses Wolfi; keep the original Alpine proof
+    # tied to its exact genuine ancestor, without weakening its old assertions.
+    original = '5c7614977ec7d97b5d536e204c317fc5214ae60c'
+    assert _git(gate.ROOT, 'rev-parse', original + '^{tree}').decode().strip() == '3a023693b0c2bf6e3e7a2326f08acb9d206151d6'
+    _git(gate.ROOT, 'merge-base', '--is-ancestor', original, 'HEAD')
+    blob, data = _git_object(gate.ROOT, original, 'business-backend/Dockerfile')
+    assert blob == 'd5f995c007f04fd9abf99792044bee3c7b8e9c98' and len(data) == 6388
+    assert gate.sha(data) == '2ef9463a6be4728bb1d3165ac5035e6baaa935e3b0c6c51ade2ecdd72dd74671'
+    recipe = data.decode('utf-8')
     assert ('FROM ghcr.io/wangjinyangx/deepresearch-backend@sha256:'
             'fe346ee5898f918e94de0a4aa6ea7e0935966bf7c6af8478dc17c65b2d89bdf8 AS retained-busybox') in recipe
     assert 'COPY --from=retained-busybox /usr/share/deepresearch/backend-busybox/corresponding-source/*.tar.*' in recipe
@@ -133,7 +143,7 @@ def test_backend_inventory_selects_root_context_and_preserves_native_profile():
                      'backend': {'build': {'context': str(gate.ROOT), 'dockerfile': 'business-backend/Dockerfile'}}}}
     _, custom = inventory.matrices(configuration, gate.ROOT)
     assert custom['include'] == [{'name': 'backend', 'context': '.', 'dockerfile': 'business-backend/Dockerfile',
-                                  'services': 'backend', 'native_jvm_profile': 'business-java'}]
+                                  'services': 'backend', 'native_jvm_profile': 'business-java-wolfi'}]
     configuration['services']['backend']['build'] = {'context': str(gate.ROOT / 'business-backend')}
     with pytest.raises(ValueError, match='Backend must include'):
         inventory.matrices(configuration, gate.ROOT)

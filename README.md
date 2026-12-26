@@ -1,8 +1,12 @@
 # DeepResearch 研究工作台
 
-DeepResearch 帮助个人和小团队把公开网页或获准使用的内部资料整理成带引用的中文报告。你可以逐条回看原文，针对未回答的问题补查，再把草稿交给另一位工作空间管理员审核发布。
+DeepResearch 把公开网页或经授权的内部资料整理成带原文引用的中文研究报告。你可以逐条核对结论、只补查未回答的问题，再把报告交给另一位空间管理员审核。
 
-[快速上手](#v101-快速上手) · [两个研究示例](#两个研究示例) · [架构与目录](#架构与目录) · [发布记录](https://github.com/WangJinyangX/DeepResearch/releases)
+**选定资料范围**　公开研究可以联网查找资料。内部研究按空间权限检索已上传的文档，结合关键词和向量召回。启用外部模型、嵌入或重排前，请先确认资料处理权限。
+
+**核对报告**　点击引用查看原文，在「答题覆盖」里检查证据缺口。补查会保留旧版报告。审核通过后，系统冻结正文、证据和批准范围。
+
+[快速上手](#v101-快速上手) · [真实界面](#从问题到报告) · [两个研究示例](#两个研究示例) · [研究流程与架构](#研究流程) · [开发与测试](#开发测试与排错) · [运维与恢复](docs/deployment-security-operations.md) · [边界与历史验收](docs/delivery-history.md)
 
 ## 从问题到报告
 
@@ -18,25 +22,24 @@ DeepResearch 帮助个人和小团队把公开网页或获准使用的内部资�
 
 ## 研究流程
 
+研究任务由 LangGraph 编排。选择「快速问答」「深度研究」或自动判断后，系统根据资料范围执行检索，核对引用并生成草稿。证据不足时，报告会指出哪些问题仍未解决。
+
 ```mermaid
-flowchart TD
-  Q[输入问题并确认范围] --> P{资料范围}
-  P -->|公开| W[检索网页并读取原文]
-  P -->|内部| D[按当前权限检索资料片段]
-  W --> V[核对事实、引用和冲突]
-  D --> V
-  V --> R[生成草稿并标出未答项]
-  R -->|仅补查此项| S[补充来源并重新核验]
-  S -->|保留原报告| R
-  R -->|作者送审| A[另一位管理员审核]
-  A -->|批准| F[冻结正文、证据与发布范围]
+flowchart LR
+  Q[问题] --> P{资料范围}
+  P -->|公开| W[检索网页]
+  P -->|内部| D[检索有权访问的资料]
+  W --> R[核对原文与生成草稿]
+  D --> R
+  R -->|补查未答项| P
+  R --> A[另一位管理员审核]
+  A -->|批准| F[冻结报告与证据]
   A -->|驳回| R
 ```
 
-- **研究 Agent** 使用 LangGraph 编排规划、检索、分析和写作。可以让系统自动判断研究方式，也可选快速问答或深度研究。需要澄清时，先调整时间、地区、对象和交付要求。
-- **内部检索（RAG）** 结合 BM25 关键词和 Milvus 向量检索，融合后可用 GPT 重排。重排超时或响应无效时沿用融合排序，记录降级。检索和回看引用都受当前资料授权约束。[检索与重排](docs/retrieval-document-hardening.md)
-- **证据核验** 区分有依据的结论、来源冲突和未回答项。选择「仅补查此项」可调整联网查询、指定网页，或在新资料索引完成后重查。通过核验且能填补所选缺口的结论才会合入草稿。
-- **协作与交付** 支持会话追问、Markdown 导出、决策摘要、修订和撤回。正式报告保留审核说明和证据快照。模型结论仍需人工判断。[资料与报告生命周期](docs/evidence-lifecycle.md)
+- [内部检索](docs/retrieval-document-hardening.md)融合 BM25Plus 与 Milvus 向量结果。可选重排超时或响应无效时沿用融合排序并记录降级。检索和回看原文都检查当前资料权限。
+- [补查与审核](docs/evidence-lifecycle.md)保留原报告。补查只合入有证据支持、能填补所选缺口的结论。
+- [任务取消与恢复](docs/project-structure.md#修改与测试入口)会检查权限和任务状态。取消时系统记录取消状态并通知 Worker 停止。恢复时，Worker 可复用检查点，也可能重新执行研究流程。任务结束后仍可能标为 `partial`，请检查未答项。
 
 ## 架构与目录
 
@@ -44,30 +47,25 @@ flowchart TD
 flowchart LR
   Browser[浏览器工作台] --> Web[Vue 3 / Nginx]
   Browser --> IdP[Keycloak / OIDC]
-  Web --> Java[Spring Boot 业务入口]
-  Java --> PG[(PostgreSQL)]
+  IdP --> IDPG[(独立身份库)]
+  Web --> Java[Spring Boot 业务控制面]
+  Java --> PG[(业务 PostgreSQL)]
   Java --> Redis[(Redis)]
-  Java --> Python[FastAPI / Worker / LangGraph]
-  Python --> PG
-  Python --> Redis
-  Python --> Vector[Milvus / etcd]
-  Python --> Objects[MinIO / Silo]
-  Python --> Scan[ClamAV]
-  Python --> External[模型 / 搜索 / 嵌入 / 可选重排]
+  Java -->|Outbox 调度| API[Python FastAPI]
+  API --> Worker[Worker / LangGraph]
+  Worker --> PG
+  Worker --> Redis
+  Worker --> Vector[Milvus / etcd]
+  Worker --> Objects[MinIO / Silo]
+  Worker --> Scan[ClamAV]
+  Worker --> External[已配置的模型 / 搜索 / 嵌入 / 可选重排]
 ```
 
-Java 通过 Outbox 投递研究任务，Python Worker 执行研究图并保存检查点。任务有并发和用量限制，浏览器重新连接后可按事件进度继续查看。监控、日志与追踪按需启用。
+Spring Boot 校验身份和空间权限，管理业务事务、研究命令和报告审核。Python Worker 执行研究任务并保存检查点。断线重连后，工作台按事件游标继续显示进度。身份库与业务库独立持久化。
 
-| 路径 | 职责 |
-| --- | --- |
-| `business-backend/` | Java 业务控制面、权限、任务和审核 |
-| `backend/` | Python 编排、检索、资料处理及 Worker |
-| `frontend/` | Vue 工作台与前端测试 |
-| `migrations/` | 数据库迁移与版本顺序 |
-| `deployment/` | 编排、构建、第三方来源与安全证据 |
-| `scripts/`、`tests/`、`eval/` | 维护工具、回归和评测 |
+[三个应用镜像](docs/container-packages.md#v101-启动入口)覆盖九个角色。Backend 使用 Wolfi OpenJDK 21 无头运行时，Web 使用 Wolfi 与 Nginx。Agent 镜像也供 Worker、初始化和迁移作业使用。
 
-完整调用路径与本机文件边界见[源码导航](docs/project-structure.md)。云接入、多副本 Compose 和 Kubernetes 是部署入口；目标环境的 IAM、TLS、MFA／SMTP、告警和恢复仍需[部署后验收](docs/production-readiness.md#部署与发布验收)。
+完整调用路径与本机文件边界见[源码导航](docs/project-structure.md)。云接入、多副本 Compose 和 Kubernetes 是部署入口。目标环境的 IAM、TLS、MFA／SMTP、告警和恢复仍需[部署后验收](docs/production-readiness.md#部署与发布验收)。
 
 <a id="本地快速部署"></a>
 
@@ -83,21 +81,15 @@ Java 通过 Outbox 投递研究任务，Python Worker 执行研究图并保存�
 
 ### v1.0.0 快速上手
 
-使用已发布的 [v1.0.0](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0) 时，按[旧标签安装说明](docs/source-release.md#安装-v100)更新迁移后的 GHCR 路径。保留该标签的版本、摘要和依赖配置。
+新检出 [v1.0.0](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0) 时，按[旧标签安装说明](docs/source-release.md#安装-v100)更新 GHCR 路径。已有部署请保留项目名、原配置和数据卷，先核对[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
 
 ## v1.0.1 快速上手
 
-**先确认可用性。** 以下命令适用于 [v1.0.1 版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1) 已公开源码标签并列出 Agent、Backend、Web 三个 Linux/amd64 镜像摘要的情况。准备发布期间请使用 [v1.0.0](#v100-快速上手)。各项验收结果以对应版本页为准。
+先在 [v1.0.1 发布页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1) 核对源码标签和三个 Linux/amd64 镜像摘要。若尚未齐备，请使用 [v1.0.0](#v100-快速上手)。已有部署请先阅读[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
 
-**前置条件。** 以下命令面向 Windows PowerShell 和 Docker Desktop 的 Linux/amd64 引擎。准备 Git、Python 3.11.5 至 3.13、uv 和 Compose v2。
+以下命令用于 Windows PowerShell 和 Docker Desktop 的 Linux/amd64 引擎。准备 Git、Python 3.11.5 至 3.13、uv、Compose v2，以及编译 meteorjson 和 Pillow 所需的 [Rust 1.95 或更高版本、Cargo 和 C 工具链](docs/source-release.md#原生依赖)。首次安装还会构建 Milvus 的 C++ 依赖和 GCC 14.4.0 运行库，需要能访问固定上游源码和 Go 模块代理。
 
-即使使用预构建镜像，宿主机首次执行 `uv run` 也可能需要编译 `meteorjson` 和 [Pillow 的 ImageMath 扩展](deployment/vendors/pillow-13.0.0/README.md)。请准备 Rust 1.95 或更高版本、Cargo 和兼容的 C 编译工具链，详见[原生依赖说明](docs/source-release.md#原生依赖)。
-
-首次安装需要联网下载并构建 Milvus、MinIO 等依赖。Docker 引擎需能访问镜像仓库、固定上游源码、Go 模块代理和 ClamAV 特征库。正式发布的镜像平台为 Linux/amd64。原生 arm64 和其他宿主系统的完整安装未验。已有部署请沿用原项目名和覆盖文件，先核对[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
-
-首次构建 Milvus 时，安装脚本还会构建 GCC 14.4.0 运行库和 Milvus 的 C++ 依赖。安装期间可通过 Docker 构建输出查看进度。
-
-1. **配置。** 检出发布标签并初始化本机配置。
+1. **初始化。** 在空白父目录执行。先排除同名 Compose 项目、端口和卷冲突。以下命令逐条执行，失败时先排查。
 
    ```powershell
    git clone --config core.autocrlf=false --branch v1.0.1 https://github.com/WangJinyangX/DeepResearch.git
@@ -105,16 +97,7 @@ Java 通过 Outbox 投递研究任务，Python Worker 执行研究图并保存�
    python scripts/local.py init
    ```
 
-2. **配置模型与资料权限。** 在新建的私密 `.env` 中填写下表。模型、嵌入和搜索可能产生费用。已有配置不会被初始化命令覆盖。
-
-   | 配置 | 新安装时如何填写 |
-   | --- | --- |
-   | `LLM_API_KEY`、`EMBEDDING_API_KEY` | 分别填入模型和嵌入凭据。默认均使用官方 OpenAI 端点，嵌入为 `text-embedding-3-large`，3072 维 |
-   | `RERANKER_PROVIDER=openai` | 默认 `gpt-6-luna` 复用 `LLM_API_KEY`，留空 `RERANKER_API_KEY`。仅启用独立 `http` 重排时填写对应服务的专用密钥。关闭重排设 `RERANKER_ENABLED=false` |
-   | `WEB_SEARCH_PROVIDER=openai` | 默认使用 OpenAI 联网搜索。改用 `bocha` 时另填 `BOCHA_API_KEY` |
-   | `ALLOW_INTERNAL_MODEL_PROCESSING=false` | 默认禁止内部资料索引和内部研究。只试公开研究可保持默认。需要使用内部资料时，先确认供应商可处理问题、资料片段、会话和图片，再于启动前显式设为 `true` |
-
-   数据库、存储和管理端凭据自动生成。需要平台治理时将身份服务的账号 `sub` 填入 `PLATFORM_OPERATOR_SUBJECTS`，多个值用逗号分隔。已有索引需保留原嵌入配置，变更前先做[影子索引迁移](docs/production-readiness.md#历史索引迁移与回退)。
+2. **配置模型与资料权限。** 在初始化生成的私密 `.env` 中填写 `LLM_API_KEY`、`EMBEDDING_API_KEY`。默认 OpenAI 联网搜索，内部资料处理默认关闭。启用内部资料、独立重排或其他搜索服务前，按[模型、搜索及内部资料授权](docs/source-release.md#模型搜索及内部资料授权)确认配置和供应商处理范围。不要提交密钥或覆盖已有私有配置。真实模型、嵌入及搜索可能产生费用。
 
 3. **启动。** 在同一 PowerShell 会话逐条执行以下命令，每条成功后再执行下一条。首次启动时 ClamAV 还会下载病毒特征库。
 
@@ -161,42 +144,26 @@ Java 通过 Outbox 投递研究任务，Python Worker 执行研究图并保存�
 
 ## 版本、镜像与安全状态
 
-[v1.0.1 部署说明](docs/container-packages.md#v101-启动入口)涵盖九个应用角色。对应源码、镜像摘要、检查和真实研究结果以[版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1)为准。下表仅记录 v1.0.0。
+在 [Releases](https://github.com/WangJinyangX/DeepResearch/releases) 获取对应源码、验证记录和镜像摘要。应用镜像分为 [Agent](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-agent)、[Backend](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-backend) 和 [Web](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-web)。
 
-[**v1.0.0**](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0) 发布源码为 [`754cf7e`](https://github.com/WangJinyangX/DeepResearch/commit/754cf7e3a6a789961cf8d91d409fce2b94f9bd61)。[应用镜像与部署](docs/container-packages.md#v100-启动入口) · [CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/49104565937) · [Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/49104565940) · [镜像发布](https://github.com/WangJinyangX/DeepResearch/actions/runs/49200293184)
-
-| 验证范围 | 实际结果与限制 |
-| --- | --- |
-| 正式镜像隔离验收 | 企业冒烟和 7 项 Chromium 用例通过，覆盖登录、导出、资料权限、向量检索、GPT 重排和预置报告审核等流程 |
-| 正式镜像真实联网研究 | PostgreSQL 用例读取同一官方域名下的 4 篇原文，8 条候选结论中保留 7 条。表所有者在特定场景下的证据仍有分歧，报告标为 `partial` |
-| 发布前候选评测 | 隔离复测 27 项检索，Recall@5 和 nDCG@5 均为 1。重新配对的 10 项问答中基线通过 9 项，重排组通过 10 项。早期轮次出现延迟超标和重排回退，详见[评测范围](docs/evaluation-closeout.md) |
-
-历次发布的扫描记录、失败和费用范围见[交付历史](docs/delivery-history.md)。部署到目标环境前还需核验身份、网络、告警和恢复能力，见[生产验收](docs/production-readiness.md)。
+[真实联网研究示例](docs/delivery-history.md#2026-12-14-v100)记录了 v1.0.0 的 PostgreSQL 案例。报告给出了有证据支持的结论，覆盖状态仍为 `partial`。各版本的评测、失败和费用见[交付历史](docs/delivery-history.md)，线上部署还需完成[生产验收](docs/production-readiness.md)。
 
 ## 开发、测试与排错
 
-Python 使用 `uv.lock`，Java 使用 `business-backend/pom.xml`，前端使用 `frontend/package-lock.json`。按[贡献指南](CONTRIBUTING.md)运行相关检查，回归示例：
+Python 使用 `uv.lock`，Java 使用 `business-backend/pom.xml`，前端使用 `frontend/package-lock.json`。按[贡献指南](CONTRIBUTING.md)运行相关检查，可先执行以下回归检查。
 
 ```powershell
-uv run pytest -q tests/test_consistency.py
+uv run --frozen pytest -q tests/test_consistency.py
 mvn -B test -f business-backend/pom.xml
 npm test --prefix frontend -- --run
 ```
 
 集成测试使用隔离依赖，真实供应商评测按独立预算和账本执行。常规 CI 包括 Python、Java、前端、真实组件恢复演练与编排浏览器测试。各版实际结果见对应版本页和工作流，失败、取消和跳过状态按原记录保留。
 
-| 现象 | 先检查 |
-| --- | --- |
-| 配置缺失或 Docker 不可用 | 所选源码版本、Linux/amd64 Engine、`python scripts/local.py check` 的明确错误；`check` 不验证 API 密钥有效性 |
-| 下载断流或摘要不符 | 保留失败文件和日志，检查官方获取路径；不修改预期摘要接受错误页面 |
-| 网页未就绪 | 用所选路线的同一套 Compose 参数执行 `ps`／`logs`，查看身份、数据库、迁移和 Worker；不要切换项目误查日常实例 |
-| 无法调用模型或检索 | 检查对应官方端点、凭据、额度和嵌入配置；不要把官方密钥发给旧代理 |
-| 首次构建或特征库下载失败 | `unexpected EOF` 时检查 Docker 引擎到源站的网络，从失败步骤继续。ClamAV 需主库和日更库，上传前用 `docker compose @composeFiles exec clamav clamdscan --version` 核对病毒库版本与日期 |
-| Docker 地址池耗尽 | 用 `docker network ls` 和 `docker network inspect` 核对网段，为本项目配置未使用的网段 |
-| 内部资料无法索引或研究 | 核对处理授权、扫描状态和文档权限。修改 `.env` 后用原编排参数更新相关服务，单纯重启旧容器不会应用新配置 |
+安装失败时先查看对应版本的 `local.py check` 或 Compose 服务状态，不更改预期摘要来接受错误下载，也不要将测试命令指向日常数据。[本机启动排错](docs/operations.md#本机启动排错)保留常见网络、模型、原生构建、身份和资料索引故障的检查方法。
 
 [登录与注册](docs/local-keycloak-login.md) · [运维与备份](docs/operations.md) · [升级与恢复](docs/deployment-security-operations.md#现有数据升级) · [观测手册](docs/production-observability.md) · [源码导航](docs/project-structure.md) · [Java 与 Python 职责](docs/java-python-ownership.md)
 
 ## 许可证与参与
 
-独立原创代码和文档采用 [MIT License](LICENSE)，Copyright (c) 2026 W205614。第三方代码、字体、模型、依赖和容器组件保留各自许可，见[第三方说明](THIRD_PARTY_NOTICES.md)。Grafana、Loki、Tempo 和 MinIO／Silo 涉及 AGPL，项目 MIT 不覆盖它们。问题与改进通过 [Issues](https://github.com/WangJinyangX/DeepResearch/issues)／[PR](https://github.com/WangJinyangX/DeepResearch/pulls)讨论；漏洞按[安全政策](SECURITY.md)私下报告。
+独立原创代码和文档采用 [MIT License](LICENSE)，Copyright (c) 2026 W205614。第三方代码、字体、模型、依赖和容器组件保留各自许可，见[第三方说明](THIRD_PARTY_NOTICES.md)。Grafana、Loki、Tempo 和 MinIO／Silo 涉及 AGPL，项目 MIT 不覆盖它们。问题与改进通过 [Issues](https://github.com/WangJinyangX/DeepResearch/issues)／[PR](https://github.com/WangJinyangX/DeepResearch/pulls)讨论。漏洞按[安全政策](SECURITY.md)私下报告。

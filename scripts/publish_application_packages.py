@@ -20,10 +20,12 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.check_image_secrets import assess  # noqa: E402
-from scripts import check_agent_full_scope  # noqa: E402
+from scripts import check_agent_full_scope, check_web_wolfi_scope  # noqa: E402
+from frontend.docker.wolfi_build import LOCK as WEB_PACKAGE_LOCK, exact_lock, verify_package_scan  # noqa: E402
 
 REPOSITORY = "WangJinyangX/DeepResearch"
 SERVICES = {"agent", "backend", "web"}
+BACKEND_WOLFI_PROFILE = ROOT / "deployment/security/backend-wolfi-runtime.json"
 MANIFEST_ACCEPT = ", ".join([
     "application/vnd.docker.distribution.manifest.v2+json",
     "application/vnd.oci.image.manifest.v1+json",
@@ -61,8 +63,8 @@ def publication_scan_verdict(scan: dict, image: dict, diff_ids: list[str], start
             or metadata.get("ImageConfig", {}).get("architecture") != "amd64"):
         raise ValueError("Fresh image scan does not match the verified loaded archive")
     required = {"agent": {("os-pkgs", "debian"), ("lang-pkgs", "python-pkg")},
-                "backend": {("os-pkgs", "alpine"), ("lang-pkgs", "jar")},
-                "web": {("os-pkgs", "alpine")}}[image["service"]]
+                "backend": {("os-pkgs", "wolfi"), ("lang-pkgs", "jar")},
+                "web": {("os-pkgs", "wolfi"), ("lang-pkgs", "gobinary")}}[image["service"]]
     covered = set()
     unresolved, counts = [], Counter()
     for result in scan["Results"]:
@@ -88,6 +90,9 @@ def publication_scan_verdict(scan: dict, image: dict, diff_ids: list[str], start
                 "VulnerabilityID", "PkgName", "InstalledVersion", "Severity")})
     if not required <= covered:
         raise ValueError("Required application OS or language-package scan is missing")
+    if image["service"] == "web":
+        verify_package_scan(scan, exact_lock())
+        check_web_wolfi_scope.verify_probe_go_scan(scan)
     # This strict default intentionally does not adjudicate even known fixed-code
     # false positives. A green legacy HIGH/CRITICAL gate cannot waive other rows.
     return {"passed": not unresolved and secrets["passed"],
@@ -104,8 +109,12 @@ def verify_backend_native(image: dict, output: Path, environment: dict) -> dict:
     if 'sha256:' + hashlib.sha256(actual_config).hexdigest() != image['image_id']:
         raise ValueError('Loaded Backend differs from the accepted portable archive config')
     directory = output / 'native-backend'
-    verifier = ROOT / 'scripts/check_backend_runtime_20261121.py'
-    command = [sys.executable, str(verifier), '--image', image['archive_tag'], '--output-dir', str(directory)]
+    verifier = ROOT / 'scripts/check_backend_wolfi_runtime.py'
+    profile = json.loads(BACKEND_WOLFI_PROFILE.read_bytes())
+    raw = output / 'raw.json'
+    raw_sha = file_hash(raw)
+    command = [sys.executable, str(verifier), '--image', image['archive_tag'], '--output-dir', str(directory),
+               '--archive-config', image['image_id'], '--report', str(raw)]
     receipt = {'passed': False, 'command': command, 'accepted_image_id': image['image_id'],
                'actual_engine_id': inspection['Id'], 'native_consumer_sha256': file_hash(verifier)}
     path = output / 'native-backend-evidence.json'
@@ -123,10 +132,18 @@ def verify_backend_native(image: dict, output: Path, environment: dict) -> dict:
         if process.returncode != 0:
             raise ValueError('Backend native/full gate failed; no publication is authorized')
         summary = json.loads((directory / 'summary.json').read_bytes())
-        runtime = summary.get('runtime', {})
+        runtime = summary.get('raw_scope', {})
+        full = summary.get('actual_full_scope', {})
         if (summary.get('passed') is not True or summary.get('actual_image_id') != inspection['Id']
-                or runtime.get('unresolved') != 0 or 'raw_findings' not in runtime
-                or runtime.get('verified_fixed') != runtime['raw_findings']
+                or summary.get('current_profile_sha256') != file_hash(BACKEND_WOLFI_PROFILE)
+                or summary.get('apk_lock_sha256') != profile['apk_lock_sha256']
+                or summary.get('scan_image_id') != image['image_id']
+                or summary.get('ordered_actual_diff_ids') != inspection['RootFS']['Layers']
+                or summary.get('raw_scan_sha256') != raw_sha or file_hash(raw) != raw_sha
+                or runtime.get('raw_findings') != 0 or runtime.get('raw_secrets') != 0
+                or runtime.get('scanner_actual_OS_packages') != profile['package_count']
+                or full.get('actual_complete_APK_scope') != profile['package_count']
+                or full.get('same_native_JVM_identity_sha256') != profile['verified_native_identity_sha256']
                 or summary.get('raw_report_modified') is not False):
             raise ValueError('Backend native/full evidence is incomplete or belongs to another image')
         after, = json.loads(subprocess.check_output(['docker', 'image', 'inspect', image['archive_tag']]))
@@ -138,6 +155,27 @@ def verify_backend_native(image: dict, output: Path, environment: dict) -> dict:
         return receipt
     finally:
         path.write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')
+
+
+def verify_web_package_database(image: dict, diff_ids: list[str]) -> dict:
+    inspection, = json.loads(subprocess.check_output(['docker', 'image', 'inspect', image['archive_tag']]))
+    actual_config = check_agent_full_scope.capture_actual_config(inspection)
+    if ('sha256:' + hashlib.sha256(actual_config).hexdigest() != image['image_id']
+            or inspection['RootFS']['Layers'] != diff_ids):
+        raise ValueError('Loaded Web differs from the accepted portable archive config/layers')
+    receipt = check_web_wolfi_scope.verify_loaded_web_database(inspection['Id'], diff_ids)
+    if (receipt.get('passed') is not True or receipt.get('accepted_image_id') != inspection['Id']
+            or receipt.get('diff_ids') != diff_ids or receipt.get('package_count') != 29
+            or receipt.get('exact_lock_sha256') != file_hash(WEB_PACKAGE_LOCK)
+            or receipt.get('container_started') is not False
+            or receipt.get('web_health_probe_go_version') != check_web_wolfi_scope.PROBE_GO_VERSION
+            or not check_web_wolfi_scope.HEX_SHA.fullmatch(receipt.get('web_health_probe_sha256', ''))
+            or receipt.get('web_health_probe_original_notice_count') != 11):
+        raise ValueError('Actual loaded Web package closure is incomplete or belongs to another image')
+    after, = json.loads(subprocess.check_output(['docker', 'image', 'inspect', image['archive_tag']]))
+    if any(after[key] != inspection[key] for key in ('Id', 'RootFS', 'Config')):
+        raise ValueError('Accepted Web tag changed during package closure verification')
+    return {**receipt, 'accepted_archive_image_id': image['image_id']}
 
 
 def scan_loaded_archive(archive: Path, image: dict, output: Path, *, scanner: str = "trivy", cache_dir: Path | None = None) -> None:
@@ -207,6 +245,8 @@ def scan_loaded_archive(archive: Path, image: dict, output: Path, *, scanner: st
                 'policy': 'Exact all-severity fixed-code and application-path review; every new finding or changed runtime blocks'}
         if image['service'] == 'backend' and verdict['passed']:
             receipt['backend_native_verification'] = verify_backend_native(image, output, environment)
+        if image['service'] == 'web' and verdict['passed']:
+            receipt['web_exact_package_database'] = verify_web_package_database(image, diff_ids)
         receipt.update(verdict)
         if not verdict["passed"]:
             raise ValueError("Publication blocked by unresolved all-severity image findings; see verdict.json")

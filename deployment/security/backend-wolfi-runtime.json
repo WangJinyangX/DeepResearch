@@ -1,0 +1,455 @@
+{
+  "actual_source_and_legal_scope_still_independent": true,
+  "apk_lock_path": "business-backend/runtime/wolfi-backend-packages.lock.json",
+  "apk_lock_sha256": "584b0cdff52a54acd32582e3b75c8025c8c9ee0936197fe74531314eeedc5a8e",
+  "elf_files": {
+    "/usr/bin/c_rehash": {
+      "cataloged": true,
+      "owner": "ca-certificates",
+      "sha256": "5002a27874edb7d53dc6f25d4ab905f6c4e4655e0ff1b68d872b36d22136c494"
+    },
+    "/usr/bin/ldconfig": {
+      "cataloged": false,
+      "owner": "glibc-2.44",
+      "sha256": "6327999aa57fc5d5b48f9f6d80eaa353d7e73d97bb129f4bc5736284daaf6d82"
+    },
+    "/usr/bin/p11-kit": {
+      "cataloged": true,
+      "owner": "p11-kit",
+      "sha256": "242b2ce37bfad1857b8750abc061b27afc4699fcdd6ca2fd4c426b2033ffd49c"
+    },
+    "/usr/bin/trust": {
+      "cataloged": true,
+      "owner": "p11-kit-trust",
+      "sha256": "b04c011de799e3773f02e6bee3456c11214b7b88ebda8f2139e43f2ddc4479f3"
+    },
+    "/usr/bin/update-ca-certificates": {
+      "cataloged": true,
+      "owner": "ca-certificates",
+      "sha256": "1d2ea2966559743bbda1993e0da9393df64a5e76543cd3fc77f5d107f03e8e26"
+    },
+    "/usr/lib/jvm/java-21-openjdk/bin/java": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "659c26d1d13c94c20e16670f6b3a16600e205ef2191323f8a99c31238dd02d18"
+    },
+    "/usr/lib/jvm/java-21-openjdk/bin/jfr": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "522f11a0c1533995cec0fd5b46fd1d32a1706ff3287476c1e253695b570f6a88"
+    },
+    "/usr/lib/jvm/java-21-openjdk/bin/jrunscript": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "c37af62a41156b12def4418c3bc22398c2bb04866dc30e6329593923c812f23d"
+    },
+    "/usr/lib/jvm/java-21-openjdk/bin/jwebserver": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "1cc650f0b586dbff739f3ea3e06a98d59102b0852ad31b756fa07f68bf7aadb5"
+    },
+    "/usr/lib/jvm/java-21-openjdk/bin/keytool": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "e731c561728ed47aad54ca9e16e7cfc91b6369df520ab9539df03b13c8b07473"
+    },
+    "/usr/lib/jvm/java-21-openjdk/bin/rmiregistry": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "64440f5ef0b3e6bf41ec1f716e6b50ab18eeace02c445ed698476089bfbce38a"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/jexec": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "49fbe48ae220e7768f569ba751ec36a3e19b20283471ec556c12cb76ad92339a"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/jspawnhelper": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "fc9fc4ce65f57b630045f3c8dee738fcd92095c1071fac90f136781e7e9ef7ad"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libawt.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "89fbebf90a7d70640a8337bb3574dce1b808325e392f1e5bcec83fd5add25142"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libawt_headless.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "37111a49f4769628d087b400e6aac90cf741d2ade9f42c639965121c56f9eeed"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libdt_socket.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "745511eba63675dc479244a240584eb934c0cc163ae3c98892cb0edfb03a4afe"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libextnet.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "e5d1598833570f8801c83eaa15ac5c7511864eb5db999ce1f699f88a3a5e72da"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libfontmanager.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "d54c160941b71d5c85055dd16bb5e7a801dc66ecd011df4631de860b420b2959"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libinstrument.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "9aad03fd444a515b03bad9b343556cfcc836e5f9b3d512f7ec180caafcb95aa6"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libj2gss.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "f27ebcc7d7fa44c171cb71ab38915b5a8d7e3a3d9cf4c41c9803d2a23a52d582"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libj2pcsc.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "06373a05c1070965cc4ae051054851afdbcf4cf3cc84dd867c93ae02ded9d757"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libj2pkcs11.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "5b01fd4870fc1d925d24aa11cd55db802917bb26eb53f7238ef74ffa29d779a9"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libjaas.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "a12cb6cdc200797066910fa10c619809727c84a258aeeb010ba1e4c35f256c90"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libjava.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "41376bd40c66641de882479ac60c6915a8aea6f8c512dfa5c194939ead30e174"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libjavajpeg.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "d2f02fa1d6c969ac0782d8b16cb09b07000316eb06a868e3448d2f602ab34c76"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libjdwp.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "83f12d8e2f9d21dfc9e5988f7f42727a7efd9268232a3e0d2efe1d77669223ae"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libjimage.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "2df93f451d7531c33c24de75371162a05064fce70dbc2850c7449f58330541f6"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libjli.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "1328f3e48f24241252ed4d8f0fbe0a0d1e7fdecf1fb23a9af5fd580d7fbca115"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libjsig.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "1945518a5000caf1235b2bf10c82461df6df39ab9b7c6aeaa2fdf676d4decfc4"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libjsvml.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "7f9670548ebdc4a224c5fd83587db4818fe25e6855df18144189c7bf474dec60"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/liblcms.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "2c0e2a888d2e8012a5bee6f7a729220bedc60d71548dd1b6c7114793463d66c6"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libmanagement.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "6a6892f2044ef9b04cbd941de172013af5ed8ff3f199954f7f4d15bd9812ab95"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libmanagement_agent.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "0e9ab59004e564f93390488ce8530a948b2e70fdf2683d7c844c56dca11d54b6"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libmanagement_ext.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "6abd435d3d04b322062d4b499c8d08c998430616fc0e5169d33dbb41ceadb57c"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libmlib_image.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "555b278b1f2444d9ce43136c0f29963056c128da3ae00752f7bf88aa2db714d1"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libnet.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "131c6b60d011b19902e352de7cf0149b8876e079ef975699fb08cf1ab501d1fc"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libnio.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "f473864690dd4fcdbca1885919265c68b2727e5179e69bf7bc746e4775fb59f4"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libprefs.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "f34bcf3986bf23bf49af9a2a7e4ec2521aafd333d9ecc2f68ed0ba09870819c6"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/librmi.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "0866735b1faafde52cd991385cc03bd6d5b56c08d27b6ed6cd5fa5013b0d42c7"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libsctp.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "de12248c8238ecd4bfd1d041e8d8284fa369a297493d63c6098b46cbfbb4a073"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libsyslookup.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "fb2c985fc32ae35d73525918db635e050ebeeb456f0b47dfd38a30ec8f4423be"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libverify.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "4fa8dcf222d1c562b6b7372b9af35f09a6a10bdc039a953f359c7aafdedb43f6"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/libzip.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "675f61712519ae0589b8607e05cf0387c551c3f84acfa1ac63ecd213e94a5156"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/server/libjsig.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "1945518a5000caf1235b2bf10c82461df6df39ab9b7c6aeaa2fdf676d4decfc4"
+    },
+    "/usr/lib/jvm/java-21-openjdk/lib/server/libjvm.so": {
+      "cataloged": true,
+      "owner": "openjdk-21-jre-headless",
+      "sha256": "725a6f4f064aa2f4c9bb822ab61b239d334f65cf6ec8b3003ded32a8775f8820"
+    },
+    "/usr/lib/ld-linux-x86-64.so.2": {
+      "cataloged": true,
+      "owner": "ld-linux-2.44",
+      "sha256": "0f3b72cc471f748622a87bdc1935e7309401996cd99225fe3bb9d3fe76ff8074"
+    },
+    "/usr/lib/libBrokenLocale.so.1": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "79863a245226957f1893ac9671a396afc5058064b116ca7e98a9f1af9820833b"
+    },
+    "/usr/lib/libanl.so.1": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "5e79ef6fe3bc53341d0010410ea38e9967d4e5eb87e0aabf14cf9f807088323f"
+    },
+    "/usr/lib/libbrotlicommon.so.1.2.1": {
+      "cataloged": true,
+      "owner": "libbrotlicommon1",
+      "sha256": "687085ed6e4366a5803fef49ededdc2396e979398428bbf9160d8df6f1d55dd1"
+    },
+    "/usr/lib/libbrotlidec.so.1.2.1": {
+      "cataloged": true,
+      "owner": "libbrotlidec1",
+      "sha256": "458498c9184566e14b63fa4f05d2e63359bbdce56ba47e084a5e1d632dfe26ca"
+    },
+    "/usr/lib/libbrotlienc.so.1.2.1": {
+      "cataloged": true,
+      "owner": "libbrotlienc1",
+      "sha256": "e85b83d516182fcc88ba7cb2722ad5c94493dd03889e339fef4f7bc9b50ac494"
+    },
+    "/usr/lib/libbz2.so.1.0.8": {
+      "cataloged": true,
+      "owner": "libbz2-1",
+      "sha256": "ef848b32e4464cdbbe572f8492d18bbe88bd76ad9baa02439a04201316fb9b2d"
+    },
+    "/usr/lib/libc.so.6": {
+      "cataloged": false,
+      "owner": "glibc-2.44",
+      "sha256": "2be346df224790cd1d19d9afae02045c1a09765808424d6defad9e641f45c486"
+    },
+    "/usr/lib/libc_malloc_debug.so.0": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "f8a59668b8be85c4538c1be8db1676a18dae4624efae6f87bddcd9320018473c"
+    },
+    "/usr/lib/libcrypto.so.4": {
+      "cataloged": true,
+      "owner": "openssl-4.0-libcrypto",
+      "sha256": "c32146b52f1b58971a16e63f5013d4dfa2aede511cb94fa3bcaf1d2084517d90"
+    },
+    "/usr/lib/libdl.so.2": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "e2794acf29f0d662ae939859c283e9b45fe3ea793ef93c9485fd4f2abb32ba8a"
+    },
+    "/usr/lib/libexpat.so.1.14.0": {
+      "cataloged": true,
+      "owner": "libexpat1",
+      "sha256": "eff8a42efa748b31fb4b65cffe5f6103fcc8ab0292207aead398c09aaa7c45ee"
+    },
+    "/usr/lib/libffi.so.8.5.3": {
+      "cataloged": true,
+      "owner": "libffi",
+      "sha256": "25ef38775f9a8a95b1598de682bbd7879c24186018a6e32a9c893c05cd7d6f52"
+    },
+    "/usr/lib/libfontconfig.so.1.16.1": {
+      "cataloged": true,
+      "owner": "libfontconfig1",
+      "sha256": "ac541aad4a6e99b19066b9bb4c1f5cc55c1c726ea65d6c6d4974273d56b33117"
+    },
+    "/usr/lib/libfreetype.so.6.20.7": {
+      "cataloged": true,
+      "owner": "freetype",
+      "sha256": "ff3a79d4d7ad411c687e95d3dba4a562d3440c982d6852e58cd0b9c4c28864d4"
+    },
+    "/usr/lib/libgcc_s.so.1": {
+      "cataloged": true,
+      "owner": "libgcc",
+      "sha256": "f9ab645251259f033e385bf75ff3ed914ad36aeed38a77479dc584820337a696"
+    },
+    "/usr/lib/libjpeg.so.8.3.2": {
+      "cataloged": true,
+      "owner": "libjpeg-turbo",
+      "sha256": "7b6c2f46bc1dbee1dacf08af5bfd7f00af65dc970d1261d5867dd9488ddb6b03"
+    },
+    "/usr/lib/liblcms2.so.2.0.20": {
+      "cataloged": true,
+      "owner": "liblcms2-2",
+      "sha256": "2ea86e67fcf4b0312acf4c34a14ab6fe07c7ca342fe89e138914f49f45ebb48a"
+    },
+    "/usr/lib/libm.so.6": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "5b54b7ff5e396ac3ad7c69808045c2b226dc9de1b27861bd8d5b0178a8496aca"
+    },
+    "/usr/lib/libmemusage.so": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "42890a5f4a8b1bcba23209b891265dff68ba97bb4907364b1314828fe955e514"
+    },
+    "/usr/lib/libmvec.so.1": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "fefb4e4371ee3e6c367a367110048fe5fd2943c866089d30fc3773e07e46a51c"
+    },
+    "/usr/lib/libnsl.so.1": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "9488db8a554210c8b09a0545b7b42c037760786f74ef958d0da88fe63891ee0f"
+    },
+    "/usr/lib/libnss_compat.so.2": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "8e4e2bf4aa1e53e23b38161ecd6308d8bcb6b241b0d7226f80a5ef31e7870f11"
+    },
+    "/usr/lib/libnss_dns.so.2": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "f01c3c8a49426f0568eac86410f996d4760cb18f950a061a002a52ad36a164f2"
+    },
+    "/usr/lib/libnss_files.so.2": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "2357286651f6f88529d9b45b1d40c630f644bf504d8648f1a1f2880e8db7018f"
+    },
+    "/usr/lib/libp11-kit.so.0.4.12": {
+      "cataloged": true,
+      "owner": "p11-kit",
+      "sha256": "5570f5befdc45c63c09a79541b57511599ab68cacd2ea5701080ba2043bc8b04"
+    },
+    "/usr/lib/libpng16.so.16.59.0": {
+      "cataloged": true,
+      "owner": "libpng16-16",
+      "sha256": "3e737370e1912009e1990d942172beb0687c052f1dab0f2ecf2de99d60d1b592"
+    },
+    "/usr/lib/libpthread.so.0": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "3d31617e77ac67e06bf2a4926f50c2a23735cc75f96b59ee2ba6690c818f9d03"
+    },
+    "/usr/lib/libresolv.so.2": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "fa40cdb1309bcda5f46a5fad59475525b1d34d3859d5f6d4399e97c17acea6fb"
+    },
+    "/usr/lib/librt.so.1": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "afe046ea933df5979cc7e0746a761b7d4c392764e99212c9ac49aff7cfe296f6"
+    },
+    "/usr/lib/libtasn1.so.6.6.5": {
+      "cataloged": true,
+      "owner": "libtasn1",
+      "sha256": "19dece42e604e1c8ef0b06764c12b4a9fce3624381773fe89e2af72c945cb869"
+    },
+    "/usr/lib/libthread_db.so.1": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "0427a8f031c177f51f8d4a333d54f9a3049326585168577d0ecc8cca4e805111"
+    },
+    "/usr/lib/libturbojpeg.so.0.5.0": {
+      "cataloged": true,
+      "owner": "libjpeg-turbo",
+      "sha256": "29484a028bdd1c3da936cd4d6b78355a92d1b50015b3d27ae4204f2210c30394"
+    },
+    "/usr/lib/libutil.so.1": {
+      "cataloged": true,
+      "owner": "glibc-2.44",
+      "sha256": "7f6bc927dd28741641b4c62e60d567d66092cb5c40487bcf2a96fa0284493c29"
+    },
+    "/usr/lib/libz.so.1.4": {
+      "cataloged": true,
+      "owner": "zlib",
+      "sha256": "c975114696e012a679ec8e4017f474e7069765f406f1110e6fba2a29bd2e83c6"
+    },
+    "/usr/lib/ossl-modules-3/legacy.so": {
+      "cataloged": true,
+      "owner": "openssl-provider-legacy-allowed",
+      "sha256": "4b19a4fe5efc16edbf8ec9133863ae2f41da7635bc70793ddfd8787b7bdacf54"
+    },
+    "/usr/lib/ossl-modules-4/legacy.so": {
+      "cataloged": true,
+      "owner": "openssl-provider-legacy-allowed",
+      "sha256": "4b19a4fe5efc16edbf8ec9133863ae2f41da7635bc70793ddfd8787b7bdacf54"
+    },
+    "/usr/lib/ossl-modules/legacy.so": {
+      "cataloged": true,
+      "owner": "openssl-provider-legacy-allowed",
+      "sha256": "4b19a4fe5efc16edbf8ec9133863ae2f41da7635bc70793ddfd8787b7bdacf54"
+    },
+    "/usr/lib/pkcs11/p11-kit-trust.so": {
+      "cataloged": true,
+      "owner": "p11-kit-trust",
+      "sha256": "b5dd5dfb58f30f48a36945221383cf2ca0682edd672f76f8a76588beffb977bf"
+    },
+    "/usr/libexec/p11-kit/p11-kit-remote": {
+      "cataloged": true,
+      "owner": "p11-kit",
+      "sha256": "4c8980ff4dced6c7eb44f7ae310a52d8ec2b1caf13aee1c3b07b4d0478c14e83"
+    }
+  },
+  "existing_actual_unchanged_application_jar_inventory_count": 142,
+  "expected_actual_signed_release_identity": {
+    "implementor": "wolfi",
+    "javaVersion": "21.0.13.1",
+    "libc": "gnu",
+    "osArch": "x86_64",
+    "osName": "Linux"
+  },
+  "expected_declared_openjdk_cpe": "cpe:2.3:a:oracle:openjdk:21.0.13.1:*:*:*:*:*:*:*",
+  "jre_manifest_path": "business-backend/runtime/wolfi-backend-jre-manifest.json",
+  "jre_manifest_sha256": "c9d9a09db9ba6d81c661cd5a626717514738342bd2d9260eb2dbd8ffc1e0d0b4",
+  "jre_path": "/usr/lib/jvm/java-21-openjdk",
+  "jre_release_file": "/usr/lib/jvm/java-21-openjdk/release",
+  "mandatory_native_and_full_grype_matches_and_ignored_zero": true,
+  "mandatory_raw_all_severity_unfiltered_findings_and_secrets_zero": true,
+  "original_minimum_inventory": {
+    "apk": 35,
+    "binary": 1,
+    "java-archive": 79
+  },
+  "package_count": 35,
+  "schema": "deepresearch-backend-wolfi-runtime-v1",
+  "verified_native_identity_sha256": "041248ddbb410113c821071d242504d9cd441f8368a481fbd1b1b7aca3383f91"
+}

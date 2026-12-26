@@ -103,7 +103,7 @@ def assert_codeql_maven_resolution_contract(job):
     assert not steps[init].get('continue-on-error') and not steps[analyze].get('continue-on-error')
     assert steps[init].get('if') is None and steps[analyze].get('if') is None
     assert any(step.get('run') == ('python scripts/check_codeql_results.py .cache/codeql --reviewed-findings '
-                                    'deployment/security/codeql-reviewed-findings-20261225-source-maintenance-current.json --verified-historical-evidence')
+                                    'deployment/security/codeql-reviewed-findings-20261226-official-runtime-current.json --verified-historical-evidence')
                and step.get('if') is None and not step.get('continue-on-error')
                for step in steps[analyze + 1:])
 
@@ -136,7 +136,7 @@ def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
 
 def test_both_codeql_jobs_use_the_current_exact_review_without_bypass():
     doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
-    review = 'deployment/security/codeql-reviewed-findings-20261225-source-maintenance-current.json'
+    review = 'deployment/security/codeql-reviewed-findings-20261226-official-runtime-current.json'
     for job_name, directory in [('source-analysis', '.cache/codeql'),
                                 ('source-analysis-bootstrap', '.cache/codeql-bootstrap')]:
         steps = doc['jobs'][job_name]['steps']
@@ -395,6 +395,18 @@ def test_existing_high_critical_threshold_and_exact_technical_route_are_explicit
     ordinary = next(step for step in steps if step.get('name') == 'Require complete zero-finding scans for other unscoped images')
     assert '--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1' in ordinary['run']
     assert not ordinary.get('continue-on-error')
+    assert "matrix.name != 'web'" in ordinary['if']
+    web_raw = next(step for step in steps if step.get('name') == 'Require complete unfiltered zero-finding Web scan')
+    web_scope = next(step for step in steps if step.get('name') == 'Verify actual Web scan scope and exact installed Wolfi package database')
+    assert web_raw['if'] == web_scope['if'] == "matrix.name == 'web'"
+    assert not web_raw.get('continue-on-error') and not web_scope.get('continue-on-error')
+    assert steps.index(web_raw) < steps.index(web_scope)
+    for token in ('--image-src docker','--ignorefile /dev/null','--ignore-unfixed=false',
+                  '--scanners vuln,secret','--list-all-pkgs','--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1',
+                  '--output application-image.json deepresearch-scan-web:ci'):
+        assert token in web_raw['run']
+    assert 'scripts/check_web_wolfi_scope.py --image deepresearch-scan-web:ci' in web_scope['run']
+    assert '--report application-image.json --output .cache/eval/web-wolfi-scope.json' in web_scope['run']
 
 
 @pytest.mark.parametrize('change', [{'if': False}, {'continue-on-error': True}])

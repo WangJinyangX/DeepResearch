@@ -12,6 +12,13 @@
 
 [正式发布](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0)对应提交 `754cf7e3a6a789961cf8d91d409fce2b94f9bd61`。[CI 7 项](https://github.com/WangJinyangX/DeepResearch/actions/runs/49104565937)、[Security 22 项](https://github.com/WangJinyangX/DeepResearch/actions/runs/49104565940)和[应用镜像发布](https://github.com/WangJinyangX/DeepResearch/actions/runs/49200293184)通过。核验 46 个附件的大小和摘要，并按摘要匿名拉取三个 Linux/amd64 应用镜像。隔离整栈验证与[评测结果](evaluation-closeout.md)分开记录。日常环境仅切换 9 个应用角色和重排配置，保留原依赖与数据卷，企业冒烟和 3 项浏览器测试通过。
 
+
+| 验证范围 | 实际结果与限制 |
+| --- | --- |
+| 正式镜像隔离验收 | 企业冒烟和 7 项 Chromium 用例通过，覆盖登录、导出、资料权限、向量检索、GPT 重排和预置报告审核等流程 |
+| 正式镜像真实联网研究 | PostgreSQL 用例读取同一官方域名下的 4 篇原文，8 条候选结论中保留 7 条。表所有者在特定场景下的证据仍有分歧，报告标为 `partial` |
+| 发布前候选评测 | 隔离复测 27 项检索，Recall@5 和 nDCG@5 均为 1。重新配对的 10 项问答中基线通过 9 项，重排组通过 10 项。早期轮次出现延迟超标和重排回退，详见[评测范围](evaluation-closeout.md) |
+
 ## 2026-12-05 v0.1.11
 
 固定 MinIO 和 Milvus 的首次安装下载输入。Milvus 以 GCC 14.4.0 重建原生组件，RocksDB 和两个 Rust 构建使用同一份 Zstandard 1.6.0 共享库。OpenTelemetry Collector 使用 `golang.org/x/crypto v0.59.0`。

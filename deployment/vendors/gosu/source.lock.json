@@ -46,5 +46,32 @@
     "upstream_application_source_unchanged": true,
     "module_locks_unchanged": true,
     "historical_compiler_records_preserved": true
+  },
+  "metadata_tool_immutable_vendoring_20261226": {
+    "upstream": "https://github.com/tianon/fake-git",
+    "commit": "aaa875961611764a86a21cf80c250929a7786179",
+    "root_tree": "9a5b363f9398300a9bb7cb2afc8070d6185807b5",
+    "source": {
+      "upstream_path": "fake-git.sh",
+      "upstream_git_mode": "100755",
+      "git_blob": "e903608a7933e8b1936c960ca09f7daf35a13047",
+      "vendored_path": "deployment/vendors/gosu/fake-git.sh",
+      "repository_git_mode": "100644",
+      "sha256": "6ffaef5b0b820070c02253fb27bd07f62d1e501e757f71d8b501f1c8e17d828e",
+      "bytes": 5686
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "upstream_path": "LICENSE",
+      "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "vendored_path": "deployment/vendors/gosu/fake-git.LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "upstream_root_notice_file_present": false
+    },
+    "source_unmodified": true,
+    "purpose": "Use the same immutable upstream source bytes already pinned by the existing recipe; verify the existing SHA256 during the build before executing the original helper. The upstream executable mode is set by the original Dockerfile chmod. The helper is build-only, not part of the final Gosu runtime image.",
+    "current_actual_build_compiler": "golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968",
+    "historical_compiler_and_source_records_retained": true
   }
 }

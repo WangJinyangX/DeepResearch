@@ -21,7 +21,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      test: ["CMD", "/usr/local/bin/deepresearch-web-health-probe"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -243,7 +243,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 30s
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/readyz && wget -q -O /dev/null http://127.0.0.1:8080/health"]
+      test: ["CMD", "/usr/bin/java", "-cp", "/app/runtime-probe", "HealthProbe", "8080", "ready-and-health"]
       interval: 10s
       timeout: 5s
       retries: 10

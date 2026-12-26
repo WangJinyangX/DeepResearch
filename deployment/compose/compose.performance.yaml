@@ -80,7 +80,7 @@ services:
       fault-proxy: {condition: service_healthy}
       keycloak: {condition: service_started}
     healthcheck:
-      test: [CMD-SHELL, "wget -q -O /dev/null http://127.0.0.1:8080/readyz"]
+      test: [CMD, /usr/bin/java, -cp, /app/runtime-probe, HealthProbe, "8080", ready]
       interval: 5s
       timeout: 5s
       retries: 40

@@ -16,6 +16,19 @@ python scripts/local.py init
 
 默认 `ALLOW_INTERNAL_MODEL_PROCESSING=false`，可先试公开研究。资料索引和内部研究都需要允许已配置的服务处理内部数据。确认文本、图片、嵌入与重排的处理范围后，才在启动前设为 `true`。内部模式关闭公开网页搜索，仍会调用已配置的服务。
 
+### 模型、搜索及内部资料授权
+
+模型、嵌入和搜索可能产生费用；只在私密 `.env` 配置对应已授权供应商。不打印或提交密钥。
+
+| 配置 | 新安装时如何填写 |
+| --- | --- |
+| `LLM_API_KEY`、`EMBEDDING_API_KEY` | 分别填入模型和嵌入凭据。默认均使用官方 OpenAI 端点，嵌入为 `text-embedding-3-large`，3072 维 |
+| `RERANKER_PROVIDER=openai` | 默认 `gpt-6-luna` 复用 `LLM_API_KEY`，留空 `RERANKER_API_KEY`。仅启用独立 `http` 重排时填写对应服务的专用密钥。关闭重排设 `RERANKER_ENABLED=false` |
+| `WEB_SEARCH_PROVIDER=openai` | 默认使用 OpenAI 联网搜索。改用 `bocha` 时另填 `BOCHA_API_KEY` |
+| `ALLOW_INTERNAL_MODEL_PROCESSING=false` | 默认禁止内部资料索引和内部研究。只试公开研究可保持默认。需要使用内部资料时，先确认供应商可处理问题、资料片段、会话和图片，再于启动前显式设为 `true` |
+
+数据库、存储和管理端凭据自动生成。需要平台治理时将身份服务的账号 `sub` 填入 `PLATFORM_OPERATOR_SUBJECTS`，多个值用逗号分隔。已有索引需保留原嵌入配置，变更前先做[影子索引迁移](production-readiness.md#历史索引迁移与回退)。
+
 联网搜索有两层等待配置：`WEB_SEARCH_TIMEOUT_SECONDS` 限制一次完整搜索，`REQUEST_TIMEOUT_SECONDS` 限制其中一次供应商 HTTP 请求。`v1.0.1` 的新安装模板和 Compose 缺省值均为 120 秒；已有 `.env` 不会自动重写，显式配置的较短等待仍会生效，需维护者按实际需要同时调整两者。较短的外层等待会先取消仍在执行的请求；2026-11-13 的隔离测试保留了外层 20 秒、请求级 120 秒的超时失败，不能只提高请求级等待就认为搜索可等待 120 秒。取消后若未收到响应，供应商执行和费用仍未知，保留预留并核实后再决定是否发起新请求；增加等待时间不改变引用、事实或质量门槛，也不保证供应商会在时限内成功。
 
 补齐服务凭据时支持 Windows UTF-8 BOM 配置；重复键按 Compose 的最后一次赋值判断，只补齐最终为空的值，不轮换最终已填写的密码。首次修改前的副本按原始字节保留，再次运行不会覆盖它。
@@ -112,3 +125,18 @@ Temurin JRE、签名／SBOM 和 Prometheus／Alertmanager UI 从固定官方 Rel
 5. 为应用发布准备目标版本时，在最终提交执行 `python scripts/check_release_startup.py <版本标签>`，例如 `python scripts/check_release_startup.py v1.0.1`。检查通过后打 Tag 并准备 Release 草稿。该命令核对 README 的检出标签和显式镜像版本，并核对文档列出的 Compose 文件在默认和显式设置下都解析出该版本的应用镜像。不为同一版本的重测或文档更新新建标签，也不覆盖历史标签。源码归档使用 GitHub 自动生成入口；镜像、许可和对应源码按实际制品另行交付，`.cache/source-release` 只作本地核对材料。
 
 现有常规 CI 只构建和验证，不因应用标签或 Release 自动推送镜像或部署生产。应用容器由[显式 Packages 工作流](../.github/workflows/publish-application-packages.yml)校验已验收制品后推送；Grafana 也保留独立手动工作流。Maven 用于源码编译与测试，不发布 Maven 应用包。纯文档或测试变更不要求重建镜像；构建输入改变时重新验证受影响制品，不能把旧镜像的来源标签改成新提交。
+
+## 预取 Wolfi 构建输入
+
+若 Docker 下载固定 APK 时连接中断，可在独立目录准备与镜像对应的完整输入。Backend 使用 [Java 运行包锁](../business-backend/runtime/wolfi-backend-packages.lock.json)，Web 使用 [前端运行包锁](../frontend/docker/wolfi-packages.lock.json)。每个目录只放以下公开文件，均保留原名。
+
+- [官方公钥](https://packages.wolfi.dev/os/wolfi-signing.rsa.pub) 和 [签名索引](https://packages.wolfi.dev/os/x86_64/APKINDEX.tar.gz)。
+- 锁中每个包的 `https://packages.wolfi.dev/os/x86_64/<P>-<V>.apk`，长度为 `S`，SHA-256 为 `apk_sha256`。
+- [apko 1.5.26 Linux amd64](https://github.com/chainguard-dev/apko/releases/download/v1.5.26/apko_1.5.26_linux_amd64.tar.gz)，见[工具签名记录](../frontend/docker/apko-source-tool-signature.json)。
+
+从仓库根目录执行，替换下方目录名。输入仅在构建阶段只读挂载。省略构建上下文时按原地址获取。提供非空目录后，缺少文件或签名、长度、摘要校验失败均会阻断构建。Maven、npm 与基础镜像仍可能访问网络。
+
+```powershell
+docker buildx build --load --platform linux/amd64 --build-context wolfi-inputs=../backend-inputs -f business-backend/Dockerfile -t deepresearch-scan-backend:ci .
+docker buildx build --load --platform linux/amd64 --build-context wolfi-inputs=../web-inputs -f frontend/Dockerfile -t deepresearch-scan-web:ci frontend
+```

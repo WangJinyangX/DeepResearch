@@ -1,0 +1,56 @@
+# All exact inputs are independently authenticated before isolated offline APKO resolution.
+contents:
+  build_repositories:
+    - /work/wolfi-snapshot
+  runtime_repositories:
+    - https://packages.wolfi.dev/os
+  keyring:
+    - /work/wolfi-signing.rsa.pub
+  packages:
+    - PQC-MLDSA=1-r0
+    - PQC-MLKEM=1-r0
+    - PQC-SLHDSA=1-r0
+    - ca-certificates=20261118-r0
+    - ca-certificates-bundle=20261118-r0
+    - fontconfig-config=2.18.4-r0
+    - freetype=2.15.0-r0
+    - glibc-2.44=2.44-r39
+    - glibc-2.44-locale-posix=2.44-r39
+    - java-cacerts=20261118-r0
+    - java-common-jre=0.2-r5
+    - ld-linux-2.44=2.44-r39
+    - libbrotlicommon1=1.2.1-r4
+    - libbrotlidec1=1.2.1-r4
+    - libbrotlienc1=1.2.1-r4
+    - libbz2-1=1.0.8-r31
+    - libexpat1=2.11.0-r0
+    - libffi=3.8.3-r0
+    - libfontconfig1=2.18.4-r0
+    - libgcc=16.2.0-r5
+    - libjpeg-turbo=3.2.2-r0
+    - liblcms2-2=2.20-r2
+    - libpng16-16=1.6.59-r3
+    - libtasn1=4.21.0-r10
+    - openjdk-21-default-jvm-headless=21.0.13.1-r3
+    - openjdk-21-jre-headless=21.0.13.1-r3
+    - openssl-4.0-libcrypto=4.0.4-r6
+    - openssl-provider-legacy-allowed=4.1.1-r1
+    - p11-kit=0.26.6-r0
+    - p11-kit-trust=0.26.6-r0
+    - ttf-dejavu=2.37-r11
+    - tzdata=2026f-r1
+    - wolfi-baselayout=20230201-r31
+    - wolfi-openssl-cbom=1-r0
+    - zlib=1.4-r1
+archs:
+  - amd64
+accounts:
+  groups:
+    - groupname: nonroot
+      gid: 65532
+  users:
+    - username: nonroot
+      uid: 65532
+      gid: 65532
+      shell: /sbin/nologin
+  run-as: "65532"
