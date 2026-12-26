@@ -908,7 +908,13 @@ def test_official_source_maintenance_current_codeql_review_preserves_exact_ident
     assert set(changed["3"]) == {".github/workflows/security.yml", "scripts/check_agent_full_scope.py",
                                   "tests/test_fs_workflow_gate.py"}
 
-def test_official_runtime_current_review_keeps_exact_prior_findings_and_requires_all_current_sources():
+GRYPE_REVIEW_CHANGES = {
+    ".github/workflows/security.yml", "scripts/run_history_aware_quality.py", "tests/test_fs_workflow_gate.py",
+    "tests/test_codeql_results.py", "scripts/go_native_database_transport_20261112.py",
+}
+
+
+def test_official_runtime_review_keeps_exact_prior_findings_and_reviewed_sources():
     root = Path(__file__).resolve().parents[1]
     previous_path = root / "deployment/security/codeql-reviewed-findings-20261225-source-maintenance-current.json"
     current_path = root / "deployment/security/codeql-reviewed-findings-20261226-official-runtime-current.json"
@@ -922,6 +928,10 @@ def test_official_runtime_current_review_keeps_exact_prior_findings_and_requires
     assert continuation["new_real_codeql_scan_required"] is True
     for key in previous.keys() - {"findings"}:
         assert current[key] == previous[key]
+    revision = "085b7f13b6a8cde537023e47d28b7ed582fbe1f3"
+    assert subprocess.check_output(["git", "rev-parse", revision + "^{tree}"], cwd=root).decode().strip() == (
+        "998306aa95a10110936d5d181491f07f20bec000")
+    subprocess.run(["git", "merge-base", "--is-ancestor", revision, "HEAD"], cwd=root, check=True)
     changed, added = {}, {}
     expected_new = {
         'business-backend/runtime/wolfi-backend-jre-manifest.json',
@@ -965,7 +975,11 @@ def test_official_runtime_current_review_keeps_exact_prior_findings_and_requires
         before_map, after_map = before["evidence_sha256"], after["evidence_sha256"]
         assert before_map.keys() <= after_map.keys()
         for name, digest in after_map.items():
-            assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+            if name in GRYPE_REVIEW_CHANGES:
+                content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
+            else:
+                content = (root / name).read_bytes()
+            assert hashlib.sha256(content).hexdigest() == digest
             if name not in before_map:
                 assert name not in after["historical_evidence_paths"]
                 added.setdefault(str(i), {})[name] = digest
@@ -980,6 +994,41 @@ def test_official_runtime_current_review_keeps_exact_prior_findings_and_requires
         "scripts/runtime_ci_inventory.py", "tests/test_fs_workflow_gate.py",
         "scripts/check_agent_full_scope.py", "deployment/docker/Dockerfile.postgres"}
     assert set(added["3"]) == expected_new
+
+
+def test_grype_archive_review_binds_both_versions_without_changing_prior_findings():
+    root = Path(__file__).resolve().parents[1]
+    previous_path = root / "deployment/security/codeql-reviewed-findings-20261226-official-runtime-current.json"
+    current_path = root / "deployment/security/codeql-reviewed-findings-20261226-grype-archive-current.json"
+    previous = json.loads(previous_path.read_bytes())
+    current = json.loads(current_path.read_bytes())
+    continuation = current["grype_archive_continuation_20261226"]
+    assert continuation["prior_exact_review"]["sha256"] == hashlib.sha256(previous_path.read_bytes()).hexdigest()
+    assert continuation["severity_threshold"] == 7.0
+    assert continuation["risk_acceptance"] is continuation["new_findings_exempted"] is False
+    assert continuation["final_codeql_gate_claimed"] is False
+    assert continuation["new_real_codeql_scan_required"] is True
+    for key in previous.keys() - {"findings"}:
+        assert current[key] == previous[key]
+    changed, added = {}, {}
+    for i, (before, after) in enumerate(zip(previous["findings"], current["findings"], strict=True)):
+        assert {k: v for k, v in before.items() if k != "evidence_sha256"} == {
+            k: v for k, v in after.items() if k != "evidence_sha256"}
+        prior, active = before["evidence_sha256"], after["evidence_sha256"]
+        assert prior.keys() <= active.keys()
+        for name, digest in active.items():
+            assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+            if prior.get(name) != digest:
+                assert name not in after["historical_evidence_paths"]
+                if name in prior:
+                    changed.setdefault(str(i), {})[name] = {"before_sha256": prior[name], "after_sha256": digest}
+                else:
+                    added.setdefault(str(i), {})[name] = digest
+    assert changed == continuation["current_source_binding_changes"]
+    assert added == continuation["additional_strict_current_source_bindings"]
+    assert set(changed) == set(added) == {"3"}
+    assert set(changed["3"]) == GRYPE_REVIEW_CHANGES
+    assert set(added["3"]) == {"tests/test_native_database_preparation.py"}
 
 
 def test_postgres_metadata_tool_uses_exact_licensed_immutable_source_bytes():
