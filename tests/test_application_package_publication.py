@@ -231,7 +231,7 @@ def test_complete_clean_publication_scan_passes_without_changing_report():
     assert scan == before
 
 
-@pytest.mark.parametrize('failure', [None, 'portable-config', 'exit', 'missing-runtime', 'different-image', 'retag', 'timeout', 'nonzero-raw', 'wrong-signature', 'wrong-profile', 'missing-base'])
+@pytest.mark.parametrize('failure', [None, 'portable-config', 'exit', 'missing-runtime', 'different-image', 'retag', 'timeout', 'nonzero-raw', 'wrong-lock', 'wrong-profile', 'missing-layers', 'wrong-scan', 'wrong-jvm', 'changed-raw'])
 def test_backend_native_gate_binds_the_same_loaded_archive_and_propagates_failure(tmp_path, monkeypatch, failure):
     config = b'{"os":"linux","architecture":"amd64"}'
     image = {'service': 'backend', 'archive_tag': 'dr-package-candidate-backend:v0.1.4-' + 'a' * 12,
@@ -240,8 +240,11 @@ def test_backend_native_gate_binds_the_same_loaded_archive_and_propagates_failur
     output = tmp_path / 'security'
     output.mkdir()
     profile = tmp_path / 'synthetic-current-profile.json'
-    profile.write_text(json.dumps({'official_signature_verified': True, 'official_signature_receipt_sha256': 'e' * 64}))
-    monkeypatch.setattr(publication, 'BACKEND_DISTROLESS_PROFILE', profile)
+    profile.write_text(json.dumps({'package_count': 35, 'apk_lock_sha256': 'e' * 64,
+                                   'verified_native_identity_sha256': 'c' * 64}))
+    raw = output / 'raw.json'
+    raw.write_bytes(b'fixture')
+    monkeypatch.setattr(publication, 'BACKEND_WOLFI_PROFILE', profile)
     inspected = []
 
     def inspect(command):
@@ -259,7 +262,7 @@ def test_backend_native_gate_binds_the_same_loaded_archive_and_propagates_failur
 
     def native(command, **kwargs):
         calls.append(command)
-        assert command[:2] == [sys.executable, str(publication.ROOT / 'scripts/check_backend_distroless_runtime.py')]
+        assert command[:2] == [sys.executable, str(publication.ROOT / 'scripts/check_backend_wolfi_runtime.py')]
         assert command[command.index('--image') + 1] == image['archive_tag']
         assert kwargs['env'] == {'FIXTURE': 'no-secret'} and 'shell' not in kwargs
         if failure == 'timeout':
@@ -268,23 +271,31 @@ def test_backend_native_gate_binds_the_same_loaded_archive_and_propagates_failur
         directory.mkdir()
         summary = {'passed': True, 'actual_image_id': inspection['Id'], 'raw_report_modified': False,
                    'current_profile_sha256': publication.file_hash(profile),
-                   'official_signature_receipt_sha256': 'e' * 64,
-                   'official_base': {'base_layer_prefix_exact': True, 'official_base_layer_count': 34,
-                                     'ordered_actual_diff_ids': inspection['RootFS']['Layers']},
-                   'runtime': {'raw_findings': 0, 'verified_fixed': 0, 'unresolved': 0,
-                               'risk_acceptance': False, 'complete_package_identity_exact': True}}
+                   'apk_lock_sha256': 'e' * 64, 'scan_image_id': image['image_id'],
+                   'raw_scan_sha256': publication.file_hash(raw),
+                   'ordered_actual_diff_ids': inspection['RootFS']['Layers'],
+                   'raw_scope': {'raw_findings': 0, 'raw_secrets': 0, 'scanner_actual_OS_packages': 35},
+                   'actual_full_scope': {'actual_complete_APK_scope': 35, 'same_native_JVM_identity_sha256': 'c' * 64}}
+        assert command[command.index('--report') + 1] == str(raw)
+        assert command[command.index('--archive-config') + 1] == image['image_id']
         if failure == 'missing-runtime':
-            summary.pop('runtime')
+            summary.pop('raw_scope')
+        if failure == 'wrong-scan':
+            summary['scan_image_id'] = inspection['Id']
+        if failure == 'wrong-jvm':
+            summary['actual_full_scope']['same_native_JVM_identity_sha256'] = 'd' * 64
+        if failure == 'changed-raw':
+            raw.write_bytes(b'different')
         if failure == 'different-image':
             summary['actual_image_id'] = 'sha256:' + 'c' * 64
         if failure == 'nonzero-raw':
-            summary['runtime'].update(raw_findings=1, verified_fixed=1)
-        if failure == 'wrong-signature':
-            summary['official_signature_receipt_sha256'] = 'f' * 64
+            summary['raw_scope'].update(raw_findings=1)
+        if failure == 'wrong-lock':
+            summary['apk_lock_sha256'] = 'f' * 64
         if failure == 'wrong-profile':
             summary['current_profile_sha256'] = 'f' * 64
-        if failure == 'missing-base':
-            summary.pop('official_base')
+        if failure == 'missing-layers':
+            summary.pop('ordered_actual_diff_ids')
         (directory / 'summary.json').write_text(json.dumps(summary))
         return subprocess.CompletedProcess(command, 1 if failure == 'exit' else 0, b'fixture', b'')
 
@@ -322,7 +333,7 @@ def test_outer_backend_publication_route_requires_native_after_raw_zero(tmp_path
         if command == ['trivy', '--version']:
             return subprocess.CompletedProcess(command, 0, b'Version: 0.75.0\n', b'')
         raw = image_scan()
-        raw['Results'][0]['Type'] = 'debian'
+        raw['Results'][0]['Type'] = 'wolfi'
         raw['Results'][1]['Type'] = 'jar'
         if raw_finding:
             raw['Results'][0]['Vulnerabilities'] = [{'VulnerabilityID': 'CVE-TEST-1',
@@ -479,7 +490,7 @@ def test_loaded_archive_is_scanned_and_blocked_before_any_registry_write(tmp_pat
     assert (directory / "raw.json").exists() is not secret
 
 
-@pytest.mark.parametrize('service,os_type,language', [('backend','debian','jar'), ('web','wolfi','gobinary')])
+@pytest.mark.parametrize('service,os_type,language', [('backend','wolfi','jar'), ('web','wolfi','gobinary')])
 def test_current_application_os_identity_is_mandatory_and_old_alpine_is_not_accepted(service, os_type, language):
     raw = image_scan()
     image = dict(manifest()["images"][0], service=service)

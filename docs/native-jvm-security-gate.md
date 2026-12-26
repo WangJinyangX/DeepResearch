@@ -1,6 +1,6 @@
 # 原生JVM与完整镜像安全检查
 
-Java 后端和 Keycloak 镜像均执行完整 Trivy 扫描。当前源码的后端通过 [固定 Distroless 门禁](../scripts/check_backend_distroless_runtime.py) 校验官方基础层、实际 Java 运行时、系统包与完整原始扫描；旧 Alpine/BusyBox 门禁只对应过去的构建。Keycloak 通过 `scripts/check_native_jvm.py` 检查 JVM 和完整镜像，另按 [Security 工作流](../.github/workflows/security.yml) 结合原始报告核对 zlib。
+Java 后端和 Keycloak 均执行完整 Trivy 扫描。[后端检查](../scripts/check_backend_wolfi_runtime.py) 覆盖实际 Java 运行时、系统包与原始扫描。Keycloak 使用 `scripts/check_native_jvm.py` 检查 JVM 和完整镜像，再按 [Security 工作流](../.github/workflows/security.yml) 结合原始报告核对 zlib。
 
 ## 工具与数据库
 
@@ -10,9 +10,11 @@ Java 后端和 Keycloak 镜像均执行完整 Trivy 扫描。当前源码的后�
 
 ## 实际镜像检查
 
-工具创建一个不启动的审计容器，以 `docker cp` 读取实际JRE，并逐文件及符号链接对照各自固定的官方 Temurin 归档（Backend 为 21.0.13.1+2，Keycloak 为 21.0.13+9）。JRE的release文本与实际ELF共同核验。
+工具创建不启动的审计容器，以 `docker cp` 读取实际 JRE。Backend 的 249 个文件、目录和链接逐项对照签名 APK 的[原始清单](../business-backend/runtime/wolfi-backend-jre-manifest.json)。Keycloak 对照 Temurin 21.0.13+9 的固定归档。
 
-当前源码的 Backend 运行层固定为官方 Debian 13 Distroless Java 21 非 root 镜像的 Linux/amd64 子 manifest。签章复核实际通过了 [官方索引和精确 SPDX 签验](https://github.com/WangJinyangX/DeepResearch/actions/runs/51823238885)，[原始的签验身份摘要](../deployment/security/backend-distroless-official-signature-receipt.json) 固定索引、子 manifest、配置和实际 SPDX payload 的 SHA-256。官方基础层的 34 条有序 diffID、25 个系统包、257 条 Java 文件和链接均来自真实基础镜像与对应官方包；在新应用镜像中仍须再次检查相同有序基础层、实际运行文件、系统包、Java 归档与完整扫描。签章证明只覆盖官方基础身份，不证明应用业务或完整对应源码分发已验收。
+Backend 使用签名索引锁定的 35 个 Wolfi APK。Syft 1.55.0 还从 ELF 的 `.note.package` 生成来源包记录，例如三个 Brotli 运行库共用一个来源。检查分别核对安装数据库的 35 条身份和 18 组 ELF 来源的名称、版本、架构、包 URL 及全部路径。85 个文件均须与锁定包的归属和 SHA-256 一致，其中 `ldconfig` 与 `libc.so.6` 含多条注记，单条 JSON 解析器未收录，仍核对实际文件。证书辅助程序 `c_rehash` 依赖 `libcrypto.so.4`，两者均在校验范围内。
+
+全量编目保留默认编目器，并保留已由系统包拥有的 JVM 二进制记录。独立 JVM 和完整镜像两次编目须匹配同一 JVM 身份。完整原始 SBOM 直接交给 Grype，不拼接或删行。发布前还会核对归档配置、已加载镜像、有序层和 Trivy 原始报告的身份。
 
 Java 控制面仍按同一应用源码编译；原 Shell 脚本入口不用于当前 Backend 健康检查。真实 Backend 的 Compose 健康检查通过独立 Java 探针对应用的既有 HTTP 健康入口执行到期预算；网关与副本边缘的 Nginx 检查不改。实际非 root、挂载、TLS 信任和启动性能需按目标部署单独验收。
 
@@ -26,10 +28,12 @@ CI分别上传Trivy、原生SBOM、完整SBOM、配置和摘要。历史提交 `
 
 ## 本地运行
 
-在有 Docker 和仓库 Python 依赖的环境中，用待检查的后端镜像和新输出目录运行以下命令。
+在 Linux amd64 上准备 Docker、仓库 Python 依赖和 Trivy 0.75.0，按 Security 工作流构建 `deepresearch-scan-backend:ci`。使用新输出目录，任一步失败即停止。
 
 ```powershell
-uv run --frozen python scripts/check_backend_distroless_runtime.py --image IMAGE --output-dir .cache/eval/native-jvm-unique
+python scripts/prefetch_native_scanners_20261122.py
+trivy image --image-src docker --ignorefile /dev/null --ignore-unfixed=false --scanners vuln,secret --list-all-pkgs --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --timeout 10m --format json --output application-image.json deepresearch-scan-backend:ci
+python scripts/check_backend_wolfi_runtime.py --image deepresearch-scan-backend:ci --report application-image.json --output-dir .cache/eval/native-jvm-unique
 ```
 
 旧版 `check_native_jvm.py --profile business-java` 与 `check_backend_runtime_20261121.py` 依赖历史构建输入，仅用于对应版本的回放。Keycloak 使用 `check_native_jvm.py --profile keycloak`，完整判定还需要工作流中的后续检查。工具缓存与数据库路径可通过 `--tool-dir`、`--db-cache` 指定。后端脚本在退出时移除审计容器。Keycloak 检查保留未启动的审计容器，并在 summary 中记录身份，本地清理前先核对所属容器和证据。

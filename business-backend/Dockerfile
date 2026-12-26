@@ -22,13 +22,34 @@ RUN --network=none mkdir -p /workspace/runtime-probe /workspace/runtime-probe-te
     && java -cp /workspace/runtime-probe:/workspace/runtime-probe-tests HealthProbeTest \
     && (cd /workspace/runtime-probe && sha256sum HealthProbe.class 'HealthProbe$Check.class') > /workspace/runtime-probe-fingerprint.txt
 
-# Official, immutable Debian13/Temurin21.0.13.1+2 linux/amd64 child (not a floating runtime base).
-FROM gcr.io/distroless/java21-debian13:nonroot@sha256:6346651abcb5366c643d3fa9cb7cf9b1239df4fa908c0c9244fb6bd7fead96f1
+# The original application build is unchanged. Resolve the exact official Wolfi base separately.
+FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS backend-wolfi-runtime-builder
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 openssl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /work
+COPY business-backend/Dockerfile business-backend/Dockerfile
+COPY business-backend/runtime/wolfi-backend-packages.lock.json business-backend/runtime/wolfi-backend.apko.yaml business-backend/runtime/wolfi-backend-jre-manifest.json business-backend/runtime/wolfi_backend_build.py business-backend/runtime/
+COPY frontend/docker/wolfi_build.py frontend/docker/apko-source-tool-signature.json frontend/docker/
+# Exact same Git receipt, also at the original APKO executable verifier work-root path.
+COPY frontend/docker/apko-source-tool-signature.json /work/apko-source-tool-signature.json
+RUN PYTHONPATH=/work python3 business-backend/runtime/wolfi_backend_build.py fetch
+RUN --network=none apko=/work/apko; PYTHONPATH=/work python3 business-backend/runtime/wolfi_backend_build.py verify-apko && test -x "$apko" \
+ && mkdir /work/oci /work/sbom \
+ && "$apko" lock /work/business-backend/runtime/wolfi-backend.apko.yaml --arch amd64 --output /work/resolved.lock.json \
+ && "$apko" build /work/business-backend/runtime/wolfi-backend.apko.yaml deepresearch-backend-base:locked /work/oci/ \
+      --arch amd64 --lockfile /work/resolved.lock.json --sbom-path /work/sbom --vcs=false --offline \
+ && PYTHONPATH=/work python3 business-backend/runtime/wolfi_backend_build.py materialize
+
+FROM scratch
+COPY --from=backend-wolfi-runtime-builder /out/rootfs/ /
 WORKDIR /app
 COPY --from=build /workspace/target/business-backend-0.1.0.jar app.jar
 COPY --from=build /workspace/source-fingerprint.txt /app/source-fingerprint.txt
 COPY --from=build /workspace/runtime-probe/ /app/runtime-probe/
 COPY --from=build /workspace/runtime-probe-fingerprint.txt /app/runtime-probe-fingerprint.txt
+COPY --from=backend-wolfi-runtime-builder /work/backend-base-identity.json /app/backend-base-identity.json
+COPY --from=backend-wolfi-runtime-builder /work/backend-runtime-source-fingerprint.txt /app/backend-runtime-source-fingerprint.txt
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/usr/bin/java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

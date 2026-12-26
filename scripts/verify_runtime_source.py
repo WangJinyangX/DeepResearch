@@ -71,8 +71,19 @@ def copy_one_file(stream, basename, *, limit, need_bytes=False):
     return bytes(content) if need_bytes else hashed.hexdigest()
 
 
+BACKEND_RUNTIME_INPUTS = {
+    'business-backend/Dockerfile',
+    'business-backend/runtime/wolfi-backend-packages.lock.json',
+    'business-backend/runtime/wolfi-backend.apko.yaml',
+    'business-backend/runtime/wolfi-backend-jre-manifest.json',
+    'business-backend/runtime/wolfi_backend_build.py',
+    'frontend/docker/wolfi_build.py',
+    'frontend/docker/apko-source-tool-signature.json',
+}
+
+
 def backend_file(container, path, *, limit, need_bytes=False):
-    allowed = {'/app/app.jar', '/app/source-fingerprint.txt', '/app/runtime-probe-fingerprint.txt',
+    allowed = {'/app/backend-runtime-source-fingerprint.txt', '/app/app.jar', '/app/source-fingerprint.txt', '/app/runtime-probe-fingerprint.txt',
                '/app/runtime-probe/HealthProbe.class', '/app/runtime-probe/HealthProbe$Check.class'}
     if path not in allowed:
         raise ValueError('Unexpected backend runtime verification path')
@@ -257,6 +268,12 @@ def verify(project):
                 raise ValueError('Backend build input coverage is incomplete or unexpected')
             result['checkout_differences'] = compare(manifest, base)
             result['input_files'] = len(manifest)
+            runtime = parse_manifest(backend_file(container, '/app/backend-runtime-source-fingerprint.txt',
+                                                  limit=1024**2, need_bytes=True))
+            if set(runtime) != BACKEND_RUNTIME_INPUTS:
+                raise ValueError('Unexpected Backend runtime build inputs')
+            result['checkout_differences'].extend(compare(runtime, ROOT))
+            result['runtime_input_files'] = len(runtime)
             result['jar_sha256'] = backend_file(container, '/app/app.jar', limit=512*1024**2)
             probe = parse_manifest(backend_file(container, '/app/runtime-probe-fingerprint.txt', limit=4096, need_bytes=True))
             if set(probe) != {'HealthProbe.class', 'HealthProbe$Check.class'}:

@@ -412,7 +412,8 @@ jobs:
       - name: Require complete zero-finding scans for other unscoped images
         if: matrix.name != 'web' && matrix.name != 'tempo' && matrix.name != 'agent' && matrix.name != 'keycloak' && !contains(fromJSON('["alertmanager","etcd","loki","prometheus","otel-collector","milvus","storage-init"]'), matrix.name)
         run: >-
-          trivy image --scanners vuln,secret --list-all-pkgs
+          trivy image --image-src docker --ignorefile /dev/null --ignore-unfixed=false
+          --scanners vuln,secret --list-all-pkgs
           --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --timeout 10m
           --format json --output application-image.json deepresearch-scan-${{ matrix.name }}:ci
       - name: Require complete unfiltered zero-finding Web scan
@@ -472,9 +473,9 @@ jobs:
       - name: Fetch the exact native scanners for JVM checks
         if: matrix.native_jvm_profile != ''
         run: python scripts/prefetch_native_scanners_20261122.py
-      - name: Verify the actual Backend JRE, exact official Distroless runtime and complete raw findings
+      - name: Verify the actual Backend JRE, signed Wolfi packages and ELF origins and complete raw findings
         if: matrix.name == 'backend'
-        run: python scripts/check_backend_distroless_runtime.py --image deepresearch-scan-backend:ci --output-dir .cache/eval/native-jvm
+        run: python scripts/check_backend_wolfi_runtime.py --image deepresearch-scan-backend:ci --report application-image.json --output-dir .cache/eval/native-jvm
       - name: Keep original Keycloak JVM checks and assess only the exact source-fixed zlib
         if: matrix.name == 'keycloak'
         run: |

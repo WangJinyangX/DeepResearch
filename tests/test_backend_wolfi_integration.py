@@ -1,4 +1,5 @@
 import io
+import json
 import hashlib
 import tarfile
 import subprocess
@@ -10,7 +11,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from scripts import verify_runtime_source as source
+from scripts import check_backend_wolfi_runtime as gate, verify_runtime_source as source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,7 +39,9 @@ for tag in ('!reset', '!override'):
 def test_current_shell_free_backend_is_fixed_and_all_health_roles_are_explicit():
     recipe = (ROOT / 'business-backend/Dockerfile').read_text()
     assert 'FROM maven:3.9.11-eclipse-temurin-21@sha256:6fdc855a6ed81d288ca7ca37ac6ff5e9308b612485c0801d70b25a858c83d237 AS build' in recipe
-    assert 'FROM gcr.io/distroless/java21-debian13:nonroot@sha256:6346651abcb5366c643d3fa9cb7cf9b1239df4fa908c0c9244fb6bd7fead96f1' in recipe
+    assert 'FROM scratch\nCOPY --from=backend-wolfi-runtime-builder /out/rootfs/ /' in recipe
+    assert 'wolfi_backend_build.py verify-apko' in recipe
+    assert 'wolfi_backend_build.py materialize' in recipe
     assert 'USER 65532:65532' in recipe
     assert 'runtime/HealthProbe.java runtime/HealthProbeTest.java' in recipe
     assert 'sha256sum pom.xml Dockerfile maven-container-settings.xml' in recipe
@@ -118,3 +121,61 @@ def test_actual_synthetic_copy_watchdog_kills_only_its_own_blocked_child(monkeyp
     with pytest.raises(RuntimeError,match='whole-operation timeout'):
         source.backend_file('synthetic-no-docker','/app/source-fingerprint.txt',limit=4096,need_bytes=True)
     assert len(children)==1 and children[0].poll() is not None and time.monotonic()-start<4
+
+
+@pytest.mark.parametrize("case", ["success","body-failure","ambiguous-create","create-wrong-id",
+    "wrong-label","wrong-image","running","wrong-network","cleanup-failure"])
+def test_exact_owned_audit_container_lifecycle_is_fail_closed(monkeypatch, case):
+    # Pure synthetic Docker metadata. The real Docker daemon is never called.
+    img = "sha256:" + "a"*64
+    cid = "b"*64
+    state = {"name": None, "owner": None, "calls": [], "removed": False}
+
+    def fake_run(args, *, timeout=30):
+        assert args[0] == "docker" and timeout == 30
+        state["calls"].append(tuple(args))
+        cmd = args[1]
+        if cmd == "create":
+            assert args[2] == "--name" and args[4] == "--label"
+            name = args[3]
+            owner = args[5].split("=",1)[1]
+            assert args[5].startswith(gate.AUDIT_LABEL+"=") and name.endswith(owner)
+            assert args[6:] == ["--network", "none", "--entrypoint", "/usr/bin/java", img]
+            state.update(name=name, owner=owner)
+            if case == "ambiguous-create":
+                raise gate.native.NativeGateError("synthetic acknowledgement failure")
+            return (("c"*64 if case == "create-wrong-id" else cid)+"\n").encode()
+        if cmd == "inspect":
+            assert args[2:4] == ["--type","container"] and args[4] in [state["name"],cid]
+            row={"Id":cid,"Name":"/"+state["name"],"Image":img,
+                 "Config":{"Labels":{gate.AUDIT_LABEL:state["owner"]}},
+                 "State":{"Running":False,"Status":"created"},"HostConfig":{"NetworkMode":"none"}}
+            if case == "wrong-label":
+                row["Config"]["Labels"][gate.AUDIT_LABEL]="other"
+            if case == "wrong-image":
+                row["Image"]="sha256:"+"d"*64
+            if case == "running":
+                row["State"]["Running"]=True
+            if case == "wrong-network":
+                row["HostConfig"]["NetworkMode"]="bridge"
+            return json.dumps([row]).encode()
+        if cmd == "rm":
+            assert args == ["docker","rm",cid]
+            if case == "cleanup-failure":
+                raise gate.native.NativeGateError("synthetic cleanup failure")
+            state["removed"]=True
+            return cid.encode()
+        raise AssertionError("unexpected real operation")
+
+    monkeypatch.setattr(gate.native, "run", fake_run)
+    def use():
+        with gate.stopped_audit_container(img) as received:
+            assert received == cid
+            if case == "body-failure":
+                raise ValueError("synthetic body failure")
+    if case == "success":
+        use()
+    else:
+        with pytest.raises(ValueError):
+            use()
+    assert state["removed"] == (case in {"success","body-failure","ambiguous-create","create-wrong-id"})

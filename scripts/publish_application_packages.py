@@ -25,7 +25,7 @@ from frontend.docker.wolfi_build import LOCK as WEB_PACKAGE_LOCK, exact_lock, ve
 
 REPOSITORY = "WangJinyangX/DeepResearch"
 SERVICES = {"agent", "backend", "web"}
-BACKEND_DISTROLESS_PROFILE = ROOT / "deployment/security/backend-distroless-runtime-20261226.json"
+BACKEND_WOLFI_PROFILE = ROOT / "deployment/security/backend-wolfi-runtime.json"
 MANIFEST_ACCEPT = ", ".join([
     "application/vnd.docker.distribution.manifest.v2+json",
     "application/vnd.oci.image.manifest.v1+json",
@@ -63,7 +63,7 @@ def publication_scan_verdict(scan: dict, image: dict, diff_ids: list[str], start
             or metadata.get("ImageConfig", {}).get("architecture") != "amd64"):
         raise ValueError("Fresh image scan does not match the verified loaded archive")
     required = {"agent": {("os-pkgs", "debian"), ("lang-pkgs", "python-pkg")},
-                "backend": {("os-pkgs", "debian"), ("lang-pkgs", "jar")},
+                "backend": {("os-pkgs", "wolfi"), ("lang-pkgs", "jar")},
                 "web": {("os-pkgs", "wolfi"), ("lang-pkgs", "gobinary")}}[image["service"]]
     covered = set()
     unresolved, counts = [], Counter()
@@ -109,13 +109,12 @@ def verify_backend_native(image: dict, output: Path, environment: dict) -> dict:
     if 'sha256:' + hashlib.sha256(actual_config).hexdigest() != image['image_id']:
         raise ValueError('Loaded Backend differs from the accepted portable archive config')
     directory = output / 'native-backend'
-    verifier = ROOT / 'scripts/check_backend_distroless_runtime.py'
-    profile = json.loads(BACKEND_DISTROLESS_PROFILE.read_bytes())
-    require_signature = profile.get('official_signature_receipt_sha256')
-    if (profile.get('official_signature_verified') is not True or not isinstance(require_signature, str)
-            or not re.fullmatch(r'[0-9a-f]{64}', require_signature)):
-        raise ValueError('Official Backend signature identity is not bound to the current mandatory profile')
-    command = [sys.executable, str(verifier), '--image', image['archive_tag'], '--output-dir', str(directory)]
+    verifier = ROOT / 'scripts/check_backend_wolfi_runtime.py'
+    profile = json.loads(BACKEND_WOLFI_PROFILE.read_bytes())
+    raw = output / 'raw.json'
+    raw_sha = file_hash(raw)
+    command = [sys.executable, str(verifier), '--image', image['archive_tag'], '--output-dir', str(directory),
+               '--archive-config', image['image_id'], '--report', str(raw)]
     receipt = {'passed': False, 'command': command, 'accepted_image_id': image['image_id'],
                'actual_engine_id': inspection['Id'], 'native_consumer_sha256': file_hash(verifier)}
     path = output / 'native-backend-evidence.json'
@@ -133,16 +132,18 @@ def verify_backend_native(image: dict, output: Path, environment: dict) -> dict:
         if process.returncode != 0:
             raise ValueError('Backend native/full gate failed; no publication is authorized')
         summary = json.loads((directory / 'summary.json').read_bytes())
-        runtime = summary.get('runtime', {})
-        base = summary.get('official_base', {})
+        runtime = summary.get('raw_scope', {})
+        full = summary.get('actual_full_scope', {})
         if (summary.get('passed') is not True or summary.get('actual_image_id') != inspection['Id']
-                or summary.get('current_profile_sha256') != file_hash(BACKEND_DISTROLESS_PROFILE)
-                or summary.get('official_signature_receipt_sha256') != require_signature
-                or base.get('base_layer_prefix_exact') is not True or base.get('official_base_layer_count') != 34
-                or base.get('ordered_actual_diff_ids') != inspection['RootFS']['Layers']
-                or runtime.get('unresolved') != 0 or runtime.get('raw_findings') != 0
-                or runtime.get('verified_fixed') != 0 or runtime.get('risk_acceptance') is not False
-                or runtime.get('complete_package_identity_exact') is not True
+                or summary.get('current_profile_sha256') != file_hash(BACKEND_WOLFI_PROFILE)
+                or summary.get('apk_lock_sha256') != profile['apk_lock_sha256']
+                or summary.get('scan_image_id') != image['image_id']
+                or summary.get('ordered_actual_diff_ids') != inspection['RootFS']['Layers']
+                or summary.get('raw_scan_sha256') != raw_sha or file_hash(raw) != raw_sha
+                or runtime.get('raw_findings') != 0 or runtime.get('raw_secrets') != 0
+                or runtime.get('scanner_actual_OS_packages') != profile['package_count']
+                or full.get('actual_complete_APK_scope') != profile['package_count']
+                or full.get('same_native_JVM_identity_sha256') != profile['verified_native_identity_sha256']
                 or summary.get('raw_report_modified') is not False):
             raise ValueError('Backend native/full evidence is incomplete or belongs to another image')
         after, = json.loads(subprocess.check_output(['docker', 'image', 'inspect', image['archive_tag']]))

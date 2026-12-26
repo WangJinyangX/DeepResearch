@@ -1,1143 +1,1373 @@
 {
+  "actual_release_fields": {
+    "IMPLEMENTOR": "\"wolfi\"",
+    "IMPLEMENTOR_VERSION": "\"openjdk-21-21.0.13.1-r3\"",
+    "JAVA_RUNTIME_VERSION": "\"21.0.13.1+-wolfi-r3\"",
+    "JAVA_VERSION": "\"21.0.13.1\"",
+    "JAVA_VERSION_DATE": "\"2026-11-17\"",
+    "LIBC": "\"gnu\"",
+    "MODULES": "\"java.base java.compiler java.datatransfer java.xml java.prefs java.desktop java.instrument java.logging java.management java.security.sasl java.naming java.rmi java.management.rmi java.net.http java.scripting java.security.jgss java.transaction.xa java.sql java.sql.rowset java.xml.crypto java.se java.smartcardio jdk.accessibility jdk.charsets jdk.crypto.ec jdk.crypto.cryptoki jdk.dynalink jdk.httpserver jdk.incubator.vector jdk.internal.vm.ci jdk.internal.vm.compiler jdk.internal.vm.compiler.management jdk.jdwp.agent jdk.jfr jdk.jsobject jdk.localedata jdk.management jdk.management.agent jdk.management.jfr jdk.naming.dns jdk.naming.rmi jdk.net jdk.nio.mapmode jdk.random jdk.sctp jdk.security.auth jdk.security.jgss jdk.unsupported jdk.xml.dom jdk.zipfs\"",
+    "OS_ARCH": "\"x86_64\"",
+    "OS_NAME": "\"Linux\"",
+    "SOURCE": "\".:git:7a7090bd432d+\""
+  },
+  "actual_release_sha256": "deab9911ff4a6667e95108081ed19c6c6545b033b5154cd2e6b88b9c1b4d060f",
+  "canonical_jre_path": "/usr/lib/jvm/java-21-openjdk",
   "entries": {
-    "NOTICE": {
-      "bytes": 2400,
-      "sha256": "c02756bcd9fa8191bf0fda4451bc018414dd44ee35bf09922c24377a475e4b5a",
-      "type": "file"
-    },
     "bin/java": {
-      "bytes": 13024,
-      "sha256": "53b004005f9193f2027dfc244a575a8c4a42cf947248b7870ea96d91f330d2d1",
+      "bytes": 16256,
+      "mode": 493,
+      "sha256": "659c26d1d13c94c20e16670f6b3a16600e205ef2191323f8a99c31238dd02d18",
       "type": "file"
     },
     "bin/jfr": {
-      "bytes": 13088,
-      "sha256": "827395a3999b9d93aab5d156022d3496838055aabd9962190b6670ef67a79c73",
+      "bytes": 16320,
+      "mode": 493,
+      "sha256": "522f11a0c1533995cec0fd5b46fd1d32a1706ff3287476c1e253695b570f6a88",
       "type": "file"
     },
     "bin/jrunscript": {
-      "bytes": 13128,
-      "sha256": "880d2b6d7301a3bed282a13865a21b032a6851af9bb51af638d0913086ab3a3a",
+      "bytes": 16360,
+      "mode": 493,
+      "sha256": "c37af62a41156b12def4418c3bc22398c2bb04866dc30e6329593923c812f23d",
       "type": "file"
     },
     "bin/jwebserver": {
-      "bytes": 13096,
-      "sha256": "744b709569790fb80825e88bd220f06a27c10df2acc10abd55efe095c9fcedf6",
+      "bytes": 16328,
+      "mode": 493,
+      "sha256": "1cc650f0b586dbff739f3ea3e06a98d59102b0852ad31b756fa07f68bf7aadb5",
       "type": "file"
     },
     "bin/keytool": {
-      "bytes": 13088,
-      "sha256": "b1bfd61b8eeaf2a5df8805044213d7779c7d0327115182918915cb3b01747383",
+      "bytes": 16320,
+      "mode": 493,
+      "sha256": "e731c561728ed47aad54ca9e16e7cfc91b6369df520ab9539df03b13c8b07473",
       "type": "file"
     },
     "bin/rmiregistry": {
-      "bytes": 13120,
-      "sha256": "eff36116bf4aaf078cc47be7775b572529e541c127488b9ec3c214471df902ba",
+      "bytes": 16352,
+      "mode": 493,
+      "sha256": "64440f5ef0b3e6bf41ec1f716e6b50ab18eeace02c445ed698476089bfbce38a",
       "type": "file"
     },
     "conf/jaxp.properties": {
       "bytes": 7302,
+      "mode": 420,
       "sha256": "7d95c49465d0c836d608d02856d3b097934dfb5dc4bd2279affaf337d045b708",
       "type": "file"
     },
     "conf/logging.properties": {
       "bytes": 2732,
+      "mode": 420,
       "sha256": "b62d2733ab99556b108a1951d894c5a8d76b1ac7a00c02c388f9eb9be046c56f",
       "type": "file"
     },
     "conf/management/jmxremote.access": {
       "bytes": 3997,
+      "mode": 420,
       "sha256": "0c25d26ee212ca1e8c33f67c3c460d43fe849c3a1d23dbe341148517602b280c",
       "type": "file"
     },
     "conf/management/jmxremote.password.template": {
       "bytes": 5690,
+      "mode": 420,
       "sha256": "0273b6a6b9e20e6ce54c5aee70164028e0395063b2b7d39060a40b6495543dbf",
       "type": "file"
     },
     "conf/management/management.properties": {
       "bytes": 14988,
+      "mode": 420,
       "sha256": "07dffdd85b01c19bf46ca320a699aba48dd6b01043eb0bd6a9528c7993312bad",
       "type": "file"
     },
     "conf/net.properties": {
       "bytes": 7441,
+      "mode": 420,
       "sha256": "2e070ed1d97052f0ce8771ed2ef74a38d7c260a45fde7a3682c8844e5fdf58a4",
       "type": "file"
     },
     "conf/sdp/sdp.conf.template": {
       "bytes": 1455,
+      "mode": 420,
       "sha256": "e9441e51f0d29e25313d33a9005640f11ad93c27f01bc46a34bf02f2a98ffd6b",
       "type": "file"
     },
     "conf/security/java.policy": {
       "bytes": 2294,
+      "mode": 420,
       "sha256": "d51bcab7ed301caeff3779a5e777e6019864cecee5e2abc102ef991b0de77af2",
       "type": "file"
     },
     "conf/security/java.security": {
       "bytes": 73677,
+      "mode": 420,
       "sha256": "765deb3063e08c65adf15516df1282dc09f5c8531a92b6ccfc7f008a4adafbd1",
       "type": "file"
     },
     "conf/security/policy/README.txt": {
       "bytes": 2390,
+      "mode": 420,
       "sha256": "6da0747334b0fea7592fd92614b2bbc8b126535e129b1fee483774d914e98eb5",
       "type": "file"
     },
     "conf/security/policy/limited/default_US_export.policy": {
       "bytes": 146,
+      "mode": 420,
       "sha256": "758b930a526fc670ab7537f8c26321527050a31f5f42149a2dda623c56a0a1a9",
       "type": "file"
     },
     "conf/security/policy/limited/default_local.policy": {
       "bytes": 647,
+      "mode": 420,
       "sha256": "2b2627548e61316150d47ffc3e6cad465ca05b3cccd4785eb7d21aa7baa0f441",
       "type": "file"
     },
     "conf/security/policy/limited/exempt_local.policy": {
       "bytes": 566,
+      "mode": 420,
       "sha256": "8c3d7648abcd95a272ce12db870082937f4d7f6878d730d83cb7fbb31eb8b2c9",
       "type": "file"
     },
     "conf/security/policy/unlimited/default_US_export.policy": {
       "bytes": 146,
+      "mode": 420,
       "sha256": "758b930a526fc670ab7537f8c26321527050a31f5f42149a2dda623c56a0a1a9",
       "type": "file"
     },
     "conf/security/policy/unlimited/default_local.policy": {
       "bytes": 193,
+      "mode": 420,
       "sha256": "8d8a318e6d90dfd7e26612d2b6385aa704f686ca6134c551f8928418d92b851a",
       "type": "file"
     },
     "conf/sound.properties": {
       "bytes": 1210,
+      "mode": 420,
       "sha256": "299c2360b6155eb28990ec49cd21753f97e43442fe8fab03e04f3e213df43a66",
       "type": "file"
     },
+    "jre": {
+      "mode": 511,
+      "target": ".",
+      "type": "symlink"
+    },
     "legal/java.base/ADDITIONAL_LICENSE_INFO": {
       "bytes": 2114,
+      "mode": 292,
       "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916",
       "type": "file"
     },
     "legal/java.base/ASSEMBLY_EXCEPTION": {
       "bytes": 1514,
+      "mode": 292,
       "sha256": "75292f03bf23d3db7c985aecc191029b93883200721ed23ed34a2e601463df33",
       "type": "file"
     },
     "legal/java.base/LICENSE": {
       "bytes": 19274,
+      "mode": 292,
       "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726",
       "type": "file"
     },
     "legal/java.base/aes.md": {
       "bytes": 1444,
+      "mode": 292,
       "sha256": "45c6d4da48325edfbff3dcf71c704e504c057904435ed23c6d57046d551eb69d",
       "type": "file"
     },
     "legal/java.base/asm.md": {
       "bytes": 1582,
+      "mode": 292,
       "sha256": "683be15695bd248272d60f5b7fbe5e126a935ea6bf231a624a9aa164733e1d1d",
       "type": "file"
     },
     "legal/java.base/c-libutl.md": {
       "bytes": 1556,
+      "mode": 292,
       "sha256": "bef40679922d6fdfb7e4ddb223ad6722300f6054ba737bbf6188d60fcec517f9",
       "type": "file"
     },
     "legal/java.base/cldr.md": {
       "bytes": 9601,
+      "mode": 292,
       "sha256": "19515e14a240e022640e95b61b5095127fa9690755950b4a2b0a02e783e08163",
       "type": "file"
     },
     "legal/java.base/gcc.md": {
       "bytes": 128099,
+      "mode": 292,
       "sha256": "589e34f142cdf7d1430daa573e61c2e3dd0330c9eb5a2c00d4a98b3a4450810b",
       "type": "file"
     },
     "legal/java.base/icu.md": {
       "bytes": 30197,
+      "mode": 292,
       "sha256": "1bf28459c6e0af9f3429f4f8becd1668d6544055f8df240277456bc4b3d8a752",
       "type": "file"
     },
     "legal/java.base/public_suffix.md": {
       "bytes": 17783,
+      "mode": 292,
       "sha256": "861de1e4992a7d28f1de25c73cd50d26a94779ebd749c0643fecfa56442c3429",
       "type": "file"
     },
     "legal/java.base/siphash.md": {
       "bytes": 8256,
+      "mode": 292,
       "sha256": "5a792b5a74ad2a5f3d6a7ad8b7a841116e58a772c18bc6e392320a365b222c76",
       "type": "file"
     },
     "legal/java.base/unicode.md": {
       "bytes": 9078,
+      "mode": 292,
       "sha256": "6f72f10d166b2c2e8a395e03e734c5afc852b59aeca73ced124f6b9c96268d53",
       "type": "file"
     },
-    "legal/java.base/zlib.md": {
-      "bytes": 1010,
-      "sha256": "c9c70c36a1f0325e8788771906202d42ba6ab4205caca44ec0f665707e83226b",
-      "type": "file"
-    },
     "legal/java.compiler/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.compiler/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.compiler/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.datatransfer/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.datatransfer/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.datatransfer/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.desktop/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.desktop/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.desktop/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.desktop/colorimaging.md": {
       "bytes": 167,
+      "mode": 292,
       "sha256": "04d61e3e8e71dd452ebe52008af5378d9f6640d14578aeb515dc5375973b0189",
-      "type": "file"
-    },
-    "legal/java.desktop/freetype.md": {
-      "bytes": 30465,
-      "sha256": "2bd2fcac6bc28990b35561035f9e664589bc8be7ebb8a6b17739f48540d0f1eb",
-      "type": "file"
-    },
-    "legal/java.desktop/giflib.md": {
-      "bytes": 1689,
-      "sha256": "206aab89ec75968e48a6a1ed6df7d8b9bfb7aea12cbe4c9345d93e5d97460a25",
       "type": "file"
     },
     "legal/java.desktop/harfbuzz.md": {
       "bytes": 3629,
+      "mode": 292,
       "sha256": "5ec7cba7f8e7fc3a089213140aab6fa1b3bd5bf8a91bf8bddb3b8d315fc5f7d0",
-      "type": "file"
-    },
-    "legal/java.desktop/jpeg.md": {
-      "bytes": 3474,
-      "sha256": "c1dfb9719a71ad9f861f8728550542d681e25c8ef40e6393606e6e2a0c1d653a",
-      "type": "file"
-    },
-    "legal/java.desktop/lcms.md": {
-      "bytes": 2654,
-      "sha256": "843f9f6fa9c3f8109fcf4d5fe74caf7f2ae8e9bcd92238e4aff2d428c932b24b",
-      "type": "file"
-    },
-    "legal/java.desktop/libpng.md": {
-      "bytes": 7556,
-      "sha256": "7cfe7b6d6e6f73deec9c2e5f3a935b29b459c65f3c291359a71cce2313f3d132",
       "type": "file"
     },
     "legal/java.desktop/mesa3d.md": {
       "bytes": 5732,
+      "mode": 292,
       "sha256": "63f4e6f75caebbccb95d903fb43e46ac7111b3624d0a34f146b276d7d9e7b152",
       "type": "file"
     },
     "legal/java.desktop/pipewire.md": {
       "bytes": 1479,
+      "mode": 292,
       "sha256": "56a8fb1652c70ac204d13bb52ca4d678162e7d21a97d10209c2a633de8082de0",
       "type": "file"
     },
     "legal/java.desktop/xwd.md": {
       "bytes": 1348,
+      "mode": 292,
       "sha256": "1d4ffa93c87f35084b02a7aa90a21084b4019db4fe1003c2e5ce775b4a384f59",
       "type": "file"
     },
     "legal/java.instrument/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.instrument/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.instrument/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.logging/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.logging/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.logging/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.management.rmi/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.management.rmi/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.management.rmi/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.management/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.management/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.management/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.naming/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.naming/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.naming/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.net.http/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.net.http/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.net.http/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.prefs/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.prefs/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.prefs/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.rmi/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.rmi/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.rmi/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.scripting/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.scripting/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.scripting/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.se/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.se/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.se/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.security.jgss/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.security.jgss/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.security.jgss/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.security.sasl/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.security.sasl/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.security.sasl/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.smartcardio/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.smartcardio/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.smartcardio/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.smartcardio/pcsclite.md": {
       "bytes": 2155,
+      "mode": 292,
       "sha256": "b39ce363c281ed36e937f9e6c03311d7dbf0b20d3614dde084130c2a10909692",
       "type": "file"
     },
     "legal/java.sql.rowset/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.sql.rowset/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.sql.rowset/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.sql/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.sql/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.sql/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.transaction.xa/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.transaction.xa/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.transaction.xa/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.xml.crypto/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.xml.crypto/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.xml.crypto/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.xml.crypto/santuario.md": {
       "bytes": 11505,
+      "mode": 292,
       "sha256": "d08690d25f660f145c73365d260ed522cd0aace8a0e1396706551b7a1ae8c9a3",
       "type": "file"
     },
     "legal/java.xml/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/java.xml/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/java.xml/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/java.xml/bcel.md": {
       "bytes": 11196,
+      "mode": 292,
       "sha256": "cd578186ad93de46cca29ec8ace2b11f9da751987f3f140e6095c528596cc8c1",
       "type": "file"
     },
     "legal/java.xml/dom.md": {
       "bytes": 3761,
+      "mode": 292,
       "sha256": "6686e8877667584a3a7c07344baadca1a03e29f677162d87c3c0811e990d1148",
       "type": "file"
     },
     "legal/java.xml/jcup.md": {
       "bytes": 1448,
+      "mode": 292,
       "sha256": "8d5dcfdf50455a3c34c753a98f21e953248af200415a9084e3f102cb6c43b8bf",
       "type": "file"
     },
     "legal/java.xml/xalan.md": {
       "bytes": 13477,
+      "mode": 292,
       "sha256": "c27eb875da4be683d4d7422be986e5e30f636ede31958ff1d39f9cd6109e7a00",
       "type": "file"
     },
     "legal/java.xml/xerces.md": {
       "bytes": 11848,
+      "mode": 292,
       "sha256": "4a6bf6b367193ee68681cb2d9fed30ffc5d62dd2d477bd62e0271707d71b3244",
       "type": "file"
     },
     "legal/jdk.accessibility/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.accessibility/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.accessibility/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.charsets/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.charsets/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.charsets/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.crypto.cryptoki/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.crypto.cryptoki/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.crypto.cryptoki/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.crypto.cryptoki/pkcs11cryptotoken.md": {
       "bytes": 4095,
+      "mode": 292,
       "sha256": "1f36ff1342a581142c858f90064e20633d43529ac82adb85345bd902a14e18b2",
       "type": "file"
     },
     "legal/jdk.crypto.cryptoki/pkcs11wrapper.md": {
       "bytes": 2131,
+      "mode": 292,
       "sha256": "371974b1fca3744a3892c7ee1fcc593b8b4281fc218f4cafd2f709e9df5fd81d",
       "type": "file"
     },
     "legal/jdk.crypto.ec/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.crypto.ec/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.crypto.ec/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.dynalink/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.dynalink/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.dynalink/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.dynalink/dynalink.md": {
       "bytes": 1502,
+      "mode": 292,
       "sha256": "17312591cabee3ef6c34ed8897d92e4e361ba9cea41ec00dcd61a322a8fc2cdb",
       "type": "file"
     },
     "legal/jdk.httpserver/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.httpserver/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.httpserver/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.incubator.vector/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.incubator.vector/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.incubator.vector/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.internal.vm.ci/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.internal.vm.ci/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.internal.vm.ci/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.internal.vm.compiler.management/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.internal.vm.compiler.management/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.internal.vm.compiler.management/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.internal.vm.compiler/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.internal.vm.compiler/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.internal.vm.compiler/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.jdwp.agent/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.jdwp.agent/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.jdwp.agent/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.jfr/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.jfr/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.jfr/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.jsobject/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.jsobject/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.jsobject/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.localedata/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.localedata/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.localedata/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.localedata/cldr.md": {
+      "mode": 511,
       "target": "../java.base/cldr.md",
       "type": "symlink"
     },
     "legal/jdk.localedata/thaidict.md": {
       "bytes": 1346,
+      "mode": 292,
       "sha256": "c326144a2351c9608fa708b5d7d3c5a3da03e82b66479b128e9db4969539824a",
       "type": "file"
     },
     "legal/jdk.management.agent/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.management.agent/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.management.agent/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.management.jfr/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.management.jfr/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.management.jfr/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.management/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.management/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.management/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.naming.dns/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.naming.dns/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.naming.dns/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.naming.rmi/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.naming.rmi/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.naming.rmi/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.net/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.net/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.net/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.nio.mapmode/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.nio.mapmode/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.nio.mapmode/LICENSE": {
+      "mode": 511,
+      "target": "../java.base/LICENSE",
+      "type": "symlink"
+    },
+    "legal/jdk.random/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
+      "target": "../java.base/ADDITIONAL_LICENSE_INFO",
+      "type": "symlink"
+    },
+    "legal/jdk.random/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
+      "target": "../java.base/ASSEMBLY_EXCEPTION",
+      "type": "symlink"
+    },
+    "legal/jdk.random/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.sctp/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.sctp/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.sctp/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.security.auth/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.security.auth/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.security.auth/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.security.jgss/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.security.jgss/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.security.jgss/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.unsupported/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.unsupported/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.unsupported/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.xml.dom/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.xml.dom/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.xml.dom/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "legal/jdk.zipfs/ADDITIONAL_LICENSE_INFO": {
+      "mode": 511,
       "target": "../java.base/ADDITIONAL_LICENSE_INFO",
       "type": "symlink"
     },
     "legal/jdk.zipfs/ASSEMBLY_EXCEPTION": {
+      "mode": 511,
       "target": "../java.base/ASSEMBLY_EXCEPTION",
       "type": "symlink"
     },
     "legal/jdk.zipfs/LICENSE": {
+      "mode": 511,
       "target": "../java.base/LICENSE",
       "type": "symlink"
     },
     "lib/classlist": {
       "bytes": 77098,
+      "mode": 420,
       "sha256": "e5ef97a1545ec5d99da80d2216620b71e0d43022f2333b36242121d05f61b6b1",
       "type": "file"
     },
     "lib/jexec": {
-      "bytes": 12488,
-      "sha256": "67690e6a5fd09cf1e3958df770cd11b0f63683480e101f2a1a52e444b9b573ce",
+      "bytes": 16696,
+      "mode": 493,
+      "sha256": "49fbe48ae220e7768f569ba751ec36a3e19b20283471ec556c12cb76ad92339a",
       "type": "file"
     },
     "lib/jfr/default.jfc": {
       "bytes": 37449,
+      "mode": 420,
       "sha256": "4fed4b508c5f1b69578293df84f94a63752f86b4259d97e12884e3b2ec56ef50",
       "type": "file"
     },
     "lib/jfr/profile.jfc": {
       "bytes": 37401,
+      "mode": 420,
       "sha256": "485fb90dbecee9a950c45247464351162b1eb0c35387fbb929f002c600807251",
       "type": "file"
     },
     "lib/jrt-fs.jar": {
-      "bytes": 110125,
-      "sha256": "e7e1d88db2595edc17268445872632fc1ff409e8d6464538fafe6ab224e1fd99",
+      "bytes": 110115,
+      "mode": 420,
+      "sha256": "ea59031dfbe642da88449669499a88ee5e0343a82ed9349555fc915d48ddd7cf",
       "type": "file"
     },
     "lib/jspawnhelper": {
-      "bytes": 17888,
-      "sha256": "0ef4483ccc8169a557b09a310756df2ae255f211a767646739c4041b814ae57d",
+      "bytes": 22224,
+      "mode": 493,
+      "sha256": "fc9fc4ce65f57b630045f3c8dee738fcd92095c1071fac90f136781e7e9ef7ad",
       "type": "file"
     },
     "lib/jvm.cfg": {
       "bytes": 29,
+      "mode": 420,
       "sha256": "aa9efb969444c1484e29adecab55a122458090616e766b2f1230ef05bc3867e0",
       "type": "file"
     },
     "lib/libawt.so": {
-      "bytes": 814360,
-      "sha256": "69d93576b956a575f602717e49d91787b0a638c115e76b5423a5a8493487d66b",
+      "bytes": 952984,
+      "mode": 420,
+      "sha256": "89fbebf90a7d70640a8337bb3574dce1b808325e392f1e5bcec83fd5add25142",
       "type": "file"
     },
     "lib/libawt_headless.so": {
-      "bytes": 39160,
-      "sha256": "9558d01efbb50877a0765c10680569430b0f0345da4a560c8535d98977976e16",
-      "type": "file"
-    },
-    "lib/libawt_xawt.so": {
-      "bytes": 595888,
-      "sha256": "50d6529cb92a4dc3491633b640c14014f1945fa9c52ebd895a7b0d87d1cd7d27",
+      "bytes": 46608,
+      "mode": 420,
+      "sha256": "37111a49f4769628d087b400e6aac90cf741d2ade9f42c639965121c56f9eeed",
       "type": "file"
     },
     "lib/libdt_socket.so": {
-      "bytes": 28248,
-      "sha256": "4146c75cee6373ee5ccdf8dad554a71b73cbbf213f318ea15987ee266560e569",
+      "bytes": 40480,
+      "mode": 420,
+      "sha256": "745511eba63675dc479244a240584eb934c0cc163ae3c98892cb0edfb03a4afe",
       "type": "file"
     },
     "lib/libextnet.so": {
-      "bytes": 13648,
-      "sha256": "173a6d21ef4cff001d06023e07ff45ab6bd92dd5a1dcddc2b1888cca25b8c989",
+      "bytes": 16872,
+      "mode": 420,
+      "sha256": "e5d1598833570f8801c83eaa15ac5c7511864eb5db999ce1f699f88a3a5e72da",
       "type": "file"
     },
     "lib/libfontmanager.so": {
-      "bytes": 1952112,
-      "sha256": "933e2dbdcde611258836c899e274b18d7a77e5e61c8fe7f5811306cab96a4d95",
-      "type": "file"
-    },
-    "lib/libfreetype.so": {
-      "bytes": 761648,
-      "sha256": "5d5710ae2e98f6ba756c63734da270287b7e15e12521c641cdeee4cf228dc682",
+      "bytes": 2147056,
+      "mode": 420,
+      "sha256": "d54c160941b71d5c85055dd16bb5e7a801dc66ecd011df4631de860b420b2959",
       "type": "file"
     },
     "lib/libinstrument.so": {
-      "bytes": 55272,
-      "sha256": "fb6e080bb6faeb49dd26838d692359b980a1affc79e54c62e2c4d2f55d021b06",
+      "bytes": 62840,
+      "mode": 420,
+      "sha256": "9aad03fd444a515b03bad9b343556cfcc836e5f9b3d512f7ec180caafcb95aa6",
       "type": "file"
     },
     "lib/libj2gss.so": {
-      "bytes": 47752,
-      "sha256": "67af5e879f7a5101e5b9c39ce2f2790e2e9a53f704962a3cfabadb9e04069911",
+      "bytes": 55120,
+      "mode": 420,
+      "sha256": "f27ebcc7d7fa44c171cb71ab38915b5a8d7e3a3d9cf4c41c9803d2a23a52d582",
       "type": "file"
     },
     "lib/libj2pcsc.so": {
-      "bytes": 18152,
-      "sha256": "1d1c26c8c06a09c6e65bc99df6456923ef747512038c94e1f37ed1a87e33b643",
+      "bytes": 21416,
+      "mode": 420,
+      "sha256": "06373a05c1070965cc4ae051054851afdbcf4cf3cc84dd867c93ae02ded9d757",
       "type": "file"
     },
     "lib/libj2pkcs11.so": {
-      "bytes": 97400,
-      "sha256": "1c3f0beed9db0a66726fef823e0e93ebe32409da0f52b93a88a8ef9f95c503d7",
+      "bytes": 106432,
+      "mode": 420,
+      "sha256": "5b01fd4870fc1d925d24aa11cd55db802917bb26eb53f7238ef74ffa29d779a9",
       "type": "file"
     },
     "lib/libjaas.so": {
-      "bytes": 12504,
-      "sha256": "42ea65927af56d8b9c314cd44d6a72825aef6bdd189cd1dc69c044a4097f8f82",
+      "bytes": 15848,
+      "mode": 420,
+      "sha256": "a12cb6cdc200797066910fa10c619809727c84a258aeeb010ba1e4c35f256c90",
       "type": "file"
     },
     "lib/libjava.so": {
-      "bytes": 178952,
-      "sha256": "56f7d858d881a18a1e21d043029a9c7a90cf69b4bb0263085860b2bc430bed3b",
+      "bytes": 190192,
+      "mode": 420,
+      "sha256": "41376bd40c66641de882479ac60c6915a8aea6f8c512dfa5c194939ead30e174",
       "type": "file"
     },
     "lib/libjavajpeg.so": {
-      "bytes": 236520,
-      "sha256": "c887918a56f143950c87671180ff5472f6e8f4df226d9e84134ed1bd2e4c2a47",
-      "type": "file"
-    },
-    "lib/libjawt.so": {
-      "bytes": 8384,
-      "sha256": "9ba85f1d07213bee88c51ad904b4ebe95117027743490a54f1bc93f1eb1af23b",
+      "bytes": 54608,
+      "mode": 420,
+      "sha256": "d2f02fa1d6c969ac0782d8b16cb09b07000316eb06a868e3448d2f602ab34c76",
       "type": "file"
     },
     "lib/libjdwp.so": {
-      "bytes": 298752,
-      "sha256": "25b8f2fa34a96cbe4af0478bc64c562277adaa657f032a867c4314e2694946db",
+      "bytes": 315072,
+      "mode": 420,
+      "sha256": "83f12d8e2f9d21dfc9e5988f7f42727a7efd9268232a3e0d2efe1d77669223ae",
       "type": "file"
     },
     "lib/libjimage.so": {
-      "bytes": 146352,
-      "sha256": "d10da4a9df32a1d8b6337fc6906d8fee0a039ce2ff54afbacb14c67e2501d23e",
+      "bytes": 179528,
+      "mode": 420,
+      "sha256": "2df93f451d7531c33c24de75371162a05064fce70dbc2850c7449f58330541f6",
       "type": "file"
     },
     "lib/libjli.so": {
-      "bytes": 116440,
-      "sha256": "7f7bd8900b1bd644c30afc13be7db09311332f2bce77bba41f5ad03b575639d5",
+      "bytes": 82328,
+      "mode": 420,
+      "sha256": "1328f3e48f24241252ed4d8f0fbe0a0d1e7fdecf1fb23a9af5fd580d7fbca115",
       "type": "file"
     },
     "lib/libjsig.so": {
-      "bytes": 13400,
-      "sha256": "2159c94dbc4c8985380cb85f87b205f3c2e4fc472eaddf205beb0183ff458c4d",
-      "type": "file"
-    },
-    "lib/libjsound.so": {
-      "bytes": 81008,
-      "sha256": "9f6fd223d1fec6d5b350c7f8749f0d73474fa3004e58c4bbac7674863b98e065",
+      "bytes": 16760,
+      "mode": 420,
+      "sha256": "1945518a5000caf1235b2bf10c82461df6df39ab9b7c6aeaa2fdf676d4decfc4",
       "type": "file"
     },
     "lib/libjsvml.so": {
-      "bytes": 867160,
-      "sha256": "d92533111db85e088672741c1bf7571fae2dd2ec0534d054248bcd42fce9af86",
+      "bytes": 870896,
+      "mode": 420,
+      "sha256": "7f9670548ebdc4a224c5fd83587db4818fe25e6855df18144189c7bf474dec60",
       "type": "file"
     },
     "lib/liblcms.so": {
-      "bytes": 607744,
-      "sha256": "fb46dca586aade087291c7987aaeeb2c38fb65b83a33bdd671ec3cf6476553a6",
+      "bytes": 26200,
+      "mode": 420,
+      "sha256": "2c0e2a888d2e8012a5bee6f7a729220bedc60d71548dd1b6c7114793463d66c6",
       "type": "file"
     },
     "lib/libmanagement.so": {
-      "bytes": 26104,
-      "sha256": "62230d38891049ed218ff873f35372ea17a02e473d27f983a20b06e40712a3f7",
+      "bytes": 25264,
+      "mode": 420,
+      "sha256": "6a6892f2044ef9b04cbd941de172013af5ed8ff3f199954f7f4d15bd9812ab95",
       "type": "file"
     },
     "lib/libmanagement_agent.so": {
-      "bytes": 8432,
-      "sha256": "d937419f43619ec20ed66b9ff6c77ea776c1a91a8e0739a7ac167fafade2f8bb",
+      "bytes": 15696,
+      "mode": 420,
+      "sha256": "0e9ab59004e564f93390488ce8530a948b2e70fdf2683d7c844c56dca11d54b6",
       "type": "file"
     },
     "lib/libmanagement_ext.so": {
-      "bytes": 33656,
-      "sha256": "f45518652499a2fe3beb980024c1105badfe3fc3311d44394a5d0095a3db4b62",
+      "bytes": 37264,
+      "mode": 420,
+      "sha256": "6abd435d3d04b322062d4b499c8d08c998430616fc0e5169d33dbb41ceadb57c",
       "type": "file"
     },
     "lib/libmlib_image.so": {
-      "bytes": 607904,
-      "sha256": "14041dc02554aab767386621a06dcd07e0a6bd6bb42fe248e856057f76fcf379",
+      "bytes": 537152,
+      "mode": 420,
+      "sha256": "555b278b1f2444d9ce43136c0f29963056c128da3ae00752f7bf88aa2db714d1",
       "type": "file"
     },
     "lib/libnet.so": {
-      "bytes": 62016,
-      "sha256": "335e9553c5b6dc0c93a08e30956307703f2ba548f1ed423162bb5f5f1dd4faa9",
+      "bytes": 69864,
+      "mode": 420,
+      "sha256": "131c6b60d011b19902e352de7cf0149b8876e079ef975699fb08cf1ab501d1fc",
       "type": "file"
     },
     "lib/libnio.so": {
-      "bytes": 105448,
-      "sha256": "3f1571d7d2e6541722cbca284c6f5566678ea9275b2c12d8e708b78f9e8afae1",
+      "bytes": 113976,
+      "mode": 420,
+      "sha256": "f473864690dd4fcdbca1885919265c68b2727e5179e69bf7bc746e4775fb59f4",
       "type": "file"
     },
     "lib/libprefs.so": {
-      "bytes": 12616,
-      "sha256": "65393d4e13098005e85c398458a6cafde57a7414f396b7024bb0688ac549b233",
+      "bytes": 15872,
+      "mode": 420,
+      "sha256": "f34bcf3986bf23bf49af9a2a7e4ec2521aafd333d9ecc2f68ed0ba09870819c6",
       "type": "file"
     },
     "lib/librmi.so": {
-      "bytes": 8128,
-      "sha256": "8748412e1fba436102dd9b9f8bc9fe28a0e5f2e431ee986541e742e66576a461",
+      "bytes": 15416,
+      "mode": 420,
+      "sha256": "0866735b1faafde52cd991385cc03bd6d5b56c08d27b6ed6cd5fa5013b0d42c7",
       "type": "file"
     },
     "lib/libsctp.so": {
-      "bytes": 28656,
-      "sha256": "0fab4a221d17b582bef1613484d06845a985d4bddcdfbca8efaaed9ac69662bf",
-      "type": "file"
-    },
-    "lib/libsplashscreen.so": {
-      "bytes": 371240,
-      "sha256": "e9bf169f088afbfe2f5caad1c120c6e57b719d8a02f63895afcd95f78b469250",
+      "bytes": 36112,
+      "mode": 420,
+      "sha256": "de12248c8238ecd4bfd1d041e8d8284fa369a297493d63c6098b46cbfbb4a073",
       "type": "file"
     },
     "lib/libsyslookup.so": {
-      "bytes": 8144,
-      "sha256": "7c4319f69134d62021e255b3b4fc55713c53604eb958517031c4caec9152aa67",
+      "bytes": 15264,
+      "mode": 420,
+      "sha256": "fb2c985fc32ae35d73525918db635e050ebeeb456f0b47dfd38a30ec8f4423be",
       "type": "file"
     },
     "lib/libverify.so": {
-      "bytes": 64704,
-      "sha256": "fc37ae5af2ca6b7835049dc13fce6f963b9c8f9acdc9760dd57872635fbfc997",
+      "bytes": 68568,
+      "mode": 420,
+      "sha256": "4fa8dcf222d1c562b6b7372b9af35f09a6a10bdc039a953f359c7aafdedb43f6",
       "type": "file"
     },
     "lib/libzip.so": {
-      "bytes": 125152,
-      "sha256": "8ba3dfed7655a7c93f3f10ca28840991739f9f2ef0333235bfb61f8a5d54d000",
+      "bytes": 45312,
+      "mode": 420,
+      "sha256": "675f61712519ae0589b8607e05cf0387c551c3f84acfa1ac63ecd213e94a5156",
       "type": "file"
     },
     "lib/modules": {
-      "bytes": 101282139,
-      "sha256": "e0fde5a7352427381802e893be3cf3e732acfc22b25c5ec7c9eac6aeb2584c58",
+      "bytes": 101330329,
+      "mode": 420,
+      "sha256": "18312f597f18205490749b85f2a6c6cdeb55a461d6ac4a05398ccef6ba8f0b1f",
       "type": "file"
     },
     "lib/psfont.properties.ja": {
       "bytes": 3793,
+      "mode": 420,
       "sha256": "5a4bd51b969bf187ff86d94f4a71fdfbfa602762975fa3c73d264b4575f7c78f",
       "type": "file"
     },
     "lib/psfontj2d.properties": {
       "bytes": 11390,
+      "mode": 420,
       "sha256": "780c565d5af3ee6f68b887b75c041cdf46a0592f67012f12eeb691283e92630a",
       "type": "file"
     },
     "lib/security/blocked.certs": {
       "bytes": 5608,
+      "mode": 420,
       "sha256": "2596bb6dda83c66d96c5a252d7b2ae1f24cc1ae3f1890223b4f3591a8d52bf10",
       "type": "file"
     },
     "lib/security/cacerts": {
-      "target": "/etc/ssl/certs/adoptium/cacerts",
+      "mode": 511,
+      "target": "/etc/ssl/certs/java/cacerts",
       "type": "symlink"
     },
     "lib/security/default.policy": {
       "bytes": 10742,
+      "mode": 420,
       "sha256": "9b77a722ab832082b8f9312f72da1528989a3ca1b9fa4f9bf32767dfd5ebe099",
       "type": "file"
     },
     "lib/security/public_suffix_list.dat": {
       "bytes": 227396,
+      "mode": 420,
       "sha256": "16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3",
       "type": "file"
     },
     "lib/server/classes.jsa": {
       "bytes": 13516800,
-      "sha256": "c2289b4d8fccd190899743b0497aadb937388068760f7152389fbbb29af77463",
+      "mode": 292,
+      "sha256": "457e53dfc0b1a1e08e12b13a74f62a374fa4d798e85d7df56f9033dbea1ba031",
       "type": "file"
     },
     "lib/server/classes_nocoops.jsa": {
-      "bytes": 13914112,
-      "sha256": "64495bbbe95b198d893c465f6bc8cb32293e2c2b13038bb3b6c669f70fc1dcb9",
+      "bytes": 13918208,
+      "mode": 292,
+      "sha256": "34296dfd475e8cbcc3585d3b82b92a1ff5f797f79d9c437368ddb06c38f115f8",
       "type": "file"
     },
     "lib/server/libjsig.so": {
-      "bytes": 13400,
-      "sha256": "2159c94dbc4c8985380cb85f87b205f3c2e4fc472eaddf205beb0183ff458c4d",
+      "bytes": 16760,
+      "mode": 420,
+      "sha256": "1945518a5000caf1235b2bf10c82461df6df39ab9b7c6aeaa2fdf676d4decfc4",
       "type": "file"
     },
     "lib/server/libjvm.so": {
-      "bytes": 27057304,
-      "sha256": "f6c4dcd984093b304b5222ab0cc316adcc5e84e5e7e9c9dfb92b6cf4d1c315a2",
+      "bytes": 28552568,
+      "mode": 420,
+      "sha256": "725a6f4f064aa2f4c9bb822ab61b239d334f65cf6ec8b3003ded32a8775f8820",
       "type": "file"
     },
     "lib/tzdb.dat": {
       "bytes": 103988,
+      "mode": 420,
       "sha256": "d520bcca7a8fc01b48cb040b5b0d605e0236750baad303459c94a8345ad987de",
       "type": "file"
     },
     "release": {
-      "bytes": 1628,
-      "sha256": "782fc2a8b1aabcaf5b856dfb4dedd787b62c6ac0f20a7bb2235f1567996eacca",
+      "bytes": 1010,
+      "mode": 420,
+      "sha256": "deab9911ff4a6667e95108081ed19c6c6545b033b5154cd2e6b88b9c1b4d060f",
       "type": "file"
     }
-  }
+  },
+  "schema": "deepresearch-Wolfi-headless-exact-signed-APK-JRE-file-manifest/1",
+  "source_identity": {
+    "actual_payload_expanded_bytes": 165176832,
+    "compressed_payload_sha256": "5dfc27e47e33b6c2fb2251d82b830d35cfad9afe1ad145d2c094b57a86acc993",
+    "package": "openjdk-21-jre-headless",
+    "signed_control_checksum": "Q1Jl3K/UwDcJZ9pUC6hG2XNW8pJ+4=",
+    "version": "21.0.13.1-r3",
+    "whole_apk_sha256": "da91e87c538b94a8f65ac9d282320b68d840efccef161092bedb6f5d7d182449"
+  },
+  "verified_entries": 249,
+  "verified_regular_bytes": 164726731
 }

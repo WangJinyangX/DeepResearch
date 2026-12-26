@@ -146,7 +146,7 @@ def matrices(configuration, root):
                             "native_jvm_profile": "keycloak" if "keycloak" in services else ""}
                            for image, services in sorted(by_reference.items())]}
     custom_matrix = {"include": [{"name": services[0], "context": key[0], "dockerfile": key[1], "services": ",".join(services),
-                                 "native_jvm_profile": "keycloak" if "keycloak" in services else "business-java-distroless" if "backend" in services else ""}
+                                 "native_jvm_profile": "keycloak" if "keycloak" in services else "business-java-wolfi" if "backend" in services else ""}
                                 for key, services in sorted(custom.items())]}
     return matrix, custom_matrix
 
