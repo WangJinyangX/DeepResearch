@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from backend.core.db import uid
 from backend.core.reliability import Execution, ServiceError, execution
@@ -63,6 +64,56 @@ async def test_interrupted_response_preserves_unknown_and_honors_retry_policy(ru
         assert failure.value.code == "upstream_unknown" and failure.value.result_unknown
     assert len(seen) == retries + 1
     assert await runtime.db.one("SELECT 1 FROM usage_attempts WHERE kind='model' AND outcome='unknown'")
+
+
+async def test_cancelled_model_reply_and_resumed_search_have_distinct_usage(runtime, monkeypatch):
+    run = await held_run(runtime, monkeypatch, data_policy="public")
+    run_id = run["id"]
+    await runtime.db.execute("UPDATE runs SET status='running',attempt_count=1 WHERE id=?", (run_id,))
+
+    async def reply(request):
+        if request.url.path.endswith("/chat/completions"):
+            # Cancellation reaches storage while the provider is still processing the first request.
+            await runtime.db.execute("UPDATE runs SET status='cancelled' WHERE id=?", (run_id,))
+            return httpx.Response(200, json={"usage": {"prompt_tokens": 889, "completion_tokens": 352},
+                                             "choices": [{"message": {"content": "{}"}}]})
+        assert request.url.path.endswith("/responses")
+        return httpx.Response(200, json={"usage": {"input_tokens": 17, "output_tokens": 4},
+                                         "output": [{"type": "url_citation", "url": "https://source.test/doc"}]})
+
+    provider = runtime.providers
+    await provider.client.aclose()
+    provider.client = httpx.AsyncClient(transport=httpx.MockTransport(reply))
+    provider.settings = runtime.settings.model_copy(update={
+        "demo_mode": False, "llm_provider": "compatible", "web_search_provider": "deepseek",
+        "llm_base_url": "https://supplier.test/v1", "llm_api_key": SecretStr("fixture-key"),
+    })
+    token = execution.set(Execution(runtime.db, runtime.settings, run_id, 1))
+    try:
+        with pytest.raises(ServiceError) as failure:
+            await provider.structured("planner", "plan", {}, Verification, run_id)
+        assert failure.value.code == "execution_lost"
+    finally:
+        execution.reset(token)
+    assert await runtime.db.one("SELECT outcome FROM call_attempts WHERE run_id=?", (run_id,)) == {"outcome": "http_200"}
+    assert not await runtime.db.one("SELECT 1 FROM counters WHERE run_id=? AND llm_calls>0", (run_id,))
+
+    await runtime.db.execute("UPDATE runs SET status='running',attempt_count=2 WHERE id=?", (run_id,))
+    token = execution.set(Execution(runtime.db, runtime.settings, run_id, 2))
+    try:
+        sources = await provider.search("same question", run_id)
+        assert sources[0]["url"] == "https://source.test/doc"
+        assert await provider.search("same question", run_id) == sources
+    finally:
+        execution.reset(token)
+    attempts = await runtime.db.rows("SELECT kind,settled,actual_input,actual_output FROM usage_attempts ORDER BY kind")
+    assert attempts == [
+        {"kind": "model", "settled": 1, "actual_input": 889, "actual_output": 352},
+        {"kind": "search", "settled": 1, "actual_input": 17, "actual_output": 4},
+    ]
+    assert await runtime.db.one("SELECT * FROM counters WHERE run_id=?", (run_id,)) == {
+        "run_id": run_id, "search_calls": 1, "llm_calls": 1, "prompt_tokens": 17, "completion_tokens": 4,
+    }
 
 
 async def test_retry_attempts_share_durable_budget(runtime, monkeypatch):

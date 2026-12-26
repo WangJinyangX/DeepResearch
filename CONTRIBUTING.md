@@ -44,8 +44,11 @@ Trail of Bits 承诺将 [meteorjson 的安全维护](https://blog.trailofbits.co
 uv run ruff check backend tests scripts main.py
 uv run pytest -q tests/test_consistency.py
 
-# 提交前核对文档、迁移输入、核心模块依赖和 CodeQL 证据
-uv run --frozen pytest -q tests/test_project_guides.py tests/test_migrations.py tests/test_core_dependencies.py tests/test_codeql_results.py::test_current_review_keeps_the_four_exact_findings_and_matches_checkout
+# 提交前核对文档、迁移输入和核心模块依赖
+uv run --frozen pytest -q tests/test_project_guides.py tests/test_migrations.py tests/test_core_dependencies.py
+
+# 提交后核对 CodeQL 证据并在隔离视图运行完整 Python 测试
+uv run --frozen python scripts/run_history_aware_quality.py
 
 # Java 改动；集成测试会使用独立 PostgreSQL 容器
 mvn -B test -f business-backend/pom.xml
@@ -54,6 +57,8 @@ mvn -B test -f business-backend/pom.xml
 npm test --prefix frontend -- --run
 npm run build --prefix frontend
 ```
+
+`scripts/run_history_aware_quality.py` 需要完整 Git 历史及已提交的干净源码。它先核对当前 CodeQL 证据，再在隔离的历史证据视图运行完整 Python 套件。直接在工作目录运行依赖原始历史字节的测试会读到公开归档中的投影文件，不能替代该流程。
 
 Python、Java 和前端由三个独立作业执行。完整自动检查由 [CI](.github/workflows/ci.yml)、[Security](.github/workflows/security.yml) 和[告警规则工作流](.github/workflows/observability.yml)执行。提交后检查对应提交的结果，记录条件跳过和仍需目标环境验证的项目。
 

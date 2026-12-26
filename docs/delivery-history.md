@@ -2,6 +2,33 @@
 
 这些记录描述对应日期的验收，不代表当前版本的自动验证结果。当前使用方法见 [README](../README.md)。
 
+## 2026-12-26 v1.0.1
+
+[正式版](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1)对应提交 [b4bd48e](https://github.com/WangJinyangX/DeepResearch/commit/b4bd48e0c98536f142c0c15243b377991700c2f5)。[CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/51925790708)、[Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/51925790657) 和[镜像发布](https://github.com/WangJinyangX/DeepResearch/actions/runs/51940685621)完成。按摘要核对了 46 个附件并匿名拉取三个应用镜像。默认栈从空卷启动，只验证初始化、就绪和未登录访问限制。以下真实调用来自另一套隔离环境，使用合成身份。
+
+| 场景 | 实际结果 |
+| --- | --- |
+| PostgreSQL 行级安全 | 取消后恢复，复用三个检查点，SSE 恢复接收进度。引用[官方文档](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)全文，三个子问题均有回答。9 条待核验结论保留 8 条，删除 1 条并披露，报告为 `partial`。没有待补查问题，未触发补搜。 |
+| 内部资料 | 真实向量、词法检索和重排，保留 5/5 条结论。另验缓存命中、授权查看及撤权后的拒绝访问。 |
+| 修订 | 合成金额从 500 更新至 800。原报告和修订版均为 `complete`，父子关系正确，修订版未混入旧来源。 |
+
+补搜属于独立的候选验收。候选的 PostgreSQL 研究执行两轮补搜，一次命中，一次为空，仍有未答项，保留 9/10 条结论。不能把候选的补搜写成正式版这一题的执行步骤。
+
+### 任务用量与外部调用账本
+
+该正式版整批共结算 47 次 HTTP 200 请求，分别为 32 次模型、9 次嵌入、4 次重排和 2 次搜索。下表只看其中的 PostgreSQL 单题。
+
+| 记录 | 次数 | 输入 / 输出 Token |
+| --- | --- | --- |
+| 单题外部调用账本 | 8 次模型、2 次搜索 | 52,424 / 4,244 |
+| 任务报告 | `llm_calls=9`，`search_calls=2` | 51,535 / 3,892 |
+
+工作台「模型调用」统计任务处理的模型响应，包括 Responses 联网搜索返回的模型响应。「搜索」统计已预留的搜索次数。两者有重叠，不能相加推算付费请求数。搜索缓存命中不再预留。嵌入、重排和 HTTP 重试按各自的请求记入外部调用账本。
+
+[供应商适配器](../backend/infrastructure/providers.py)收到响应后先结算，再检查任务是否还在执行。此时若已取消，响应不会交给原任务继续处理，也不会增加报告中的模型响应数。[离线回归](../tests/test_reliability.py)用模拟 HTTP 响应和真实本地账本复现了这个时序。历史单题的差额与第一笔调用的 889 / 352 Token 相符，原记录不足以确定取消发生的精确时点。费用核对请使用完整账本和供应商账单。
+
+发布时仍有平台扫描匹配，包括 [Pillow 源码回移](../deployment/vendors/pillow-13.0.0/README.md)和历史依赖材料。工作流通过不表示平台告警全部关闭，历史判定仅适用于相应的输入和制品。
+
 ## 2026 年 9 月至 10 月的验证材料
 
 专题记录包括[回答质量评测范围](evidence/verification/answer-quality-scope-fix-20260913.md)、[回答质量稳定性](evidence/verification/answer-quality-stability-20261016.md)、[浏览器与长报告阅读](evidence/verification/frontend-ux-verification.md)、[功能与并发](evidence/verification/functional-concurrency-verification-20260929.md)、[多模态资料](evidence/verification/multimodal-validation-20260913.md)、[性能、限流与故障隔离](evidence/verification/performance-resilience-20260918.md)、[报告审核与发布](evidence/verification/report-publication-verification-20260923.md)、[重排性能](evidence/verification/reranker-performance-20260919.md)、[研究流程耗时](evidence/verification/research-flow-performance-20260912.md)。
