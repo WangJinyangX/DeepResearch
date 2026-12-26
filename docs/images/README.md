@@ -1,5 +1,9 @@
 # README 截图来源与边界
 
+## v1.0.1 真实研究结果回放
+
+[PostgreSQL 报告的研究局限与答题覆盖](v101-postgres-coverage.png)来自 [v1.0.1](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1) 正式 Web 镜像。2026-12-26 从已发布镜像提取前端，在隔离浏览器中展示[正式验收的真实联网研究结果](../delivery-history.md#2026-12-26-v101)。保留原问题、报告正文、来源与核验结果。身份、工作空间和会话列表使用测试夹具。截图取自报告阅读区，未重新调用模型或执行送审。
+
 ## v1.0.0 正式镜像
 
 2026-12-14 在[正式版](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0)隔离整栈中采集，使用临时 OIDC 测试账号。以下 PNG 保留原始画面。工作台主动切换到了公开问题，初始默认值仍为内部资料。

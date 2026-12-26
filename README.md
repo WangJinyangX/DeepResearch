@@ -10,15 +10,25 @@ DeepResearch 把公开网页或经授权的内部资料整理成带原文引用�
 
 ## 从问题到报告
 
+**一次真实研究 · v1.0.1**　启用 PostgreSQL 行级安全后，策略管哪些行？表所有者也受约束吗？`FORCE ROW LEVEL SECURITY` 改变了什么？
+
+工作台检索并引用了 [PostgreSQL 官方文档](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)。表所有者通常不受行级策略限制，启用强制模式后也要遵守策略。报告回答了三个子问题，但只保留了 9 条待核验结论中的 8 条。系统删去缺少证据支持的一条，仍将整份报告标为 **`partial`**。[查看这次研究的取消、恢复、检查点与用量](docs/delivery-history.md#2026-12-26-v101)
+
+![v1.0.1 的 PostgreSQL 研究报告。四条候选网页被排除，保留官方文档，三个子问题都能点开查看依据](docs/images/v101-postgres-coverage.png)
+
+上图在 v1.0.1 正式前端中回放这次联网研究保留的结果。点「查看依据」可逐项核对答案。三个问题都得到回答，仍有一句草稿未通过核验，所以报告保留了局限说明。[截图来源与回放范围](docs/images/README.md)
+
+**如何核对与送审**　下面换用另一组 v1.0.0 界面实拍，使用测试账号和预置报告演示人工审核。
+
 ![v1.0.0 研究工作台，已切换到公开问题，可选择研究模式或填入示例](docs/images/v100-workspace.png)
 
-任务执行结束后，先看「答题覆盖」。下方示例中，报告引用了第 2 页的资料，但还无法判断长期效果。审核人批准了已有证据支持的内容，正式版仍然保留这个缺口。
+任务执行结束后，先看「答题覆盖」。下方示例中，报告引用了第 2 页的资料，但还无法判断长期效果。可以选择未答项发起补查，也可以提交限定范围的报告。这里审核人只批准了已有证据支持的内容，正式版仍然保留这个缺口。
 
 | 草稿中的引用与未答项 | 审核后的发布范围与冻结原文 |
 | --- | --- |
 | [![研究草稿标出未回答的长期效果和原文入口](docs/images/v100-research-report.png)](docs/images/v100-research-report.png) | [![正式版保留限定范围、批准说明与原文](docs/images/v100-report-review.png)](docs/images/v100-report-review.png) |
 
-以上为 v1.0.0 隔离环境截图，审核流程使用预置报告和测试账号。[手机资料库](docs/images/v100-documents-mobile.png) · [截图来源](docs/images/README.md) · [真实联网研究结果](#版本镜像与安全状态)
+[手机资料库](docs/images/v100-documents-mobile.png) · [截图来源](docs/images/README.md) · [真实联网研究结果](#版本镜像与安全状态)
 
 ## 研究流程
 
@@ -73,7 +83,7 @@ Spring Boot 校验身份和空间权限，管理业务事务、研究命令和�
 
 | 目的 | 来源与入口 | 需要的工具 |
 | --- | --- | --- |
-| 获取预构建应用镜像 | [v1.0.1 快速上手](#v101-快速上手)，先确认版本页已列出三个镜像摘要 | Git、Python 3.11.5 至 3.13、uv、Docker Linux/amd64、Compose v2、[原生编译工具](docs/source-release.md#原生依赖) |
+| 获取预构建应用镜像 | [v1.0.1 快速上手](#v101-快速上手) · [正式版与镜像摘要](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1) | Git、Python 3.11.5 至 3.13、uv、Docker Linux/amd64、Compose v2、[原生编译工具](docs/source-release.md#原生依赖) |
 | 从固定源码构建 | [源码启动](docs/source-release.md#克隆后启动) | 同上，Java 和 Node 由 Docker 构建 |
 | 修改当前开发源码 | [开发指南](CONTRIBUTING.md#开发环境) | 完整开发检查另需 Python／uv、JDK 21／Maven、Node.js 22／npm |
 
@@ -85,7 +95,7 @@ Spring Boot 校验身份和空间权限，管理业务事务、研究命令和�
 
 ## v1.0.1 快速上手
 
-先在 [v1.0.1 发布页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1) 核对源码标签和三个 Linux/amd64 镜像摘要。若尚未齐备，请使用 [v1.0.0](#v100-快速上手)。已有部署请先阅读[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
+先在 [v1.0.1 发布页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1) 核对源码标签和三个 Linux/amd64 镜像摘要。已有部署请先阅读[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
 
 以下命令用于 Windows PowerShell 和 Docker Desktop 的 Linux/amd64 引擎。准备 Git、Python 3.11.5 至 3.13、uv、Compose v2，以及编译 meteorjson 和 Pillow 所需的 [Rust 1.95 或更高版本、Cargo 和 C 工具链](docs/source-release.md#原生依赖)。首次安装还会构建 Milvus 的 C++ 依赖和 GCC 14.4.0 运行库，需要能访问固定上游源码和 Go 模块代理。
 
@@ -146,7 +156,7 @@ Spring Boot 校验身份和空间权限，管理业务事务、研究命令和�
 
 在 [Releases](https://github.com/WangJinyangX/DeepResearch/releases) 获取对应源码、验证记录和镜像摘要。应用镜像分为 [Agent](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-agent)、[Backend](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-backend) 和 [Web](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-web)。
 
-[真实联网研究示例](docs/delivery-history.md#2026-12-14-v100)记录了 v1.0.0 的 PostgreSQL 案例。报告给出了有证据支持的结论，覆盖状态仍为 `partial`。各版本的评测、失败和费用见[交付历史](docs/delivery-history.md)，线上部署还需完成[生产验收](docs/production-readiness.md)。
+[v1.0.1 的隔离验收](docs/delivery-history.md#2026-12-26-v101)包含真实联网研究、资料权限与报告修订。不同版本的评测、失败和用量见[交付历史](docs/delivery-history.md)，线上部署还需完成[生产验收](docs/production-readiness.md)。
 
 ## 开发、测试与排错
 
