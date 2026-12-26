@@ -9,6 +9,7 @@ import subprocess
 import pytest
 
 from scripts import check_native_jvm as gate
+from scripts import go_native_database_transport_20261112 as transport
 
 
 @pytest.fixture
@@ -81,12 +82,44 @@ def controlled_import(tmp_path, monkeypatch):
     monkeypatch.setattr(gate.subprocess, "run", process)
     evidence = {}
 
-    def prepare(now=None):
-        return gate.prepare_database(tool, spec, cache, output,
-                                     {"GRYPE_DB_VALIDATE_BY_HASH_ON_START": "false", "GRYPE_DB_CACHE_DIR": "/untrusted"},
-                                     evidence, now=now or built + timedelta(days=1))
+    def prepare(now=None, *, archive_transport=None):
+        env = {"GRYPE_DB_VALIDATE_BY_HASH_ON_START": "false", "GRYPE_DB_CACHE_DIR": "/untrusted"}
+        when = now or built + timedelta(days=1)
+        if archive_transport is not None:
+            return transport.prepare_database(tool, spec, cache, output, env, evidence,
+                                              now=when, archive_transport=archive_transport)
+        return gate.prepare_database(tool, spec, cache, output, env, evidence, now=when)
 
     return prepare, state, evidence, cache, output, spec
+
+
+@pytest.mark.parametrize("local", [False, True])
+@pytest.mark.parametrize("mismatch", [None, "client", "database"])
+def test_grype_client_and_database_are_pinned_independently(controlled_import, local, mismatch):
+    prepare, state, evidence, _, output, spec = controlled_import
+    spec["schema"] = "v6.1.11"
+    state["status_updates"]["schemaVersion"] = "v6.1.11"
+    if mismatch == "client":
+        state["metadata_updates"]["client_version"] = "v6.1.11"
+    if mismatch == "database":
+        state["status_updates"]["schemaVersion"] = "v6.1.10"
+    archive = None
+    if local:
+        archive = output.parent / "verified.tar.zst"
+        archive.write_bytes(state["payload"])
+    if mismatch:
+        with pytest.raises(gate.NativeGateError):
+            prepare(archive_transport=archive)
+        expected = "validate-import-metadata" if mismatch == "client" else "validate-status"
+        assert evidence["failure_stage"] == expected
+    else:
+        prepare(archive_transport=archive)
+        assert evidence["stage"] == "prepared"
+        assert evidence["snapshot"]["client_schema"] == "v6.1.10"
+        assert evidence["snapshot"]["schema"] == "v6.1.11"
+    assert len(state["requests"]) == int(not local)
+    assert len(state["imports"]) == 1
+    assert len(state["statuses"]) == int(mismatch != "client")
 
 
 def test_archive_transport_identifies_pinned_grype_and_requests_identity_encoding(controlled_import):

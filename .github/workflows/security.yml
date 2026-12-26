@@ -563,7 +563,7 @@ jobs:
         with: { languages: "python,javascript-typescript,java-kotlin", build-mode: none }
       - uses: github/codeql-action/analyze@v4
         with: { output: .cache/codeql }
-      - run: python scripts/check_codeql_results.py .cache/codeql --reviewed-findings deployment/security/codeql-reviewed-findings-20261226-official-runtime-current.json --verified-historical-evidence
+      - run: python scripts/check_codeql_results.py .cache/codeql --reviewed-findings deployment/security/codeql-reviewed-findings-20261226-grype-archive-current.json --verified-historical-evidence
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -585,7 +585,7 @@ jobs:
         working-directory: scripts/storage-bootstrap
       - uses: github/codeql-action/analyze@v4
         with: { output: .cache/codeql-bootstrap }
-      - run: python scripts/check_codeql_results.py .cache/codeql-bootstrap --reviewed-findings deployment/security/codeql-reviewed-findings-20261226-official-runtime-current.json --verified-historical-evidence
+      - run: python scripts/check_codeql_results.py .cache/codeql-bootstrap --reviewed-findings deployment/security/codeql-reviewed-findings-20261226-grype-archive-current.json --verified-historical-evidence
       - uses: actions/upload-artifact@v6
         if: always()
         with:
