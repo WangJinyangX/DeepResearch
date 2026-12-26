@@ -103,7 +103,7 @@ def assert_codeql_maven_resolution_contract(job):
     assert not steps[init].get('continue-on-error') and not steps[analyze].get('continue-on-error')
     assert steps[init].get('if') is None and steps[analyze].get('if') is None
     assert any(step.get('run') == ('python scripts/check_codeql_results.py .cache/codeql --reviewed-findings '
-                                    'deployment/security/codeql-reviewed-findings-20261226-grype-archive-current.json --verified-historical-evidence')
+                                    'deployment/security/codeql-reviewed-findings-20261226-research-scope-current.json --verified-historical-evidence')
                and step.get('if') is None and not step.get('continue-on-error')
                for step in steps[analyze + 1:])
 
@@ -136,7 +136,7 @@ def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
 
 def test_both_codeql_jobs_use_the_current_exact_review_without_bypass():
     doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
-    review = 'deployment/security/codeql-reviewed-findings-20261226-grype-archive-current.json'
+    review = 'deployment/security/codeql-reviewed-findings-20261226-research-scope-current.json'
     for job_name, directory in [('source-analysis', '.cache/codeql'),
                                 ('source-analysis-bootstrap', '.cache/codeql-bootstrap')]:
         steps = doc['jobs'][job_name]['steps']

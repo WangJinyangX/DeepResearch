@@ -82,7 +82,7 @@ def test_current_same_build_passive_receipt_and_original_gate_contract():
     upload = next(i for i, step in enumerate(steps) if step.get("name") == "Upload fixed native file correspondence")
     assert original < collect < upload
     assert steps[original]["if"] == "matrix.name == 'agent'" and not steps[original].get("continue-on-error")
-    assert "--review-profile agent-openssl-psycopg-20261226-sqlite-scanner-severity" in steps[original]["run"]
+    assert "--review-profile agent-20261226-research-scope" in steps[original]["run"]
     assert steps[collect]["if"] == (
         "always() && !cancelled() && matrix.name == 'agent' && steps.standard-build.outcome == 'success' "
         "&& steps.agent-passive-receipt.outcome == 'success'")

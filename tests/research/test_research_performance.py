@@ -134,6 +134,51 @@ async def test_cancelled_scout_leaves_no_background_searches(runtime):
     assert active == 0
 
 
+@pytest.mark.parametrize("query", ["说明 Transfer Window", "What does Transfer Window mean?",
+                                   "说明 Transfer Window\nTransfer Window\nScheduling"])
+def test_long_glossary_selects_the_definition_after_a_spaced_heading(query):
+    from backend.research.graph import evidence_context
+
+    heading = "Transfer Window"
+    definition = "Scheduling period open only on weekdays, excluding holidays."
+    filler = "Each transfer is submitted through a separate window on a weekday.\n"
+    text = "Guide\n" + filler * 60 + heading + "\n  \n\t\n" + definition + "\n" + filler * 60 + "Appendix"
+    result = evidence_context([{"text": text}], query=query, text_limit=420)[0]
+    excerpt = result["text"]
+    assert heading in excerpt and definition in excerpt
+    assert all(span in text for span in excerpt.split("\n[…]\n"))
+    assert result["excerpt_truncated"] and len(excerpt.encode()) <= 420
+
+
+async def test_followup_uses_more_specific_queries_before_reusing_unchanged_long_sources(runtime):
+    graph = graph_for(runtime)
+    graph.ask = AsyncMock(return_value=Analysis(
+        claims=[{"text": "Snapshots are enabled.", "source_ids": ["manual"]}], gaps=["durability"]))
+    detail = "Write journal: flushInterval waits for the next scheduled flush."
+    background = "Data retention can be configured separately for each deployment.\n"
+    policy = "Snapshot retention for archived journals lasts seven days."
+    text = background * 36 + policy + "\n" + background * 60 + detail + "\n" + background * 60
+    state = {"run_id": "followup-excerpt", "topic": "Snapshot retention", "round": 0,
+             "queries": ["snapshot"], "plan": {"questions": ["How are changes persisted?"]},
+             "conflicts": [], "evidence": [{"id": "manual", "text": text, "access": "fulltext"}]}
+    state.update(await graph.analyst(state))
+    initial = graph.ask.await_args.args[2]["evidence"][0]
+    assert initial["excerpt_truncated"] and policy in initial["text"] and detail not in initial["text"]
+
+    state.update(round=1, queries=["flushInterval"])
+    state.update(await graph.analyst(state))
+    assert graph.ask.await_count == 2
+    followup = graph.ask.await_args.args[2]
+    assert followup["topic"] == state["topic"]
+    excerpt, = followup["evidence"]
+    assert detail in excerpt["text"] and policy in excerpt["text"]
+    assert excerpt["excerpt_truncated"] and len(excerpt["text"].encode()) <= 4500
+    assert state["evidence"][0]["text"] == text
+
+    await graph.analyst({**state, "round": 2, "searched": ["snapshot", "flushInterval"], "queries": ["writeback"]})
+    assert graph.ask.await_count == 2
+
+
 async def test_analysis_reuses_only_identical_inputs(runtime):
     graph = graph_for(runtime)
     graph.ask = AsyncMock(return_value=Analysis(claims=[{"text": "fact", "source_ids": ["one"]}], gaps=["gap"]))

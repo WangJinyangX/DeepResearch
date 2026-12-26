@@ -97,6 +97,17 @@ def retained_pypdf_root(tmp_path_factory):
                            "ed1780223db6fd07ed53c2e735c6d5c6f112f925")
 
 
+@pytest.fixture(scope="module")
+def retained_scanner_root(tmp_path_factory):
+    return retained_review(tmp_path_factory, gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME,
+                           "085b7f13b6a8cde537023e47d28b7ed582fbe1f3")
+
+
+@pytest.fixture
+def prior_scanner_sources(monkeypatch, retained_scanner_root):
+    monkeypatch.setattr(gate, "ROOT", retained_scanner_root)
+
+
 @pytest.fixture(params=[name for name in gate.PROFILE_NAMES if name != gate.PREVIOUS_SOUP_PROFILE_NAME])
 def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
     if request.param == gate.SOUP_PROFILE_NAME:
@@ -123,6 +134,11 @@ def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_meteorjson_root"))
     elif request.param == gate.PYPDF_PROFILE_NAME:
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_pypdf_root"))
+    elif request.param in {
+        gate.OPENSSL_PSYCOPG_PROFILE_NAME, gate.PRIVACY_PROFILE_NAME, gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME,
+        gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME, gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME,
+    }:
+        request.getfixturevalue("prior_scanner_sources")
     profile = gate.load_profile(request.param)
     now = datetime(2026, 11, 10, 12, tzinfo=timezone.utc)
     config = copy.deepcopy(profile["runtime_config"])
@@ -250,6 +266,7 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME: 105,
         gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME: 121,
         gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME: 121,
+        gate.RESEARCH_SCOPE_PROFILE_NAME: 121,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -957,6 +974,7 @@ def test_pypdf_historical_review_does_not_approve_current_native_source():
         gate.load_profile(gate.PYPDF_PROFILE_NAME)
 
 
+@pytest.mark.usefixtures("prior_scanner_sources")
 def test_current_openssl_psycopg_profile_preserves_prior_exact_review():
     previous = json.loads(gate.PYPDF_PROFILE_PATH.read_bytes())
     current = gate.load_profile(gate.OPENSSL_PSYCOPG_PROFILE_NAME)
@@ -989,6 +1007,7 @@ def test_current_openssl_psycopg_profile_preserves_prior_exact_review():
     "Dockerfile", "deployment/vendors/agent-native-20261122/source.lock.json",
     "deployment/vendors/agent-native-20261122/CVE-2026-120664.patch", "pyproject.toml", "uv.lock",
 ])
+@pytest.mark.usefixtures("prior_scanner_sources")
 def test_current_openssl_psycopg_profile_rejects_changed_bound_source(monkeypatch, path):
     original = Path.read_bytes
 
@@ -1020,6 +1039,7 @@ def test_current_openssl_psycopg_requires_the_complete_original_contract(reviewe
         decide(reviewed_inputs)
 
 
+@pytest.mark.usefixtures("prior_scanner_sources")
 def test_current_privacy_profile_continues_only_the_observed_fixed_source_metadata():
     previous = gate.load_profile(gate.OPENSSL_PSYCOPG_PROFILE_NAME)
     current = gate.load_profile(gate.PRIVACY_PROFILE_NAME)
@@ -1058,6 +1078,7 @@ def test_new_fixed_source_metadata_still_rejects_any_other_precise_severity(revi
         decide(reviewed_inputs)
 
 
+@pytest.mark.usefixtures("prior_scanner_sources")
 def test_sqlite_verified_source_current_profile_keeps_exact_existing_contract():
     previous = gate.load_profile(gate.PRIVACY_PROFILE_NAME)
     current = gate.load_profile(gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME)
@@ -1098,7 +1119,8 @@ def test_sqlite_verified_source_metadata_fixture_keeps_raw_observations(reviewed
 
 @pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME,
                                              gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME,
-                                             gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME], indirect=True)
+                                             gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME,
+                                             gate.RESEARCH_SCOPE_PROFILE_NAME], indirect=True)
 @pytest.mark.parametrize("changed", ["missing", "unknown", "changed-metadata", "old-package", "sqlite", "native", "python", "locale"])
 def test_sqlite_verified_source_exact_metadata_and_runtime_contract_rejects_changes(reviewed_inputs, changed):
     report, _, runtime, _, _, _ = reviewed_inputs
@@ -1132,6 +1154,7 @@ def test_source_continuations_preserve_predecessor_character_locale_review(revie
         decide(reviewed_inputs)
 
 
+@pytest.mark.usefixtures("prior_scanner_sources")
 def test_sqlite_verified_source_followup_keeps_current_detailed_contract():
     previous = gate.load_profile(gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME)
     current = gate.load_profile(gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME)
@@ -1171,6 +1194,7 @@ def test_sqlite_verified_source_followup_fixture_keeps_all_raw_observations(revi
     assert result["raw_report_modified"] is result["raw_zero_claim"] is result["risk_acceptance"] is False
 
 
+@pytest.mark.usefixtures("prior_scanner_sources")
 def test_sqlite_scanner_severity_continuation_changes_only_nine_exact_reviewed_tuples():
     previous = gate.load_profile(gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME)
     current = gate.load_profile(gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME)
@@ -1209,7 +1233,8 @@ def test_sqlite_scanner_severity_continuation_changes_only_nine_exact_reviewed_t
     assert len(current["packages"]) == 125
 
 
-@pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME], indirect=True)
+@pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME,
+                                             gate.RESEARCH_SCOPE_PROFILE_NAME], indirect=True)
 def test_sqlite_scanner_severity_retains_actual_medium_and_old_unknown_no_longer_matches(reviewed_inputs):
     verdict = decide(reviewed_inputs)
     assert verdict["passed"] and verdict["raw_findings"] == 121
@@ -1221,4 +1246,38 @@ def test_sqlite_scanner_severity_retains_actual_medium_and_old_unknown_no_longer
     assert target["Severity"] == "MEDIUM"
     target["Severity"] = "UNKNOWN"
     with pytest.raises(ValueError, match="Unreviewed, changed or missing"):
+        decide(reviewed_inputs)
+
+
+def test_research_scope_preserves_all_reviewed_components_and_binds_the_current_graph(retained_scanner_root):
+    import hashlib
+
+    current = gate.load_profile(gate.RESEARCH_SCOPE_PROFILE_NAME)
+    prior = json.loads(gate.SQLITE_SCANNER_SEVERITY_PROFILE_PATH.read_bytes())
+    for key in prior.keys() - {"name", "source_review_evidence", "review_scope", "python_source_closure"}:
+        assert current[key] == prior[key]
+    assert current["python_source_closure"]["files"] == prior["python_source_closure"]["files"]
+    assert current["python_source_closure"]["sha256"] != prior["python_source_closure"]["sha256"]
+    with pytest.raises(ValueError, match="Reviewed supporting source evidence changed"):
+        gate.load_profile(gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME)
+
+    evidence = json.loads((gate.ROOT / current["source_review_evidence"]["path"]).read_bytes())
+    graph = "backend/research/graph.py"
+    assert set(evidence["runtime_file_delta"]) == {"app/" + graph, "app/source-fingerprint.json"}
+    change = evidence["runtime_file_delta"]["app/" + graph]
+    assert change[0]["sha256"] == hashlib.sha256((retained_scanner_root / graph).read_bytes()).hexdigest()
+    assert change[1]["sha256"] == hashlib.sha256((gate.ROOT / graph).read_bytes()).hexdigest()
+    assert change[0]["sha256"] != change[1]["sha256"]
+    assert evidence["reviewed_inventory"]["native_elf_closure"] == current["native_elf_closure"]
+    assert evidence["reviewed_inventory"]["python_source_closure"] == current["python_source_closure"]
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.RESEARCH_SCOPE_PROFILE_NAME,
+                                             gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME], indirect=True)
+def test_research_scope_and_previous_image_are_not_interchangeable(reviewed_inputs):
+    _, _, runtime, profile, _, _ = reviewed_inputs
+    alternate = (gate.SQLITE_SCANNER_SEVERITY_PROFILE_PATH if profile["name"] == gate.RESEARCH_SCOPE_PROFILE_NAME
+                 else gate.RESEARCH_SCOPE_PROFILE_PATH)
+    runtime["python_source_closure"] = json.loads(alternate.read_bytes())["python_source_closure"]
+    with pytest.raises(ValueError, match="Reviewed application/Python source closure changed"):
         decide(reviewed_inputs)
