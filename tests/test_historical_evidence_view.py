@@ -6,6 +6,8 @@ from pathlib import Path
 import sys
 import unittest
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
@@ -13,6 +15,27 @@ from scripts import historical_evidence_view as V  # noqa: E402
 import test_historical_evidence as fixture  # noqa: E402
 
 ERRORS = (fixture.H.HistoryVerificationError, V.HistoryVerificationError)
+
+
+def test_archived_reports_never_replace_current_inputs(tmp_path):
+    target = tmp_path / "review" / "facts.json"
+    V._restore_reports(tmp_path, {"review/facts.json": b"original"})
+    with pytest.raises(ERRORS, match="overlaps a current input"):
+        V._restore_reports(tmp_path, {"review/facts.json": b"replacement"})
+    assert target.read_bytes() == b"original"
+    with pytest.raises(ERRORS, match="relative evidence path"):
+        V._restore_reports(tmp_path, {"../outside": b"outside"})
+
+
+def test_report_catalog_rejects_missing_and_substituted_bytes(monkeypatch):
+    rows = {f"deployment/security/grafana-fixed-evidence/{i}.json": ("100644", "a" * 40, 1)
+            for i in range(532)}
+    monkeypatch.setattr(V, "_tree_entries", lambda root, revision: rows)
+    monkeypatch.setattr(V, "_read_blobs", lambda root, sizes: {"a" * 40: b"x"})
+    with pytest.raises(ERRORS, match="report inventory"):
+        V._archived_reports(ROOT, {next(iter(rows))})
+    with pytest.raises(ERRORS, match="names or content changed"):
+        V._archived_reports(ROOT, {})
 
 
 class ViewContract(unittest.TestCase):

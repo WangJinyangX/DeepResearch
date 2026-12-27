@@ -265,7 +265,13 @@ def evaluate(scan, receipt, original_verdict, *, raw_sha256, source_commit, root
                                 verified_historical_evidence=verified_historical_evidence)
         require(original == original_verdict, 'Preserved old exact2 verdict differs from independently recomputed verdict')
         result['original_verdict_sha256'] = digest(old.canonical(original_verdict))
-        review = load_review(root, now)
+        if verified_historical_evidence:
+            from scripts.current_historical_profiles import historical_review_files
+
+            with historical_review_files(root) as view:
+                review = load_review(view, now)
+        else:
+            review = load_review(root, now)
         updated = apply_exact_two(original, scan, review)
         result.update(updated)
     except (ValueError, KeyError, TypeError, OSError, EOFError, UnicodeError) as error:

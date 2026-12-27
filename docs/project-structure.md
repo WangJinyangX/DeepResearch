@@ -91,6 +91,7 @@ uv run --frozen python scripts/verify-authenticated-load.py --project-name dr-lo
 - Agent 配方放在 [backend/Dockerfile](../backend/Dockerfile)，从仓库根目录构建。默认和云端编排中的各个 Python 服务复用同一配方。`.dockerignore` 排除配方本身，避免把配方打包进应用层和源码指纹。
 - Milvus 的旧版构建阶段仍使用 [原始配方](../deployment/docker/Dockerfile.milvus)。构建工具先校验原始字节，再生成锁定依赖的构建输入。PostgreSQL 配方由业务数据库和身份数据库共用，数据分别持久化。
 - 早期 Grafana 和 MinIO 固定镜像的配方仅用于审核重放。校验器从提交 `6bec3f00d883f0de0aac89b29d3a30cd7325fdf3` 读取原件，并拒绝根目录中同名文件。历史校验需要完整 Git 历史。
+- Grafana、MinIO 和 Milvus 的旧构建图、扫描原件及重复的源码取证副本可从 [v1.0.1 原始记录](https://github.com/WangJinyangX/DeepResearch/tree/b4bd48e0c98536f142c0c15243b377991700c2f5/deployment/security) 重放。完整质量检查在独立临时目录验证文件名和内容摘要，结束后释放。当前依赖清单、构建输入和正式镜像须分别核对。
 - 组件配方按服务命名，例如 `deployment/docker/Dockerfile.tempo`，可从相应 Compose 服务的 build 配置追到配方；构建上下文仍是仓库根目录。
 - `.env.example`、`.dockerignore`、`.gitattributes`、`.gitignore` 保留在根目录。
 - Java 的 `pom.xml` 在 `business-backend/`；前端的 `package.json` 和 `package-lock.json` 在 `frontend/`，不移动到根目录或删除锁文件。

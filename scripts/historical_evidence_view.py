@@ -16,10 +16,11 @@ import tempfile
 
 from scripts.historical_evidence import (
     HistoryVerificationError as HistoryVerificationError,
-    SHA1,
+    SHA1, HISTORICAL_ROWS, SOURCE_COMMIT,
     _git,
     _git_env,
     _normal_working_file,
+    _read_blobs,
     _relative,
     _require,
 )
@@ -57,6 +58,44 @@ def _tree_entries(root, head):
         portable_names.add(path.casefold())
     _require(bool(rows), "Current source tree is empty")
     return rows
+
+
+# Historical data only. The original release is immutable, and no file in
+# this supplement may shadow a current input or one of the public projections.
+_REPORT_SOURCE = "b4bd48e0c98536f142c0c15243b377991700c2f5"
+_REPORT_GROUPS = (
+    "grafana-fixed-20261107-evidence", "grafana-candidate-review-evidence",
+    "grafana-fixed-evidence", "minio-os-source-20261113-evidence",
+    "milvus-os-20261115-final10-evidence", "milvus-os-20261115-evidence",
+)
+_REPORT_DIGEST = "581953b6b3790b9534afe6dea46b2d2027a0a07522c689c438150d585e294ac7"
+
+
+def _archived_reports(root, current):
+    prefixes = tuple(f"deployment/security/{group}/" for group in _REPORT_GROUPS)
+    source = _tree_entries(root, _REPORT_SOURCE)
+    rows = {n: v for n, v in source.items() if n.startswith(prefixes) and n not in current}
+    _require(len(rows) == 532 and all(mode == "100644" for mode, _, _ in rows.values()),
+             "Unexpected archived report inventory")
+    blobs = _read_blobs(root, {oid: size for _, oid, size in rows.values()})
+    digest = hashlib.sha256()
+    reports = {}
+    for name in sorted(rows):
+        data = blobs[rows[name][1]]
+        digest.update(f"{name} {hashlib.sha256(data).hexdigest()}\n".encode())
+        reports[name] = data
+    _require(digest.hexdigest() == _REPORT_DIGEST, "Archived report names or content changed")
+    return reports
+
+
+def _restore_reports(view, reports):
+    for name, data in reports.items():
+        destination = view / _relative(name)
+        _require(destination.resolve().is_relative_to(view) and not destination.is_symlink()
+                 and not destination.exists(), "Historical report overlaps a current input")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with destination.open("xb") as output:
+            output.write(data)
 
 
 def _verify_current_index(root, rows):
@@ -185,6 +224,10 @@ def historical_proof_view(history, expected_originals, *, tags=()):
         _require(not view.is_relative_to(root), "Historical proof workspace must be outside the current build context")
         _init_proof_git(root, view, head, tags)
         _materialize_current_source(root, view, rows)
+        # Partial proof requests (including publication checks) have no
+        # authorization to expand the separate archival catalogue.
+        if history.source_commit == SOURCE_COMMIT and len(originals) == HISTORICAL_ROWS:
+            _restore_reports(view, _archived_reports(root, rows))
         retired_paths = set()
         for path, expected in sorted(expected_originals.items()):
             original = originals[path]
