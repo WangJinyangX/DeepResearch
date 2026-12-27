@@ -215,3 +215,32 @@ def test_current_attribute_continuation_survives_autocrlf_and_rejects_changed_ne
         target.write_text(changed, encoding='utf-8')
         with pytest.raises(ValueError, match='exceed the exact'):
             current.verify_attribute_continuation(tmp_path)
+
+
+def test_standard_build_binds_metadata_to_actual_context_and_rejects_reuse(tmp_path, monkeypatch):
+    import runpy
+    import shutil
+
+    source = Path(__file__).resolve().parents[1] / 'scripts/build_ci_image.py'
+    script = tmp_path / 'scripts' / source.name
+    script.parent.mkdir()
+    shutil.copyfile(source, script)
+    recipe = tmp_path / 'backend/Dockerfile'
+    recipe.parent.mkdir()
+    recipe.write_text('FROM scratch')
+    monkeypatch.setenv('SCAN_BUILD_CONTEXT', '.')
+    monkeypatch.setenv('SCAN_DOCKERFILE', 'backend/Dockerfile')
+    monkeypatch.setenv('SCAN_BUILD_NAME', 'agent')
+    calls = []
+    monkeypatch.setattr(subprocess, 'run', lambda command, **kw: calls.append((command, kw)))
+    runpy.run_path(str(script))
+    (command, options), = calls
+    metadata = tmp_path / 'build-metadata.json'
+    assert command == ['docker', 'build', '--metadata-file', str(metadata), '-f', str(recipe),
+                       '-t', 'deepresearch-scan-agent:ci', str(tmp_path)]
+    assert options['env']['BUILDX_METADATA_PROVENANCE'] == 'min'
+    assert options['check'] and options['cwd'] == tmp_path
+    metadata.write_bytes(b'previous')
+    with pytest.raises(SystemExit, match='fresh metadata'):
+        runpy.run_path(str(script))
+    assert metadata.read_bytes() == b'previous' and len(calls) == 1

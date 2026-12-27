@@ -490,6 +490,7 @@ jobs:
           name: application-security-${{ matrix.name }}-${{ github.sha }}
           path: |
             application-image.json
+            build-metadata.json
             .cache/eval/native-jvm/*.json
             .cache/eval/web-wolfi-scope.json
             .cache/eval/tempo-native/

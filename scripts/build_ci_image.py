@@ -11,4 +11,12 @@ name = os.environ['SCAN_BUILD_NAME']
 if (not re.fullmatch(r'[a-z][a-z0-9-]{0,63}', name) or not context.is_relative_to(root)
         or not dockerfile.is_relative_to(root) or not dockerfile.is_file()):
     raise SystemExit('Invalid inventory build target')
-raise SystemExit(subprocess.run(['docker', 'build', '-f', str(dockerfile), '-t', 'deepresearch-scan-' + name + ':ci', str(context)], cwd=root, check=False).returncode)
+# BuildKit records the resolved materials and output descriptors of this exact build.
+metadata = root / 'build-metadata.json'
+if metadata.is_symlink() or metadata.exists():
+    raise SystemExit('Expected a fresh metadata path in this checkout')
+subprocess.run(
+    ['docker', 'build', '--metadata-file', str(metadata), '-f', str(dockerfile),
+     '-t', 'deepresearch-scan-' + name + ':ci', str(context)],
+    env={**os.environ, 'BUILDX_METADATA_PROVENANCE': 'min'}, cwd=root, check=True,
+)

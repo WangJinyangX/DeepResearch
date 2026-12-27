@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 from scripts import check_grafana_source_scan_20261110 as prior  # noqa: E402
 from scripts import check_grafana_source_build_20261110 as prior_build  # noqa: E402
 from scripts import check_grafana_source_build_20261114 as current  # noqa: E402
-from scripts.retained_source_review_20261112 import snapshot  # noqa: E402
+from scripts.review_snapshot import GRAFANA_SOURCE, review_snapshot  # noqa: E402
 from scripts import go_lock_upgrade_20261122 as lock_upgrade  # noqa: E402
 from scripts import check_grafana_20261211 as grafana_refresh  # noqa: E402
 from scripts import gateway_backport as gateway  # noqa: E402
@@ -348,7 +348,7 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
 def evaluate(scan, receipt, original, candidate, inventory, *, raw_sha256, original_sha256,
              source_commit, tracked_clean, root=ROOT):
     from scripts import runtime_ci_inventory
-    historical_root = snapshot(root)
+    historical_root = review_snapshot(root, GRAFANA_SOURCE)
     historical = prior_build.load_profile(historical_root)
     result = collect(scan, receipt, original, candidate,
         raw_sha256=raw_sha256, original_sha256=original_sha256,

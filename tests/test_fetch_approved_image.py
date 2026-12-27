@@ -336,7 +336,7 @@ def test_source_grafana_stays_in_vendor_full_scan_matrix_and_out_of_generic_buil
     monkeypatch.setattr(inventory, 'load_grafana_source_profile', lambda root: calls.append(root))
     config = {'services': {'minio': {'image': inventory.APPROVED_MINIO},
                            'grafana': {'image': inventory.SOURCE_GRAFANA},
-                           'agent': {'build': {'context': str(tmp_path)}}}}
+                           'agent': {'build': {'context': str(tmp_path), 'dockerfile': 'backend/Dockerfile'}}}}
     vendor, custom = inventory.matrices(config, tmp_path)
     rows = [row for row in vendor['include'] if row['artifact'] == 'grafana']
     assert len(rows) == 1 and rows[0]['source_build_profile'] == inventory.SOURCE_PROFILE
@@ -344,6 +344,10 @@ def test_source_grafana_stays_in_vendor_full_scan_matrix_and_out_of_generic_buil
     assert rows[0]['approved_artifact'] is False
     assert [row['name'] for row in custom['include']] == ['agent']
     assert calls == [tmp_path]
+    stale = deepcopy(config)
+    del stale['services']['agent']['build']['dockerfile']
+    with pytest.raises(ValueError, match='Agent recipe'):
+        inventory.matrices(stale, tmp_path)
     for extra in ({'image': inventory.SOURCE_GRAFANA},
                   {'image': inventory.SOURCE_GRAFANA, 'build': {'context': str(tmp_path)}}):
         altered = deepcopy(config)
@@ -359,7 +363,7 @@ def test_go_fixed_minio_requires_its_source_profile_and_cannot_inherit_old_appro
     calls = []
     monkeypatch.setattr(inventory, 'load_minio_source_profile', lambda root: calls.append(root))
     config = {'services': {'minio': {'image': inventory.SOURCE_MINIO},
-                           'agent': {'build': {'context': str(tmp_path)}}}}
+                           'agent': {'build': {'context': str(tmp_path), 'dockerfile': 'backend/Dockerfile'}}}}
     vendor, custom = inventory.matrices(config, tmp_path)
     row, = vendor['include']
     assert row['image'] == inventory.SOURCE_MINIO and row['artifact'] == 'minio'

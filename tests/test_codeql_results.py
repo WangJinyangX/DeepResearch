@@ -1115,6 +1115,7 @@ BUILD_REVIEW_CHANGES = {
     ".dockerignore", ".env.example", ".gitattributes", ".github/actions/milvus-native/action.yml",
     ".github/workflows/ci.yml", ".github/workflows/rag-quality.yml", ".github/workflows/security.yml",
     "compose.yaml", "scripts/check_agent_full_scope.py", "scripts/check_ci_evaluation_budget.py",
+    "scripts/check_grafana_source_scan_20261121.py",
     "scripts/check_production_config.py", "scripts/local.py", "scripts/run_history_aware_quality.py",
     "scripts/runtime_ci_inventory.py", "scripts/verify_runtime_source.py", "tests/conftest.py",
     "tests/test_agent_native_packages.py", "tests/test_application_package_publication.py",
@@ -1124,6 +1125,7 @@ BUILD_REVIEW_CHANGES = {
 BUILD_SUPPORT = {
     ".github/workflows/answer-quality.yml", "deploy/docker/Dockerfile.milvus",
     "scripts/build_milvus_legacy.py", "scripts/gateway_backport.py", "scripts/verify_components.py",
+    "scripts/build_ci_image.py", "tests/test_fetch_approved_image.py", "tests/test_milvus_packaging.py",
     "scripts/check_artifact_source_reuse.py", "scripts/image_disposition.py", "scripts/grafana_image_disposition.py",
     "tests/integration/test_verification_image.py", "tests/test_quality_evidence_reuse.py",
 }

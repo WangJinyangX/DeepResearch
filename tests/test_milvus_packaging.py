@@ -239,7 +239,8 @@ def test_native_cache_rejects_wrong_inputs_or_changed_archive(tmp_path):
 
     def run(step, **variables):
         output.write_bytes(b'')
-        return subprocess.run([bash, '-eo', 'pipefail', '-c', commands[step]], cwd=tmp_path,
+        # Keep the workflow script out of Windows command-line quoting, as on the runner.
+        return subprocess.run([bash, '-eo', 'pipefail', '-s'], input=commands[step].encode(), cwd=tmp_path,
                               env={**env, **variables}).returncode
 
     subprocess.run(['git', 'init', '-q'], cwd=tmp_path, check=True)
