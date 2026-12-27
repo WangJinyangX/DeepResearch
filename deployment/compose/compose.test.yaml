@@ -7,7 +7,7 @@ services:
       FEISHU_WEBHOOK_URL: http://webhook-recorder:8090/webhook
   alertmanager:
     volumes:
-      - ./observability/alertmanager.test.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./deployment/observability/alertmanager.test.yml:/etc/alertmanager/alertmanager.yml:ro
   webhook-recorder:
     image: python:3.13-alpine
     command: ["python", "/app/mock_webhook.py"]

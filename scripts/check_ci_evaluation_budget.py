@@ -172,7 +172,7 @@ def assess(root=ROOT, *, policy_path=None, ledger_path=None, basis_path=None):
     graph_cases = sum(item['attempted_cases'] for item in stages[1:])
     protected = {item['path'] for item in basis['symbols']} | set(basis['case_fingerprints']) | {
         'backend/core/config.py', '.github/workflows/answer-quality.yml', 'scripts/bounded_evaluation.py',
-        'scripts/reuse_quality_evidence.py', 'scripts/check_ci_evaluation_budget.py',
+        'scripts/check_ci_evaluation_budget.py',
         'eval/ci-budget-source-basis.json', 'eval/ci-budget-source-basis-20261115.json',
         'eval/ci-budget-source-basis-20261115-prompts.json', 'scripts/build_ci_budget_prompt_basis_20261115.py'}
     model = os.environ.get('LLM_MODEL_ID', 'gpt-6.1-sol')
@@ -207,7 +207,7 @@ def assess(root=ROOT, *, policy_path=None, ledger_path=None, basis_path=None):
             'limitations': ['A necessary lower bound is not a sufficient budget or a prediction.',
                 'Unknown source drift is reported as unverified, never invented as a known quota shortage.',
                 'No policy or ledger is enlarged, reset, reserved or amended by this script.',
-                'Old evidence reuse remains subject to the existing one-time direct-child Java-OS-only contract.']}
+                'Every manual run requires fresh evidence and the cumulative budget gate.']}
 
 
 def historical(path):
@@ -227,6 +227,10 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, default=ROOT/'.cache/eval/ci-budget-precheck.json')
     args = parser.parse_args(argv)
     report = assess(policy_path=args.policy, ledger_path=args.ledger)
+    # assess() can also replay a historical budget basis. Only the running
+    # checkout supplies the build inputs of the current paid invocation.
+    for name in ('backend/Dockerfile', '.dockerignore'):
+        report['file_fingerprints'][name] = fingerprint(ROOT / name)
     report['checkout_sha'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

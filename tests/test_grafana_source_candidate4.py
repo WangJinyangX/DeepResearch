@@ -14,17 +14,21 @@ from scripts import check_grafana_active_source_retirement as gate
 from scripts import grafana_source_candidate4 as addon
 
 ROOT = Path(__file__).resolve().parents[1]
-EVIDENCE = ROOT / 'deployment/security/grafana-source-candidate4-evidence-20261107'
 
 
 @pytest.fixture(scope='module')
-def context(historical_grafana_maintenance_root):
-    scan = json.loads(gzip.decompress((EVIDENCE / 'ci-source-fs.raw.json.gz').read_bytes()))
-    receipt = json.loads((EVIDENCE / 'ci-completion.json').read_bytes())
-    original = json.loads((EVIDENCE / 'ci-source-fs-original-verdict.json').read_bytes())
-    candidate = json.loads((EVIDENCE / 'ci-source-fs-candidate-verdict.json').read_bytes())
-    inventory = json.loads((EVIDENCE / 'ci-runtime-image-inventory.json').read_bytes())
-    previous = json.loads((EVIDENCE / 'ci-source-fs-verdict.json').read_bytes())
+def evidence(historical_grafana_maintenance_root):
+    return historical_grafana_maintenance_root / 'deployment/security/grafana-source-candidate4-evidence-20261107'
+
+
+@pytest.fixture(scope='module')
+def context(historical_grafana_maintenance_root, evidence):
+    scan = json.loads(gzip.decompress((evidence / 'ci-source-fs.raw.json.gz').read_bytes()))
+    receipt = json.loads((evidence / 'ci-completion.json').read_bytes())
+    original = json.loads((evidence / 'ci-source-fs-original-verdict.json').read_bytes())
+    candidate = json.loads((evidence / 'ci-source-fs-candidate-verdict.json').read_bytes())
+    inventory = json.loads((evidence / 'ci-runtime-image-inventory.json').read_bytes())
+    previous = json.loads((evidence / 'ci-source-fs-verdict.json').read_bytes())
     selection = gate.load_review(historical_grafana_maintenance_root, datetime.fromisoformat(receipt['finished_at']), profile='maintenance')
     html = gate.load_html_review(historical_grafana_maintenance_root, selection)
     review, builds = addon.load_review(gate, historical_grafana_maintenance_root)
@@ -50,7 +54,8 @@ def test_full_fresh_eighteen_rows_preserve_both_real_failed_routes_and_unknown_v
     assert builds['main']['tempo_packages'] == [] and len(builds['tempo']['tempo_packages']) == 4
 
 
-def test_historical_ci_replay_uses_full_62_manifest_coverage_and_preserves_raw_verdict_files(context, historical_grafana_maintenance_root, monkeypatch, historical_grafana_source_pins):
+def test_historical_ci_replay_uses_full_62_manifest_coverage_and_preserves_raw_verdict_files(
+        context, historical_grafana_maintenance_root, monkeypatch, historical_grafana_source_pins, evidence):
     scan, receipt, original, candidate, inventory, _, _, _, _, _ = context
     # Only the historical CI Git/environment inventory boundary is supplied from its
     # original artifact; the temporary Git tree independently retains those62
@@ -61,7 +66,7 @@ def test_historical_ci_replay_uses_full_62_manifest_coverage_and_preserves_raw_v
     assert len(targets) == 62
     args = dict(root=historical_grafana_maintenance_root, now=datetime.fromisoformat(receipt['finished_at']), tracked_clean=True,
                 source_commit=receipt['source_commit'], expected_targets=targets, raw_sha256=receipt['raw_sha256'],
-                original_file_sha256=hashlib.sha256((EVIDENCE / 'ci-source-fs-original-verdict.json').read_bytes()).hexdigest())
+                original_file_sha256=hashlib.sha256((evidence / 'ci-source-fs-original-verdict.json').read_bytes()).hexdigest())
     previous = gate.evaluate(scan, receipt, original, candidate, inventory, profile='maintenance', **args)
     assert previous['passed'] is False and previous['error'] == addon.OLD_ERROR
     result = addon.evaluate(gate, scan, receipt, original, candidate, inventory, previous=previous, **args)
@@ -109,19 +114,20 @@ def test_changed_unknown_missing_duplicate_or_secret_raw_rows_fail_closed(contex
 
 
 @pytest.mark.parametrize('change', ['source_sha', 'elf_sha', 'vcs', 'flags', 'packages', 'graph'])
-def test_actual_source_elf_compiler_and_complete_graph_binding_drift_blocks(context, tmp_path, change):
+def test_actual_source_elf_compiler_and_complete_graph_binding_drift_blocks(
+        context, tmp_path, change, historical_grafana_maintenance_root):
     review = copy.deepcopy(context[7])
     spec = review['builds']['main']
     if change == 'graph':
         path = tmp_path / 'truncated.json.gz'
-        path.write_bytes((ROOT / spec['graph']).read_bytes()[:80])
+        path.write_bytes((historical_grafana_maintenance_root / spec['graph']).read_bytes()[:80])
         spec['graph'] = str(path)
     else:
         key = {'source_sha': 'source_sha256', 'elf_sha': 'elf_sha256', 'vcs': 'vcs_revision',
                'flags': 'tags', 'packages': 'packages'}[change]
         spec[key] = 1 if change == 'packages' else '0' * 64
     with pytest.raises(ValueError):
-        addon.verify_builds(gate, review, ROOT)
+        addon.verify_builds(gate, review, historical_grafana_maintenance_root)
 
 
 @pytest.mark.parametrize('change', ['duplicate', 'missing_import', 'deps_error', 'incomplete', 'native_version', 'replace'])
@@ -213,8 +219,8 @@ def test_exact_review_metadata_survive_actual_git_index_and_clean_lf_checkout(tm
     assert builds['main']['tempo_packages'] == [] and len(builds['tempo']['tempo_packages']) == 4
 
 
-def test_old_selection_review_rejects_changed_live_helper_inputs():
-    receipt = json.loads((EVIDENCE / 'ci-completion.json').read_bytes())
+def test_old_selection_review_rejects_changed_live_helper_inputs(evidence):
+    receipt = json.loads((evidence / 'ci-completion.json').read_bytes())
     # The new optional consumer hooks changed real source hashes. Historical
     # replay must not silently refresh this immutable old selection binding.
     # Profile changes may invalidate a selector before the source-hash check.

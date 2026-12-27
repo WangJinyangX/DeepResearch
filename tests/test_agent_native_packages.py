@@ -256,7 +256,7 @@ def test_openssl_stable_release_build_applies_exact_upstream_production_backport
     official = patches[-1]
     assert official["upstream_review_head"] == "7b8b76968ed09e0d9b9e4a920f269c4b639953f9"
     assert official["upstream"].endswith(official["upstream_review_head"])
-    dockerfile = (root / "Dockerfile").read_text("utf-8")
+    dockerfile = (root / "backend/Dockerfile").read_text("utf-8")
     stage = dockerfile.split(" AS openssl-security\n", 1)[1].split("\nFROM ", 1)[0]
     assert stage.count("deployment/vendors/agent-native-20261122/" + official["file"]) == 1
     assert stage.count("patch -p1 --fuzz=0 < /patches/" + official["file"]) == 1

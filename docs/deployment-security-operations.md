@@ -72,7 +72,9 @@ python scripts/recovery.py restore --path .cache/pre-upgrade-backup --project dr
 
 ### 更新应用与复验
 
-从 v1.0.0 升级至 v1.0.1 时，准备好[首次安装](../README.md)所用的工具和依赖构建输入。除三个应用镜像外，核心部署需要核对五个本地依赖。完整观测栈还要核对 Grafana。保留原有数据卷和挂载路径。
+从 v1.0.1 升级到 v1.0.2 时，沿用原 Compose 项目名、私有环境文件和业务卷。在目标版本的配置中，将原有 `keycloak/` 和 `observability/` 公共配置挂载分别指向 `deployment/keycloak/` 和 `deployment/observability/`。保留私有覆盖内容，核对最终挂载的来源、文件摘要和容器内目标。原有恢复点仍按旧路径重放。Agent 源码构建以仓库根为上下文并使用 `backend/Dockerfile`。
+
+从 v1.0.0 跨版本升级时，还需准备好[首次安装](../README.md)所用的工具和依赖构建输入。除三个应用镜像外，核心部署需要核对五个本地依赖。完整观测栈还要核对 Grafana。保留原有数据卷和挂载路径。
 
 | 依赖 | 核对项 |
 | --- | --- |
@@ -80,16 +82,17 @@ python scripts/recovery.py restore --path .cache/pre-upgrade-backup --project dr
 | etcd、Milvus 和 Keycloak | 两个 Go 服务更新了共用的网关依赖，身份服务更新了系统库。检查原覆盖文件没有把新标签改回旧镜像。 |
 | Grafana（完整观测栈） | 使用本地构建的 `deepresearch-grafana-source:20261222`，在 13.2.8 上重建 CSV 模块。保留原镜像和 `grafana-data` 卷的恢复点。 |
 
-1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。若使用[生产覆盖](#配置档与资源边界)，将本次启动路径改为 `deployment/compose/compose.production.yaml`，不要修改已冻结的回退配置。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v101-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
-2. 根据升级前各容器的实际镜像 ID 为旧镜像保留独立的本机回退标签，保存旧标签与 ID 的对照。尤其要在构建前保护 MinIO 和 Redis 同名标签指向的旧内容。核实 MinIO 的业务挂载和镜像声明的 `/data` 卷，记录并保留原匿名卷的实际名称。依赖没有匹配的构建记录时，按下列顺序准备，Milvus 构建会用到 MinIO 镜像。
+1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。若使用[生产覆盖](#配置档与资源边界)，将本次启动路径改为 `deployment/compose/compose.production.yaml`，不要修改已冻结的回退配置。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v102-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
+2. 根据升级前各容器的实际镜像 ID 为旧镜像保留独立的本机回退标签，保存旧标签与 ID 的对照。尤其要在构建前保护 MinIO 和 Redis 同名标签指向的旧内容。核实 MinIO 的业务挂载和镜像声明的 `/data` 卷，记录并保留原匿名卷的实际名称。依赖没有匹配的构建记录时，先准备 MinIO，再构建 Milvus。新版本要求两个镜像使用同一份 curl 8.24.0。旧镜像即使标签相同，也要核对[二进制摘要](../deployment/security/milvus-noble-20261225-shared-curl-identity.json)。
+
+   在目标版本的完整 Git 检出中，先设置 PowerShell 数组 `$prepareArgs`。将上述项目名和环境文件分别传给 `--project-name` 和 `--env-file`，其余覆盖文件按顺序逐一传给 `--compose-file`。省略启动器已包含的根编排和核心栈文件。启用完整观测时追加 `--observability`，一次准备 Grafana 和核心依赖。分别核对启动器与原编排参数解析出的服务。
 
    ```powershell
-   uv run --frozen --no-dev python scripts/build_minio_alpine_20261121.py
-   python scripts/build_milvus_legacy.py
+   uv run --frozen --no-dev python scripts/local.py prepare @prepareArgs
    docker compose --parallel 1 @deployment build redis etcd milvus keycloak
    ```
 
-   启用 Grafana 时，在同一版完整 Git 检出中执行[完整观测栈](container-packages.md#完整观测栈)的两条 Grafana 准备和构建命令。只执行这两步，继续沿用存量编排参数。核对有效配置没有将 Grafana 指回旧标签。
+   准备完成后，核对实际镜像和挂载。启用 [Grafana](container-packages.md#完整观测栈) 时确认有效配置没有指回旧标签。
 
 3. 在隔离副本上确认 Redis 持久数据、队列、对象存储、etcd 键空间、Milvus 集合和索引、Keycloak 身份库和原有角色映射，验证旧镜像能读取演练后的数据。单独核对过期键与服务运行产生的元数据。
 4. 确认依赖镜像就绪，执行 `docker compose @deployment config --quiet` 和 `docker compose @deployment pull agent backend web`，核对拉取的镜像与目标摘要。执行 `docker compose @deployment up -d --no-build --pull never --wait --wait-timeout 600`，再以 `docker compose @deployment ps -a` 检查一次性作业和常驻服务。启用 Grafana 时，对照构建收据检查实际运行的镜像 ID，打开原有仪表板并验证 CSV 导出。

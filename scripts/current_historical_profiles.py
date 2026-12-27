@@ -15,11 +15,11 @@ from pathlib import Path
 import sys
 
 from scripts.historical_evidence import (
-    SHA256, _checkout, _current_bytes, _git, _normal_working_file, _relative,
+    SHA256, SOURCE_COMMIT, _checkout, _current_bytes, _git, _normal_working_file, _relative,
     _require, project_history,
 )
 from scripts.historical_evidence_view import (
-    _tree_entries, _verify_current_index, _verify_current_working_sources,
+    _archived_reports, _tree_entries, _verify_current_index, _verify_current_working_sources,
     historical_proof_view,
 )
 
@@ -65,6 +65,10 @@ def quality_test_proof_context(actual_root, proof_root, fixture_root):
         data = _normal_working_file(view, name).read_bytes()
         _require(hashlib.sha256(data).hexdigest() == entry.original_sha256,
                  "Quality proof root contains changed original historic bytes")
+    if history.source_commit == SOURCE_COMMIT:
+        for name, data in _archived_reports(actual, rows).items():
+            _require(_normal_working_file(view, name).read_bytes() == data,
+                     "Quality proof contains changed archived reports")
     token = _QUALITY_PROOF.set(_QualityProofContext(actual, view, fixtures, history))
     try:
         yield
@@ -104,18 +108,28 @@ def load_exact_grafana_profile(root):
         return original.load_profile(proof.root)
 
 
-def load_exact_legacy_source_scope(root, policy_path, now):
-    """Verify only the fixed legacy scope; never move the current raw scan root."""
-    from scripts import check_fs_source_applicability as original
-
+@contextmanager
+def historical_review_files(root):
+    """Isolate old technical evidence from current source, receipts and images."""
     root = Path(root).resolve(strict=True)
-    _require(policy_path == original.POLICY, "Only the fixed legacy source scope is authorized")
     if _quality_root(root):
-        return original.load_scope(root, policy_path, now)
+        yield root
+        return
     history = project_history(root)
     originals = {name: entry.original_sha256 for name, entry in history.entries.items() if entry.historical}
     with historical_proof_view(history, originals) as proof:
-        return original.load_scope(proof.root, policy_path, now)
+        yield proof.root
+
+
+def load_exact_legacy_source_scope(root, policy_path, now):
+    """Verify the original binding, graph and ELF inventory in the same view."""
+    from scripts import check_fs_source_applicability as original
+
+    _require(policy_path == original.POLICY, "Only the fixed legacy source scope is authorized")
+    with historical_review_files(root) as view:
+        policy, scope, binding = original.load_scope(view, policy_path, now)
+        original.verify_legacy_compiled_scope(view, scope, binding)
+        return policy, scope, binding
 
 
 class ExactReviewedEvidence:

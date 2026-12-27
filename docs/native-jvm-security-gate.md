@@ -24,7 +24,7 @@ Java 控制面仍按同一应用源码编译；原 Shell 脚本入口不用于�
 
 Keycloak 使用 Temurin，构建时用 RPM 依赖检查移除旧 JDK 遗留的 NSS、NSPR 和 SQLite 包。完整镜像中的 38 条 RPM 记录须与工具清单逐项相符，包括两个签名公钥、版本前缀、架构和重复次数。变更基础镜像或 RPM 时，先对照实际 RPM 数据库和完整 SBOM 复核差异，再更新清单。Java 归档、JVM 文件和原始扫描仍独立检查。
 
-CI分别上传Trivy、原生SBOM、完整SBOM、配置和摘要。历史提交 `b8153f5` 的[Security 22个作业](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035403)已成功；早期验证见[历史记录](evidence/optimization-20261026/native-jvm-ci.json)。
+CI分别上传Trivy、原生SBOM、完整SBOM、配置和摘要。历史提交 `b8153f5` 的[Security 22个作业](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035403)已成功；早期验证见[历史记录](https://github.com/WangJinyangX/DeepResearch/blob/b4bd48e0c98536f142c0c15243b377991700c2f5/docs/evidence/optimization-20261026/native-jvm-ci.json)。
 
 ## 本地运行
 

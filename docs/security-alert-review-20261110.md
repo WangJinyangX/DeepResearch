@@ -24,11 +24,11 @@
 
 ## 依赖告警的适用性
 
-初轮 [65 条 Trivy 审查](../deployment/security/code-scanning-review-20261110-evidence/review.json)保留当时五项 pending；它们的后续依据分别在 [四个独立模块](../deployment/security/code-scanning-review-20261110-evidence/standalone/README.md)与 [维护示例](../deployment/security/code-scanning-review-20261110-evidence/telemetry-example/README.md)，最终拟处置以 70 条登记为准。
+初轮 [65 条 Trivy 审查](https://github.com/WangJinyangX/DeepResearch/blob/0b613f1386bcd7067cb54e236db6e29510c44b16/deployment/security/code-scanning-review-20261110-evidence/review.json)保留当时五项 pending；它们的后续依据分别在 [四个独立模块](https://github.com/WangJinyangX/DeepResearch/blob/0b613f1386bcd7067cb54e236db6e29510c44b16/deployment/security/code-scanning-review-20261110-evidence/standalone/README.md)与 [维护示例](https://github.com/WangJinyangX/DeepResearch/blob/0b613f1386bcd7067cb54e236db6e29510c44b16/deployment/security/code-scanning-review-20261110-evidence/telemetry-example/README.md)，最终拟处置以 70 条登记为准。
 
 没有以 UNKNOWN、位于测试目录或 CI 绿色为关闭理由。OpenPGP 依据官方列出的七个具体 import path，MongoDB 依据 GSSAPI 路径，Grafana 依据实际选中的固定模块／包；同一模块中未使用的漏洞包不等于整个旧模块都已修复。
 
-27 套留存生产图重新解析并核对原生模块、源码锁及源文件连续性；额外取得当前 bootstrap 图、四个独立模块图和维护示例的真实图。公开图是保留全部包、Imports、Deps、ImportMap、模块版本／Sum／replacement 的显式派生投影，移除了主机目录，不冒充原始 raw。原始图、所有失败、补 sum 差异和旧扫描继续本地保留。官方最新公告原文及源身份随 [公开证据目录](../deployment/security/code-scanning-review-20261110-evidence/README.md)提供。
+27 套留存生产图重新解析并核对原生模块、源码锁及源文件连续性；额外取得当前 bootstrap 图、四个独立模块图和维护示例的真实图。公开图是保留全部包、Imports、Deps、ImportMap、模块版本／Sum／replacement 的显式派生投影，移除了主机目录，不冒充原始 raw。原始图、所有失败、补 sum 差异和旧扫描继续本地保留。官方最新公告原文及源身份随 [公开证据目录](https://github.com/WangJinyangX/DeepResearch/blob/0b613f1386bcd7067cb54e236db6e29510c44b16/deployment/security/code-scanning-review-20261110-evidence/README.md)提供。
 
 ## 验收与交付边界
 

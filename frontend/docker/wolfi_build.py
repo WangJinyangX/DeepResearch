@@ -14,6 +14,8 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import time
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 import zlib
 
@@ -74,12 +76,22 @@ def obtain(url, limit, expected_size=None, expected_sha=None):
         data = path.read_bytes()
     else:
         request = Request(url, headers={'User-Agent': 'DeepResearch fixed build inputs', 'Accept-Encoding': 'identity'})
-        with urlopen(request, timeout=60) as response:
-            require(response.status == 200 and response.geturl().startswith('https://'), 'Input not obtained over HTTPS')
-            claimed = response.headers.get('Content-Length')
-            if claimed:
-                require(int(claimed) <= limit, 'Input exceeds limit')
-            data = response.read(limit + 1)
+        # urllib wraps resets while connecting, but a reset during read
+        # propagates directly. Discard partial bytes and repeat only this GET.
+        for attempt in range(3):
+            try:
+                with urlopen(request, timeout=60) as response:
+                    require(response.status == 200 and response.geturl().startswith('https://'), 'Input not obtained over HTTPS')
+                    claimed = response.headers.get('Content-Length')
+                    if claimed:
+                        require(int(claimed) <= limit, 'Input exceeds limit')
+                    data = response.read(limit + 1)
+                break
+            except (ConnectionResetError, URLError) as exc:
+                cause = exc.reason if isinstance(exc, URLError) else exc
+                if attempt == 2 or not isinstance(cause, ConnectionResetError):
+                    raise
+                time.sleep(2 ** attempt)
     require(len(data) <= limit, 'Input exceeds limit')
     if expected_size is not None:
         require(len(data) == expected_size, 'Fixed input size mismatch')

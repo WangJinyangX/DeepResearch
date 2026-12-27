@@ -151,7 +151,7 @@ def test_fresh_workflow_retains_four_original_commands_and_uploads_failure_repor
     precheck=workflow.index('scripts/check_ci_evaluation_budget.py')
     assert precheck<workflow.index('scripts/run_ci_evaluation.py paid ')
     step=workflow[workflow.rfind('      - name:',0,precheck):workflow.index('      - run:',precheck)]
-    assert "if: steps.quality-mode.outputs.mode == 'fresh'" in step
+    assert "if:" not in step
     assert 'continue-on-error' not in step
     assert '.cache/eval/*.json' in workflow and 'if: always()' in workflow
     assert Path(ROOT/'eval/ci-provider-budget.json').is_file()

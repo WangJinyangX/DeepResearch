@@ -18,4 +18,4 @@ Web 由 [前端 Dockerfile](../frontend/Dockerfile) 自行构建。构建工具�
 
 单元测试覆盖整树替换、包身份、路径约束与包记录一致性；需要符号链接的用例使用Linux夹具。镜像验证检查真实信任路径与数据摘要、TLS握手、移除根证书的负例、时区文件、etcd读写和Milvus查询。
 
-核验新版本时，请检查目标提交的 [Security 工作流](../.github/workflows/security.yml)和对应镜像的原始报告。[历史运行](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035403)和 [2026-10-26 隔离验证](evidence/optimization-20261026/runtime-trust-window-closure.json)仅对应各自当时的镜像与包版本。
+核验新版本时，请检查目标提交的 [Security 工作流](../.github/workflows/security.yml)和对应镜像的原始报告。[历史运行](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035403)和 [2026-10-26 隔离验证](https://github.com/WangJinyangX/DeepResearch/blob/b4bd48e0c98536f142c0c15243b377991700c2f5/docs/evidence/optimization-20261026/runtime-trust-window-closure.json)仅对应各自当时的镜像与包版本。

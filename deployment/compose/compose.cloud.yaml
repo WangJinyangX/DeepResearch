@@ -111,6 +111,9 @@ x-python-environment: &python-environment
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
   OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
   OTEL_EXPORTER_OTLP_CERTIFICATE: ${OTEL_EXPORTER_OTLP_CERTIFICATE:-}
+x-agent-build: &agent-build
+  context: .
+  dockerfile: backend/Dockerfile
 services:
   web:
     build: {context: ./frontend}
@@ -177,7 +180,7 @@ services:
   agent:
     <<: *defaults
     deploy: {replicas: 2}
-    build: .
+    build: *agent-build
     environment: *python-environment
     volumes: [internal-service-token:/run/internal:ro, *certificates]
     depends_on:
@@ -191,7 +194,7 @@ services:
   worker: &worker
     <<: *defaults
     deploy: {replicas: 2}
-    build: .
+    build: *agent-build
     command: python -m backend.worker research
     environment: *python-environment
     volumes: [internal-service-token:/run/internal:ro, *certificates]
@@ -230,7 +233,7 @@ services:
   migrate:
     <<: *defaults
     healthcheck: { disable: true }
-    build: .
+    build: *agent-build
     command: python scripts/migrate_services.py
     environment:
       DATABASE_URL: ${MIGRATOR_DATABASE_URL:?Set psycopg MIGRATOR_DATABASE_URL}

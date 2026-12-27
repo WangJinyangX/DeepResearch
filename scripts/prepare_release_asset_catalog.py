@@ -146,7 +146,11 @@ def main(argv=None):
     output = args.output.resolve()
     require(not output.exists() and not args.output.is_symlink() and output.is_relative_to(ROOT / '.cache'),
             'Use a new local catalog output under this checkout .cache')
-    catalog = prepare_catalog(read(args.releases), read(args.resolved_tags), legacy_contracts())
+    from scripts.current_historical_profiles import historical_review_files
+
+    with historical_review_files(ROOT) as view:
+        contracts = legacy_contracts(view)
+    catalog = prepare_catalog(read(args.releases), read(args.resolved_tags), contracts)
     catalog['input_snapshot_sha256'] = {'releases': digest(args.releases), 'resolved_tags': digest(args.resolved_tags)}
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes((json.dumps(catalog, indent=2) + '\n').encode())

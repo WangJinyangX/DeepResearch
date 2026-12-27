@@ -1,61 +1,54 @@
-import copy
+"""A stale approval must never skip a required quality or accounting step."""
 import json
+from pathlib import Path
 
 import pytest
+import yaml
 
-from scripts.reuse_quality_evidence import (
-    ARTIFACT, DIGEST, FILES, REPO, RUN, SOURCE, check_diff, check_fingerprints,
-    check_reports, check_source, choose_mode, unpack,
-)
+from scripts.write_delivery_receipt import write_receipt
 
-
-def metadata():
-    run = {"repository": {"full_name": REPO}, "head_sha": SOURCE, "id": RUN,
-           "workflow_id": 354007725, "path": ".github/workflows/answer-quality.yml",
-           "status": "completed", "conclusion": "success"}
-    artifact = {"id": ARTIFACT, "expired": False, "workflow_run": {"head_sha": SOURCE, "id": RUN},
-                "name": "answer-quality-evidence-" + SOURCE, "digest": "sha256:" + DIGEST}
-    return run, artifact
+ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_only_exact_successful_source_metadata_is_accepted():
-    run, artifact = metadata()
-    check_source(run, artifact)
-    for key, value in [("conclusion", "failure"), ("head_sha", "a" * 40), ("workflow_id", 1)]:
-        changed = copy.deepcopy(run)
-        changed[key] = value
-        with pytest.raises(ValueError, match="successful workflow"):
-            check_source(changed, artifact)
-    artifact["digest"] = "sha256:" + "0" * 64
-    with pytest.raises(ValueError, match="digest differs"):
-        check_source(run, artifact)
+@pytest.mark.parametrize("marker", [
+    {"quality_evidence": "reused", "target_sha": "a" * 40},
+    {"quality_evidence": "reused", "target_sha": "b" * 40},
+    {"source_sha": "c" * 40, "summary": {"passed": True}},
+    {},
+    None,
+])
+def test_previous_answers_never_authorize_a_current_run(tmp_path, marker):
+    output = tmp_path / ".cache/eval"
+    output.mkdir(parents=True)
+    if marker is None:
+        (output / "reused-source").mkdir()
+    else:
+        (output / "quality-reuse.json").write_text(json.dumps(marker), encoding="utf-8")
+    run = {"GITHUB_SHA": "a" * 40, "GITHUB_SERVER_URL": "https://github.com",
+           "GITHUB_REPOSITORY": "example/project", "GITHUB_RUN_ID": "123", "EVALUATION_JOB_STATUS": "success"}
+    with pytest.raises(ValueError, match="cannot reuse"):
+        write_receipt(tmp_path, run)
+    recorded = json.loads((output / "delivery.json").read_bytes())
+    assert recorded["receipt_status"] == recorded["ci_receipt"]["quality_evidence"] == "invalid-reuse"
+    assert "historical_deployment_reference" not in recorded
 
 
-def test_bad_archive_digest_fails_before_any_extraction():
-    with pytest.raises(ValueError, match="checksum differs"):
-        unpack(b"not-the-approved-artifact")
-
-
-def test_changed_inputs_and_scope_fail_closed():
-    expected = {"backend/research/graph.py": "same", "uv.lock": "same", "eval/answer_quality_cases.json": "same"}
-    check_fingerprints(expected, dict(expected))
-    for path in expected:
-        with pytest.raises(ValueError, match="input differs"):
-            check_fingerprints(expected, expected | {path: "changed"})
-    check_diff(["business-backend/Dockerfile"], ["business-backend/Dockerfile"])
-    with pytest.raises(ValueError, match="outside"):
-        check_diff(["business-backend/Dockerfile", "backend/research/graph.py"], ["business-backend/Dockerfile"])
-
-
-def test_forged_pass_summary_is_rejected_without_trusting_it():
-    raw = {name: b"{}" for name in FILES}
-    raw["answer-quality.json"] = json.dumps({"results": [{"id": "critical", "critical": True, "passed": False}],
-                                             "summary": {"passed": True}}).encode()
-    with pytest.raises(ValueError, match="unchanged thresholds"):
-        check_reports(raw, None)
-
-
-def test_one_time_branch_does_not_skip_future_changed_commits():
-    assert choose_mode({"approved": True}, SOURCE) == "reuse"
-    assert choose_mode({"approved": True}, "next-application-commit") == "fresh"
-    assert choose_mode(None, SOURCE) == "fresh"
+def test_manual_run_unconditionally_requires_budget_runtime_and_paid_stages():
+    workflow = yaml.load((ROOT / ".github/workflows/answer-quality.yml").read_bytes(), Loader=yaml.BaseLoader)
+    assert set(workflow["on"]) == {"workflow_dispatch"}
+    steps = workflow["jobs"]["answer-quality"]["steps"]
+    for command, count in [
+        ("reconcile_ci_budget.py reconcile --accounting-only", 1),
+        ("check_ci_evaluation_budget.py", 1),
+        ("--file backend/Dockerfile", 1),
+        ("run_ci_evaluation.py preflight", 1),
+        ("reconcile_ci_budget.py bind", 1),
+        ("reconcile_ci_budget.py gate", 1),
+        ("reconcile_ci_budget.py start", 1),
+        ("run_ci_evaluation.py paid", 4),
+    ]:
+        matches = [step for step in steps if command in step.get("run", "")]
+        assert len(matches) == count
+        assert all("if" not in step and not step.get("continue-on-error") for step in matches)
+    seal, = [step for step in steps if "reconcile_ci_budget.py seal" in step.get("run", "")]
+    assert seal["if"] == "always() && steps.cumulative-ledger.outcome == 'success'"

@@ -284,9 +284,9 @@ def evaluate(scan, receipt, *, raw_sha256, source_commit, root=ROOT, now=None, t
             _, scope, binding = load_exact_legacy_source_scope(root, policy_path, now)
         else:
             _, scope, binding = load_scope(root, policy_path, now)
+            verify_legacy_compiled_scope(root, scope, binding)
         result['scoped_raw_HIGH'] = sum(f['kind'] == 'vulnerability' and f['target'] == scope['source_path']
                                         and f['severity'] == 'HIGH' for f in findings)
-        verify_legacy_compiled_scope(root, scope, binding)
         validate_completion(scan, receipt, raw_sha256, scope, source_commit, tracked_clean, findings, now,
                             expected_targets=expected_targets)
         result['scan_completion_verified'] = True

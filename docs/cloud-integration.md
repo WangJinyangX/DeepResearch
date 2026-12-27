@@ -82,7 +82,7 @@ SDK 失败返回 storage_unavailable，只有真实404/NoSuchKey等才视为缺�
 
 ClamAV 配 CLAMAV_HOST/PORT，INSTREAM 无认证，必须私网，不能公网暴露3310。扫描不可用资料继续隔离，不绕过上传扫描；验收允许样本、拒绝样本、超时与错误。
 
-Python span/任务日志用 OTLP/gRPC，配置 OTEL_EXPORTER_OTLP_ENDPOINT=https://端点、OTEL_EXPORTER_OTLP_HEADERS（SDK 格式，如 Authorization=Bearer%20TOKEN）、OTEL_EXPORTER_OTLP_CERTIFICATE=/run/certs/otlp-ca.pem。同时配置TLS信任与鉴权Header，并确认collector接收到span。Prometheus 私网抓取 API8000、Java8080、研究/资料Worker8001的 /metrics；跨副本数据库状态 gauges 取 max，事件 counters 才求和。完整私网采集、规则、托管备份和送达配置见[监控手册](production-observability.md)；告警模板 observability/alerts.yml，接单失败/积压/心跳/预算/扫描/备份新鲜度与送达须实际核验。默认用户停用的本机备份不能冒充托管恢复能力。
+Python span/任务日志用 OTLP/gRPC，配置 OTEL_EXPORTER_OTLP_ENDPOINT=https://端点、OTEL_EXPORTER_OTLP_HEADERS（SDK 格式，如 Authorization=Bearer%20TOKEN）、OTEL_EXPORTER_OTLP_CERTIFICATE=/run/certs/otlp-ca.pem。同时配置TLS信任与鉴权Header，并确认collector接收到span。Prometheus 私网抓取 API8000、Java8080、研究/资料Worker8001的 /metrics；跨副本数据库状态 gauges 取 max，事件 counters 才求和。完整私网采集、规则、托管备份和送达配置见[监控手册](production-observability.md)；告警模板 deployment/observability/alerts.yml，接单失败/积压/心跳/预算/扫描/备份新鲜度与送达须实际核验。默认用户停用的本机备份不能冒充托管恢复能力。
 
 同机 Nginx TLS 入口示例 deployment/nginx/tls-ingress.conf.example，替换域名、证书和上游端口，nginx -t 后加载；证书签发续期由平台负责。云 Compose edge 仅绑定127.0.0.1:APP_PORT，TLS入口/私网LB按部署调整；只暴露工作台入口，Agent/Worker/内部令牌/metrics/数据服务保持私网。覆盖不可信外部转发头，流式接口关闭代理缓冲。
 

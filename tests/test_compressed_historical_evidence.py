@@ -273,11 +273,19 @@ def test_fixed_legacy_scope_checks_only_the_historical_view(compressed_history, 
         assert (b.root / b.gz).read_bytes() == b.projected
         return ("original policy", "original scope", "original binding")
 
+    verified = []
+
+    def check_graph(root, scope, binding):
+        assert root == called[0] and (root / b.gz).read_bytes() == b.raw
+        verified.append((scope, binding))
+
     module.load_scope = original_pure_scope
+    module.verify_legacy_compiled_scope = check_graph
     monkeypatch.setattr(scripts, "check_fs_source_applicability", module, raising=False)
     assert C.load_exact_legacy_source_scope(b.root, module.POLICY, "exact synthetic time") == (
         "original policy", "original scope", "original binding")
     assert len(called) == 1 and not called[0].exists()
+    assert verified == [("original scope", "original binding")]
     with pytest.raises(H.HistoryVerificationError, match="fixed legacy source scope"):
         C.load_exact_legacy_source_scope(b.root, "changed-policy.json", "exact synthetic time")
     assert len(called) == 1

@@ -200,7 +200,7 @@ def main():
     write(out / "image-inspection.json", actual)
     inputs = {
         name: sha(ROOT / name)
-        for name in ("pyproject.toml", "uv.lock", "Dockerfile", "scripts/prepare_agent_soupsieve_20261115.py")
+        for name in ("pyproject.toml", "uv.lock", "backend/Dockerfile", "scripts/prepare_agent_soupsieve_20261115.py")
     }
     receipt = {
         "prepared_local_candidate": True,

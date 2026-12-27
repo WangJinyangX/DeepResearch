@@ -51,6 +51,34 @@ def test_actual_compose_targets_are_all_covered_once():
         'agent', 'worker', 'document-worker', 'migrate', 'bootstrap-db', 'alert-relay', 'ops-exporter']
 
 
+@pytest.mark.parametrize(("path", "roles"), [
+    ("compose.yaml", {"agent", "worker", "document-worker", "bootstrap-db", "migrate", "alert-relay", "ops-exporter"}),
+    ("deployment/compose/compose.cloud.yaml", {"agent", "worker", "document-worker", "migrate"}),
+])
+def test_agent_services_share_the_reviewed_root_context(path, roles, monkeypatch):
+    from scripts import runtime_ci_inventory as inventory
+
+    root = Path(__file__).resolve().parents[1]
+    config = yaml.safe_load((root / path).read_bytes())
+    services = {}
+    for name in roles:
+        build = config["services"][name]["build"]
+        assert build["context"] == "." and build["dockerfile"] == "backend/Dockerfile"
+        assert (root / build["dockerfile"]).is_file()
+        services[name] = {"build": {**build, "context": str(root)}}
+    monkeypatch.setattr(inventory, "load_binding", lambda root: {})
+    services["minio"] = {"image": inventory.APPROVED_MINIO}
+    _, actual = inventory.matrices({"services": services}, root)
+    image, = actual["include"]
+    assert set(image["services"].split(",")) == roles
+    assert (image["context"], image["dockerfile"]) == (".", "backend/Dockerfile")
+    for name in roles:
+        recipe = services[name]["build"].pop("dockerfile")
+        with pytest.raises(ValueError, match="Agent services"):
+            inventory.matrices({"services": services}, root)
+        services[name]["build"]["dockerfile"] = recipe
+
+
 def test_builds_serially_and_prunes_only_unused_cache_between_groups(hosted, monkeypatch, capsys):
     calls = []
     config = {'services': {'one': {'build': '.'}, 'two': {'build': './two'}},
@@ -121,6 +149,7 @@ def test_workflow_keeps_current_source_verifiers_and_full_smoke_gates():
 def _autocrlf_checkout(directory, files, root):
     subprocess.run(['git', 'init', '-q', str(directory)], check=True)
     subprocess.run(['git', '-C', str(directory), 'config', 'core.autocrlf', 'true'], check=True)
+    subprocess.run(['git', '-C', str(directory), 'config', '--local', 'core.longpaths', 'true'], check=True)
     # The real continuation compares every old tracked path's attributes. Local
     # read-only object lookup supplies that history without a fetch or copying it.
     objects = subprocess.check_output(['git', 'rev-parse', '--git-path', 'objects'], cwd=root).decode().strip()
@@ -186,3 +215,54 @@ def test_current_attribute_continuation_survives_autocrlf_and_rejects_changed_ne
         target.write_text(changed, encoding='utf-8')
         with pytest.raises(ValueError, match='exceed the exact'):
             current.verify_attribute_continuation(tmp_path)
+
+
+@pytest.mark.parametrize('mode', ['index', 'config', 'missing', 'unresolved', 'wrong-image'])
+def test_standard_build_binds_metadata_to_actual_context_and_rejects_reuse(tmp_path, monkeypatch, mode):
+    import runpy
+    import shutil
+
+    source = Path(__file__).resolve().parents[1] / 'scripts/build_ci_image.py'
+    script = tmp_path / 'scripts' / source.name
+    script.parent.mkdir()
+    shutil.copyfile(source, script)
+    recipe = tmp_path / 'backend/Dockerfile'
+    recipe.parent.mkdir()
+    recipe.write_text('FROM example@sha256:' + 'a' * 64)
+    monkeypatch.setenv('SCAN_BUILD_CONTEXT', '.')
+    monkeypatch.setenv('SCAN_DOCKERFILE', 'backend/Dockerfile')
+    monkeypatch.setenv('SCAN_BUILD_NAME', 'agent')
+    calls = []
+    metadata = tmp_path / 'build-metadata.json'
+
+    def build(command, **kw):
+        calls.append((command, kw))
+        if mode != 'missing':
+            image = {'uri': 'pkg:docker/example', 'digest': {'sha256': 'a' * 64}}
+            receipt = {'containerimage.digest': 'sha256:' + 'b' * 64,
+                       'buildx.build.provenance': {'materials': [] if mode == 'unresolved' else [image]}}
+            if mode == 'config':
+                receipt['containerimage.config.digest'] = 'sha256:' + 'c' * 64
+            metadata.write_text(json.dumps(receipt))
+
+    def inspect(command, **kw):
+        assert command == ['docker', 'image', 'inspect', '--format', '{{.Id}}', 'deepresearch-scan-agent:ci']
+        return 'sha256:' + {'index': 'b', 'config': 'c'}.get(mode, 'd') * 64
+
+    monkeypatch.setattr(subprocess, 'run', build)
+    monkeypatch.setattr(subprocess, 'check_output', inspect)
+    if mode in {'missing', 'unresolved', 'wrong-image'}:
+        reason = {'missing': 'Missing BuildKit', 'unresolved': 'Missing resolved', 'wrong-image': 'differs'}
+        with pytest.raises(SystemExit, match=reason[mode]):
+            runpy.run_path(str(script))
+        return
+    runpy.run_path(str(script))
+    (command, options), = calls
+    assert command == ['docker', 'build', '--metadata-file', str(metadata), '-f', str(recipe),
+                       '-t', 'deepresearch-scan-agent:ci', str(tmp_path)]
+    assert options['env']['BUILDX_METADATA_PROVENANCE'] == 'min'
+    assert options['check'] and options['cwd'] == tmp_path
+    previous = metadata.read_bytes()
+    with pytest.raises(SystemExit, match='fresh metadata'):
+        runpy.run_path(str(script))
+    assert metadata.read_bytes() == previous and len(calls) == 1

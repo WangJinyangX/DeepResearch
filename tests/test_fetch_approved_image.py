@@ -319,7 +319,8 @@ def test_grafana_matrix_has_independent_artifact_namespace_and_no_rebuild(tmp_pa
     matrix, _ = inventory.matrices(config, tmp_path)
     approved = {r["artifact"]: r for r in matrix["include"] if r["approved_artifact"]}
     assert set(approved) == {"minio", "grafana"}
-    for update in ({"build": {"context": str(tmp_path)}}, {"image": "unreviewed-grafana:new"}):
+    for update in ({"build": {"context": str(tmp_path)}}, {"image": "unreviewed-grafana:new"},
+                   {"image": "deepresearch-grafana-source:20261122"}):
         changed = deepcopy(config)
         changed["services"]["grafana"].update(update)
         with pytest.raises(ValueError):
@@ -336,7 +337,7 @@ def test_source_grafana_stays_in_vendor_full_scan_matrix_and_out_of_generic_buil
     monkeypatch.setattr(inventory, 'load_grafana_source_profile', lambda root: calls.append(root))
     config = {'services': {'minio': {'image': inventory.APPROVED_MINIO},
                            'grafana': {'image': inventory.SOURCE_GRAFANA},
-                           'agent': {'build': {'context': str(tmp_path)}}}}
+                           'agent': {'build': {'context': str(tmp_path), 'dockerfile': 'backend/Dockerfile'}}}}
     vendor, custom = inventory.matrices(config, tmp_path)
     rows = [row for row in vendor['include'] if row['artifact'] == 'grafana']
     assert len(rows) == 1 and rows[0]['source_build_profile'] == inventory.SOURCE_PROFILE
@@ -344,6 +345,10 @@ def test_source_grafana_stays_in_vendor_full_scan_matrix_and_out_of_generic_buil
     assert rows[0]['approved_artifact'] is False
     assert [row['name'] for row in custom['include']] == ['agent']
     assert calls == [tmp_path]
+    stale = deepcopy(config)
+    del stale['services']['agent']['build']['dockerfile']
+    with pytest.raises(ValueError, match='Agent recipe'):
+        inventory.matrices(stale, tmp_path)
     for extra in ({'image': inventory.SOURCE_GRAFANA},
                   {'image': inventory.SOURCE_GRAFANA, 'build': {'context': str(tmp_path)}}):
         altered = deepcopy(config)
@@ -359,7 +364,7 @@ def test_go_fixed_minio_requires_its_source_profile_and_cannot_inherit_old_appro
     calls = []
     monkeypatch.setattr(inventory, 'load_minio_source_profile', lambda root: calls.append(root))
     config = {'services': {'minio': {'image': inventory.SOURCE_MINIO},
-                           'agent': {'build': {'context': str(tmp_path)}}}}
+                           'agent': {'build': {'context': str(tmp_path), 'dockerfile': 'backend/Dockerfile'}}}}
     vendor, custom = inventory.matrices(config, tmp_path)
     row, = vendor['include']
     assert row['image'] == inventory.SOURCE_MINIO and row['artifact'] == 'minio'
@@ -404,8 +409,7 @@ def test_new_default_inventory_does_not_treat_the_old_go_only_namespace_as_nativ
 
 
 def test_source_grafana_inventory_binds_selected_recipe_and_does_not_claim_old_approval(tmp_path, monkeypatch):
-    import scripts
-    from types import SimpleNamespace
+    from scripts import current_historical_profiles
 
     dockerfile = tmp_path / inventory.SOURCE_DOCKERFILE
     dockerfile.parent.mkdir(parents=True)
@@ -425,8 +429,12 @@ def test_source_grafana_inventory_binds_selected_recipe_and_does_not_claim_old_a
     profile = {'profile': inventory.SOURCE_PROFILE, 'image': inventory.SOURCE_GRAFANA,
                'context': '.', 'dockerfile': inventory.SOURCE_DOCKERFILE,
                'source_inputs': {inventory.SOURCE_DOCKERFILE: inventory.candidate.file_hash(dockerfile)}}
-    monkeypatch.setattr(scripts, 'check_grafana_source_build_20261114',
-                        SimpleNamespace(load_profile=lambda root: profile), raising=False)
+
+    def synthetic_profile(root):
+        assert root == tmp_path
+        return profile
+
+    monkeypatch.setattr(current_historical_profiles, 'load_exact_grafana_profile', synthetic_profile)
     selection = inventory.grafana_selection(tmp_path)
     assert selection['profile'] == inventory.GRAFANA_1328_PROFILE and selection['mode'] == 'source_build'
     assert selection['published'] is False and 'authorization_verified' not in selection

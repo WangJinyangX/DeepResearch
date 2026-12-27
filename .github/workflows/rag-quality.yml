@@ -38,7 +38,7 @@ jobs:
             .cache/eval/minio-source-build/build-evidence/go-repair/*.json
             .cache/eval/minio-source-build/build-evidence/**/*.txt
           if-no-files-found: warn
-      - run: docker build -t deepresearch-rag-quality .
+      - run: docker build -f backend/Dockerfile -t deepresearch-rag-quality .
       - name: Check evaluation entrypoints and output access without provider network
         run: |
           docker run --rm --network none --user "$(id -u):$(id -g)" \

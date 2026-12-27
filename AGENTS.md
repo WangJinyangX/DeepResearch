@@ -7,7 +7,7 @@
 - `frontend/` 通过 Java 网关访问业务。更改工作空间、任务或报告操作时，验证切换空间、权限变化与请求失败后的页面状态。
 - `business-backend/` 管理身份、准入、事务、Outbox 和审核。研究创建、取消与送审沿用现有幂等和权限边界。
 - `backend/` 负责 LangGraph、检索、文档索引和 Worker。变更共享状态前对照[数据写入方](docs/java-python-ownership.md)，同步接口、事件和消费方。结构变化在 `migrations/` 追加迁移并验证存量数据与角色授权。
-- 修改部署时对照根 Compose、`deployment/compose/` 覆盖文件和[运维手册](docs/deployment-security-operations.md)。Agent 镜像由多个服务复用。恢复范围包含独立 Keycloak 数据库、对象存储、向量索引和配置挂载。
+- 修改部署时对照根 Compose、`deployment/compose/` 覆盖文件和[运维手册](docs/deployment-security-operations.md)。Agent 服务共用仓库根构建上下文与 `backend/Dockerfile`，配方本身不得复制进运行镜像。恢复范围包含独立 Keycloak 数据库、对象存储、向量索引和配置挂载。
 
 ## 验证与交付
 

@@ -21,3 +21,4 @@ AGENTS.md
 **/.cache
 **/*.private.*
 **/target
+backend/Dockerfile

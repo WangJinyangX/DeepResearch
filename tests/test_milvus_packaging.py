@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def instructions():
-    source = (ROOT / 'Dockerfile.milvus').read_text(encoding='utf-8')
+    source = (ROOT / 'deployment/docker/Dockerfile.milvus').read_text(encoding='utf-8')
     source = source.replace('\\\n', ' ')
     return [line.strip() for line in source.splitlines() if line.strip() and not line.lstrip().startswith('#')]
 
@@ -239,7 +239,8 @@ def test_native_cache_rejects_wrong_inputs_or_changed_archive(tmp_path):
 
     def run(step, **variables):
         output.write_bytes(b'')
-        return subprocess.run([bash, '-eo', 'pipefail', '-c', commands[step]], cwd=tmp_path,
+        # Keep the workflow script out of Windows command-line quoting, as on the runner.
+        return subprocess.run([bash, '-eo', 'pipefail', '-s'], input=commands[step].encode(), cwd=tmp_path,
                               env={**env, **variables}).returncode
 
     subprocess.run(['git', 'init', '-q'], cwd=tmp_path, check=True)
@@ -263,11 +264,14 @@ def test_native_cache_rejects_wrong_inputs_or_changed_archive(tmp_path):
     previous = re.search(r'previous=(milvus-native-v1-linux-amd64-[0-9a-f]{64}-[0-9a-f]{64})"', commands['inputs'])[1]
     # A verified prior build remains readable even if saving a second copy would fail.
     restored = previous.rsplit('-', 1)[0] + '-' + hashlib.sha256(b'original').hexdigest()
-    assert run('verify', PREFIX=first, MATCH=restored, PREVIOUS=restored) == 0
+    moved = 'milvus-native-v1-linux-amd64-f9708002020e9a34607d3cd7e57b524e23d9bc658f50750b823bfb5b8265f371-'
+    assert run('verify', PREFIX=first, MATCH=restored, PREVIOUS=restored) != 0
+    assert run('verify', PREFIX=moved, MATCH=restored, PREVIOUS=restored) == 0
     handoff = dict(line.split('=', 1) for line in output.read_text().splitlines())
     assert handoff['cache_key'] == restored
     assert handoff['sha256'] == hashlib.sha256(b'original').hexdigest()
-    assert run('verify', PREFIX=first, MATCH=previous, PREVIOUS=previous) != 0
+    assert run('verify', PREFIX=moved, MATCH=previous, PREVIOUS=previous) != 0
     assert run('verify', PREFIX=first, MATCH=key, PREVIOUS=key) != 0
     archive.write_bytes(b'changed')
+    assert run('verify', PREFIX=moved, MATCH=restored, PREVIOUS=restored) != 0
     assert run('verify', PREFIX=first, MATCH=key, PREVIOUS='') != 0

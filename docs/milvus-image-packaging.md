@@ -12,7 +12,7 @@
 
 原最终阶段直接继承固定 Milvus 镜像，覆盖一个不含 cert 的配置目录仍会留下旧文件。在继承层上 `rm` 也不足以消除归档中的密钥：[Trivy v0.75.0 的 layer applier](https://github.com/aquasecurity/trivy/blob/v0.75.0/pkg/fanal/applier/docker.go#L358) 明确保留后续层删除的 secret 发现。
 
-`Dockerfile.milvus` 使用独立包装阶段：从已应用上述安全更新的运行时文件系统快照复制到 `/runtime-root`，移除其 `/milvus/configs/cert` 整个示例目录，最终从 scratch 复制过滤后的完整树及原有两个 Go 构建产物。最终镜像不继承含密钥的原层，也不复制编译器、开发包或源码目录。更新后的 OS 包数据库、Milvus 自带 native 库、系统 CA、OpenSSL/FIPS 模块及正常配置保留在文件树中；最终重声明原 Config 的6个 ENV、非 root User、tini Entrypoint、WorkingDir 和2个已有 OCI label，不虚构原本没有的 CMD、VOLUME、EXPOSE、HEALTHCHECK、STOPSIGNAL 或 SHELL。
+`deployment/docker/Dockerfile.milvus` 使用独立包装阶段：从已应用上述安全更新的运行时文件系统快照复制到 `/runtime-root`，移除其 `/milvus/configs/cert` 整个示例目录，最终从 scratch 复制过滤后的完整树及原有两个 Go 构建产物。最终镜像不继承含密钥的原层，也不复制编译器、开发包或源码目录。更新后的 OS 包数据库、Milvus 自带 native 库、系统 CA、OpenSSL/FIPS 模块及正常配置保留在文件树中；最终重声明原 Config 的6个 ENV、非 root User、tini Entrypoint、WorkingDir 和2个已有 OCI label，不虚构原本没有的 CMD、VOLUME、EXPOSE、HEALTHCHECK、STOPSIGNAL 或 SHELL。
 
 这是新镜像打包方式，必须在云端正常 build 后重新进行完整漏洞和 secret 扫描及运行时验证。静态检查不能证明新镜像已经构建、没有其他 secret、保留所有文件元数据或实际 TLS 已通过。此前已验证镜像的 digest/运行证据不能自动绑定新制品；原报告及失败记录保留。
 

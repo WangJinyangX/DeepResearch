@@ -2,10 +2,10 @@ name: Observability rules
 
 on:
   pull_request:
-    paths: ["observability/**", "scripts/check_observability.py", "scripts/cloud_backup_metrics.py", "tests/test_cloud_backup_metrics.py", ".github/workflows/observability.yml"]
+    paths: ["deployment/observability/**", "scripts/check_observability.py", "scripts/cloud_backup_metrics.py", "tests/test_cloud_backup_metrics.py", ".github/workflows/observability.yml"]
   push:
     branches: [main]
-    paths: ["observability/**", "scripts/check_observability.py", "scripts/cloud_backup_metrics.py", "tests/test_cloud_backup_metrics.py", ".github/workflows/observability.yml"]
+    paths: ["deployment/observability/**", "scripts/check_observability.py", "scripts/cloud_backup_metrics.py", "tests/test_cloud_backup_metrics.py", ".github/workflows/observability.yml"]
   workflow_dispatch:
 
 permissions: {contents: read}

@@ -50,6 +50,30 @@ def checked_file(root, name):
     return path
 
 
+ARTIFACT_SOURCE = "6bec3f00d883f0de0aac89b29d3a30cd7325fdf3"
+RETIRED_RECIPES = frozenset({"Dockerfile.minio", "Dockerfile.grafana"})
+
+
+def reviewed_digest(root, name):
+    if name not in RETIRED_RECIPES:
+        return file_hash(checked_file(root, name))
+
+    # These recipes belong solely to the old fixed-image approval. They must
+    # never shadow a live build or be substituted from the current checkout.
+    from scripts.historical_evidence import _checkout, _git, _git_object
+
+    root = _checkout(root)
+    if ((root / name).exists() or (root / name).is_symlink()
+            or _git(root, "ls-tree", "-z", "HEAD", "--", name)
+            or _git(root, "ls-files", "-z", "--", name)):
+        raise DispositionError("Retired recipe unexpectedly present")
+    _git(root, "merge-base", "--is-ancestor", ARTIFACT_SOURCE, "HEAD")
+    if _git(root, "rev-parse", ARTIFACT_SOURCE + "^{tree}").strip() != b"0b446f936d665e5f5fee316f1271c868a3e6cc27":
+        raise DispositionError("Historical recipe tree mismatch")
+    _, data = _git_object(root, ARTIFACT_SOURCE, name)
+    return hashlib.sha256(data).hexdigest()
+
+
 def load_binding(root=ROOT, *, now=None):
     policy = json.loads(checked_file(root, POLICY.as_posix()).read_text(encoding="utf-8"))
     binding = policy["binding"]
@@ -63,7 +87,7 @@ def load_binding(root=ROOT, *, now=None):
 
 def validate_evidence(binding, root, *, now=None):
     for name, digest in {**binding["evidence_files"], **binding["recipe_files"]}.items():
-        if file_hash(checked_file(root, name)) != digest:
+        if reviewed_digest(root, name) != digest:
             raise DispositionError("Approved source/patch/build evidence digest differs")
     authorization = checked_file(root, "deployment/security/minio-fixed-evidence/authorization.json")
     if file_hash(authorization) != binding["authorization_sha256"]:

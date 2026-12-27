@@ -183,6 +183,38 @@ def test_observability_prepares_source_profile_before_start_and_never_reuses_old
     assert not any('fetch_grafana_fixed_20261107.py' in argument for call in calls for argument in call)
 
 
+@pytest.mark.parametrize('failure', [None, subprocess.CalledProcessError, KeyboardInterrupt])
+def test_package_preparation_cleans_only_its_own_exports(tmp_path, monkeypatch, failure):
+    monkeypatch.setattr(local, 'ROOT', tmp_path)
+    monkeypatch.setattr(local, 'preflight', lambda *_args: None)
+    retained = tmp_path / '.cache' / 'prepare-existing' / 'image.tar'
+    retained.parent.mkdir(parents=True)
+    retained.write_bytes(b'explicit CI evidence')
+    calls = []
+
+    def run(command, *, check):
+        assert check
+        calls.append(Path(command[1]).name)
+        if '--output-dir' in command:
+            output = Path(command[command.index('--output-dir') + 1])
+            assert output.parent.parent == tmp_path / '.cache'
+            output.mkdir()
+            (output / 'image.tar').write_bytes(b'temporary payload')
+            if output.name == 'donor' and failure:
+                raise failure(1, command)
+
+    monkeypatch.setattr(local.subprocess, 'run', run)
+    if failure:
+        with pytest.raises(failure):
+            local.main(['prepare', '--observability'])
+    else:
+        assert local.main(['prepare', '--observability']) == 0
+    assert calls == ['build_minio_alpine_20261121.py', 'build_milvus_legacy.py',
+                     'ci_reviewed_image_cache.py'] + ([] if failure else ['build_grafana_20261211.py'])
+    assert list((tmp_path / '.cache').iterdir()) == [retained.parent]
+    assert retained.read_bytes() == b'explicit CI evidence'
+
+
 def test_failed_grafana_preparation_stops_before_final_build_and_compose(tmp_path, monkeypatch):
     calls = []
     helper = str(local.ROOT / 'scripts/ci_reviewed_image_cache.py')
@@ -324,5 +356,6 @@ def test_source_archive_rejects_symbolic_links(tmp_path):
 
 def test_current_repository_source_distribution(tmp_path):
     report = verify_source_release.verify(local.ROOT, "HEAD", tmp_path / "source")
-    assert {"AGENTS.md", ".env.example", "Dockerfile", "compose.yaml",
+    assert {"AGENTS.md", ".env.example", "backend/Dockerfile", "deployment/docker/Dockerfile.milvus", "compose.yaml",
             "scripts/prepare_service_credentials.py"} <= report["file_sha256"].keys()
+    assert not {"Dockerfile", "Dockerfile.minio", "Dockerfile.grafana", "Dockerfile.milvus"} & report["file_sha256"].keys()

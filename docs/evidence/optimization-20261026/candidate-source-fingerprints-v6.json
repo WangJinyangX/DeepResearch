@@ -1,6 +1,0 @@
-{
-  "project": "dr-opt-acceptance",
-  "passed": false,
-  "services": [],
-  "fixture_mounts": "isolated component providers are explicit test-only mounts outside production input manifests"
-}

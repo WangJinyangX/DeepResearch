@@ -9,7 +9,10 @@ import tempfile
 
 from scripts import check_grafana_source_build_20261110 as build
 from scripts import check_fs_source_applicability as source
+from scripts.historical_evidence import _git_env
 
+# This record describes 0b613f1, not the current Milvus packaging stage.
+HISTORICAL_MILVUS_RECIPE = 'Dockerfile.milvus'
 BASE = 'deployment/security/code-scanning-review-20261110-evidence/'
 REVIEW = BASE + 'review.json'
 CONTINUITY = BASE + 'standalone/source-continuity.json'
@@ -108,7 +111,7 @@ def external_graph(root, profile, row, proof):
         spec = review['other_complete_graph_profiles'][name]
         component = COMPONENT[name]
         expected = profile['expected']['source_scan']['external_runtime_inputs'][component]
-        needed = {'Dockerfile.milvus'} if component == 'milvus' else {'deployment/docker/Dockerfile.' + component}
+        needed = {HISTORICAL_MILVUS_RECIPE} if component == 'milvus' else {'deployment/docker/Dockerfile.' + component}
         if component != 'storage-init':
             needed.add('deployment/vendors/' + component + '/source.lock.json')
         require(needed <= expected.keys(), 'Exact current component recipe and source lock must be reviewed')
@@ -221,9 +224,12 @@ def maintained_patch(root, profile, row, proof):
             path = bound(root, profile, source_name)
             require(build.digest(path) == expected, 'Original example source snapshot changed')
             (directory / name).write_bytes(path.read_bytes())
+        # A parent checkout makes git apply silently skip every path when
+        # TEMP points inside it. Only the reviewed files belong to this run.
+        env = {**_git_env(), 'GIT_CEILING_DIRECTORIES': str(directory.resolve().parent)}
         for extra in (['--check'], []):
             subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', *extra, str(patch)], cwd=directory,
-                           check=True, capture_output=True)
+                           env=env, check=True, capture_output=True)
         require(all(build.digest(directory / name) == expected for name, expected in review['maintained_files'].items()),
                 'Actual maintained patch output differs')
     for name, expected in review['local_client_pkg_source']['locks_sha256'].items():

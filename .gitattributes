@@ -110,7 +110,6 @@ scripts/check_grafana_candidate_exact28.py text eol=lf
 tests/test_grafana_candidate_exact28.py text eol=lf
 scripts/publish_grafana_candidate.py text eol=lf
 tests/test_publish_grafana_candidate.py text eol=lf
-.github/workflows/publish-grafana-candidate.yml text eol=lf
 scripts/check_grafana_active_source_retirement.py text eol=lf
 tests/test_grafana_active_source_retirement.py text eol=lf
 scripts/fetch_grafana_candidate.py text eol=lf
@@ -135,14 +134,9 @@ deployment/vendors/loki/** text eol=lf
 deployment/vendors/loki/prometheus-query-range-infos.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
 deployment/vendors/prometheus/** text eol=lf
 deployment/vendors/runtime-data/** text eol=lf
-deployment/vendors/backend-busybox-r32/** text eol=lf
-deployment/vendors/backend-busybox-r34/** text eol=lf
-deployment/vendors/backend-busybox-r34/*.patch -text -whitespace
-deployment/security/backend-busybox-r34.json text eol=lf
 deployment/vendors/backend-busybox-r35/** text eol=lf
 deployment/vendors/backend-busybox-r35/*.patch -text -whitespace
 deployment/security/backend-busybox-r35.json text eol=lf
-deployment/security/backend-busybox-r32.json text eol=lf
 
 # Keep the exact bytes used for the native package and maintenance subject reviews.
 deployment/security/agent-native-* -text whitespace=cr-at-eol
@@ -159,7 +153,6 @@ deployment/security/tempo-*-20261204.json text eol=lf
 deployment/vendors/tempo/otlp-http-metadata.patch text eol=lf -whitespace
 deployment/security/tempo-refresh-20261211-evidence/materials.json -text whitespace=cr-at-eol
 deployment/security/tempo-refresh-20261211-evidence/runtime-version.txt -text -whitespace
-deployment/vendors/sqlite-3.54.1/*.patch -text -whitespace
 deployment/security/agent-sqlite-20261218-*.json text eol=lf
 deployment/security/agent-fts5-20261220-*.json text eol=lf
 deployment/vendors/sqlite-3.55.0/*.patch -text -whitespace

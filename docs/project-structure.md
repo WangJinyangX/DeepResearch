@@ -8,8 +8,8 @@
 | `backend/` | Python 研究编排、检索、文档处理与 Worker |
 | `frontend/` | Vue 工作台及前端依赖、测试与构建配置 |
 | `migrations/` | Alembic 数据库迁移；保留既有迁移及版本顺序 |
-| `keycloak/` | 身份服务的公共配置与初始化材料 |
-| `observability/` | Prometheus、Grafana、日志与追踪配置 |
+| `deployment/keycloak/` | 身份服务的公共配置与初始化材料 |
+| `deployment/observability/` | Prometheus、Grafana、日志与追踪配置 |
 | `scripts/` | 开发、运维、备份恢复、验证与评测工具；按需阅读，不批量运行 |
 | `tests/` | 研究编排与引用核验见 [research](../tests/research/)，资料解析与检索见 [documents](../tests/documents/)，真实组件测试见 [integration](../tests/integration/) |
 | `eval/` | 固定评测集、来源、策略、评分与历史验证证据 |
@@ -17,7 +17,7 @@
 | `deployment/compose/` | 开发、资源受限、验收、组件验证、性能与告警测试编排 |
 | `deployment/cloud.env.example`、`deployment/postgres/`、`deployment/nginx/` | 外部服务配置模板、专用云数据库初始化与 TLS 入口示例；按[接入指南](production-readiness.md)使用 |
 | `deployment/kubernetes/` | [应用层清单和迁移作业](../deployment/kubernetes/README.md)，通过生成器维护 |
-| `deployment/docker/` | 未绑定固定审查路径的基础组件与验证镜像构建配方 |
+| `deployment/docker/` | 基础组件、共用构建阶段及验证镜像的配方 |
 | `deployment/vendors/`、`deployment/security/` | 上游依赖、锁定来源、安全审查及绑定证据 |
 | `docs/` | 使用说明、职责边界、运维与历史交付证据 |
 | `.github/workflows/` | CI、安全扫描和模型评测入口 |
@@ -86,8 +86,12 @@ uv run --frozen python scripts/verify-authenticated-load.py --project-name dr-lo
 - `pyproject.toml` 与 `uv.lock` 分别声明和锁定 Python 依赖，应配套保留。
 - `main.py` 是 Python 入口；`alembic.ini` 配合 `migrations/` 使用。
 - `compose.yaml` 是默认部署编排；`deployment/compose/compose.production.yaml` 用于生产覆盖。变更路径前核实已有容器的配置引用和恢复入口。
+- `deployment/` 是唯一部署目录。Python 的本地依赖锁、镜像内 Rust 编译器包装脚本和对应源码清单共用 `deployment/vendors/` 相对路径。编排、共享配方、身份配置和监控配置按职责分目录，避免在构建和交付时复制或改写供应商目录。
 - `deployment/compose/` 按运行场景保存覆盖配置和独立编排。覆盖文件以根目录 `compose.yaml` 为第一份配置；`compose.cloud.yaml` 是独立的外部服务应用编排，不叠加根目录配置。单独使用独立编排时，显式指定 `--project-directory .`，保持构建上下文和挂载路径以仓库根目录为基准。
-- `Dockerfile` 是应用构建入口；`Dockerfile.minio`、`Dockerfile.grafana` 和 `Dockerfile.milvus` 按原路径及文件哈希参与安全证据绑定，原位保留。`deployment/docker/Dockerfile.postgres` 由业务数据库和身份数据库共用，两个数据库各自持久化。
+- Agent 配方放在 [backend/Dockerfile](../backend/Dockerfile)，从仓库根目录构建。默认和云端编排中的各个 Python 服务复用同一配方。目录构建通过 `.dockerignore` 排除配方；为兼容不会读取该规则的归档流构建，非最终阶段还会从暂存源码中移除顶层配方。最终镜像只复制已过滤的源码树，两种入口均保留业务模块、排除构建配方，且不依赖新版 Dockerfile 解析器的排除参数。
+- Milvus 的旧版构建阶段仍使用 [原始配方](../deployment/docker/Dockerfile.milvus)。构建工具先校验原始字节，再生成锁定依赖的构建输入。PostgreSQL 配方由业务数据库和身份数据库共用，数据分别持久化。
+- 早期 Grafana 和 MinIO 固定镜像的配方仅用于审核重放。校验器从提交 `6bec3f00d883f0de0aac89b29d3a30cd7325fdf3` 读取原件，并拒绝根目录中同名文件。历史校验需要完整 Git 历史。
+- Grafana、MinIO 和 Milvus 的旧构建图、扫描原件及重复的源码取证副本可从 [v1.0.1 原始记录](https://github.com/WangJinyangX/DeepResearch/tree/b4bd48e0c98536f142c0c15243b377991700c2f5/deployment/security) 重放。完整质量检查在独立临时目录验证文件名和内容摘要，结束后释放。当前依赖清单、构建输入和正式镜像须分别核对。
 - 组件配方按服务命名，例如 `deployment/docker/Dockerfile.tempo`，可从相应 Compose 服务的 build 配置追到配方；构建上下文仍是仓库根目录。
 - `.env.example`、`.dockerignore`、`.gitattributes`、`.gitignore` 保留在根目录。
 - Java 的 `pom.xml` 在 `business-backend/`；前端的 `package.json` 和 `package-lock.json` 在 `frontend/`，不移动到根目录或删除锁文件。
@@ -114,7 +118,7 @@ docker compose --project-directory . -f deployment/compose/compose.verify.yaml -
 
 只在专用的 Linux/amd64 Docker 环境中从同一提交的干净源码根目录执行。将 `DR_PERF_PROJECT` 设为未使用的项目名，先核实没有同名容器、网络和卷。构建会写入固定镜像标签，项目名不能隔离镜像。不要使用日常 Docker 环境、已有身份库、真实资料或私有配置，也不要向外部服务发起压测。清除继承的 Compose 覆盖和 profile 设置。
 
-本机先构建 [MinIO](../scripts/build_minio_alpine_20261121.py) 和 [Milvus 构建输入](../scripts/build_milvus_legacy.py)，后者默认同时准备 legacy 与 native 两个镜像。仅有验证镜像无法完成冷启动。以下 Bash 步骤使用[组件编排](../deployment/compose/compose.verify.yaml)和[性能覆盖](../deployment/compose/compose.performance.yaml)，仅在前一步成功时继续。
+本机先构建 [MinIO](../scripts/build_minio_alpine_20261121.py) 和 [Milvus 构建输入](../scripts/build_milvus_legacy.py)，后者默认同时准备 legacy 与 native 两个镜像。压测独立编排使用与启动器相同的依赖准备函数，结束后回收本次临时镜像导出。仅有验证镜像无法完成冷启动。以下 Bash 步骤使用[组件编排](../deployment/compose/compose.verify.yaml)和[性能覆盖](../deployment/compose/compose.performance.yaml)，仅在前一步成功时继续。
 
 ```bash
 (
@@ -126,9 +130,8 @@ docker compose --project-directory . -f deployment/compose/compose.verify.yaml -
       -f deployment/compose/compose.performance.yaml "$@"
   }
   perf_compose config --quiet
-  uv run --frozen --no-dev python scripts/build_minio_alpine_20261121.py
-  uv run --frozen --no-dev python scripts/build_milvus_legacy.py
-  docker build -t deepresearch-verify-base .
+  uv run --frozen --no-dev python -c 'from scripts.local import prepare_dependencies; prepare_dependencies(observability=False, verify_only=False)'
+  docker build -f backend/Dockerfile -t deepresearch-verify-base .
   docker build -f deployment/docker/Dockerfile.verify -t deepresearch-verify .
   perf_compose up -d --build --wait --wait-timeout 600
   perf_compose --profile performance run --rm --no-deps performance \
@@ -150,6 +153,10 @@ docker compose --project-directory . -f deployment/compose/compose.verify.yaml -
 ## 手写源码格式
 
 Vue 和 TypeScript 使用两空格缩进，Java 和 Python 使用四空格缩进；根目录的 [.editorconfig](../.editorconfig) 将设置限定在应用源码路径。Python 格式试点为 `backend/api/`，从仓库根目录运行 `uv run --frozen ruff format --check backend/api`；这是本地格式检查，CI 当前执行 Ruff lint。固定语料、安全证据和上游快照按 [.gitattributes](../.gitattributes) 保留原始字节。
+
+## 历史评测材料
+
+[2026-10-26 优化交接原件](https://github.com/WangJinyangX/DeepResearch/tree/b4bd48e0c98536f142c0c15243b377991700c2f5/docs/evidence/optimization-20261026)保留在 v1.0.1 对应提交。复核当时的报告、清单和生成器时使用该提交的完整目录，避免以当前部署文件改写旧结论。现行代码继续使用冻结用例、调用策略和盲评装包工具，并保留审核投影和 Grafana 引用的原始记录。
 
 ## 整理与验证
 

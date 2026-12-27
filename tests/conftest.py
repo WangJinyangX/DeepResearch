@@ -203,7 +203,6 @@ def historical_grafana_maintenance_root(tmp_path_factory):
     import hashlib
     import io
     import json
-    import shutil
     import subprocess
     import zipfile
     from scripts import check_grafana_active_source_retirement as gate
@@ -219,13 +218,13 @@ def historical_grafana_maintenance_root(tmp_path_factory):
     selection = json.loads((repository / gate.MAINTENANCE_REVIEW_PATH).read_bytes())
     root = tmp_path_factory.mktemp('source18-historical-files')
     # This is a historical replay, not the current repository's authorization.
-    # Retain the exact reviewed files and helpers without new versioned go.mod
-    # fixtures or access to an old Git object in a shallow CI checkout.
+    # Replay the exact raw candidate archive without duplicating it in current sources.
     historical_revision = '0b613f1386bcd7067cb54e236db6e29510c44b16'
     names = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only',
         historical_revision, '--', 'deployment/security'], cwd=repository).decode().splitlines()
-    records = [name for name in names if Path(name).parent.as_posix() == 'deployment/security'
-               and name.endswith('.json')]
+    candidate = 'deployment/security/grafana-source-candidate4-evidence-20261107/'
+    records = [name for name in names if name.startswith(candidate)
+               or (Path(name).parent.as_posix() == 'deployment/security' and name.endswith('.json'))]
     archive = subprocess.check_output(['git', 'archive', '--format=zip', historical_revision,
                                       '--', *records], cwd=repository)
     with zipfile.ZipFile(io.BytesIO(archive)) as sources:
@@ -233,13 +232,6 @@ def historical_grafana_maintenance_root(tmp_path_factory):
             destination = root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(sources.read(name))
-    # Later workflows and Compose overlays were not part of this historical
-    # review. Current-production selector validation remains unchanged.
-    for name in selection['selector_files_sha256']:
-        if name.startswith(('.github/workflows/', 'deployment/compose/')):
-            path = root / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(repository / name, path)
     legacy = json.loads((root / gate.source.old.gfx.POLICY).read_bytes())['binding']
     source2 = json.loads((repository / gate.source.REVIEW_PATH).read_bytes())
     maintenance = json.loads((repository / 'deployment/security/grafana-maintenance-request.json').read_bytes())
@@ -251,18 +243,20 @@ def historical_grafana_maintenance_root(tmp_path_factory):
     required |= (html['evidence_files'] | appendix['evidence_files']
                  | {spec['source']: spec['source_sha256'] for spec in appendix['builds'].values()})
     for name, expected in required.items():
+        if name.startswith(candidate):
+            assert hashlib.sha256((root / name).read_bytes()).hexdigest() == expected, name
+            continue
         if name in selector_names:
             source = selectors / name
         elif name in {'scripts/fetch_grafana_candidate.py', 'scripts/scan_grafana_candidate.py'}:
             source = helpers / (Path(name).name + '.txt')
         else:
             source = repository / name
-        raw = source.read_bytes()
-        if hashlib.sha256(raw).hexdigest() != expected:
-            # Later security upgrades change live locks; replay the exact old
-            # contract against its immutable source rather than refreshing it.
-            raw = subprocess.check_output(['git', 'show',
-                '0b613f1386bcd7067cb54e236db6e29510c44b16:' + name], cwd=repository)
+        # Legacy records keep their original names. A retired recipe or moved
+        # selector must come from the pinned tree and match the reviewed hash.
+        raw = source.read_bytes() if source.is_file() else None
+        if raw is None or hashlib.sha256(raw).hexdigest() != expected:
+            raw = subprocess.check_output(['git', 'show', historical_revision + ':' + name], cwd=repository)
         assert hashlib.sha256(raw).hexdigest() == expected, name
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -335,7 +329,7 @@ def historical_grafana_candidate_source_root(tmp_path_factory):
 
 
 @pytest.fixture
-def historical_grafana_source_pins(monkeypatch):
+def historical_grafana_source_pins(monkeypatch, historical_grafana_maintenance_root):
     import ast
     from pathlib import Path
     import subprocess
@@ -344,6 +338,16 @@ def historical_grafana_source_pins(monkeypatch):
     from scripts import security_review_policy as policy
 
     repository = Path(__file__).resolve().parents[1]
+    # The historical fixture includes the original recipe. Only this root uses
+    # the 0b613f1 digest rule. The live checkout must reject a restored recipe.
+    current_digest = grafana.reviewed_digest
+
+    def historical_digest(root, name):
+        if root == historical_grafana_maintenance_root:
+            return grafana.file_hash(grafana.checked_file(root, name))
+        return current_digest(root, name)
+
+    monkeypatch.setattr(grafana, 'reviewed_digest', historical_digest)
     # Replay the original exact constants too. The production pins remain current,
     # and monkeypatch restores them after this one historical evaluation.
     for module, names in [
@@ -375,14 +379,17 @@ def retained_grafana_context_root(tmp_path_factory):
 
     repository = Path(__file__).resolve().parents[1]
     revision = '0b613f1386bcd7067cb54e236db6e29510c44b16'
-    continuity = json.loads((repository / context.CONTINUITY).read_bytes())
+    from scripts.historical_evidence import _git_object
+
+    _, original = _git_object(repository, revision, context.CONTINUITY)
+    continuity = json.loads(original)
     proof = json.loads((repository / python_scope.PYTHON_REVIEW).read_bytes())
     names = set(subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', revision, '--',
         context.BASE, 'tests/fixtures/milvus-telemetry-example-20261110'], cwd=repository).decode().splitlines())
     for tree in continuity['source_trees']:
         names.update(tree['files_sha256'])
     for component in set(context.COMPONENT.values()):
-        names.add('Dockerfile.milvus' if component == 'milvus' else 'deployment/docker/Dockerfile.' + component)
+        names.add(context.HISTORICAL_MILVUS_RECIPE if component == 'milvus' else 'deployment/docker/Dockerfile.' + component)
         if component != 'storage-init':
             names.add('deployment/vendors/' + component + '/source.lock.json')
     names.update({python_scope.PYTHON_REVIEW, 'uv.lock'})

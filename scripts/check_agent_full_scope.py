@@ -199,10 +199,18 @@ def load_profile(name):
         "Reviewed technical source evidence changed",
     )
     for item in json.loads(review_bytes)["additional_evidence_files"]:
-        require(
-            hashlib.sha256((ROOT / item["path"]).read_bytes()).hexdigest() == item["sha256"],
-            "Reviewed supporting source evidence changed",
-        )
+        recipe = name == SEARCH_STOP_PROFILE_NAME and item["path"] == "Dockerfile"
+        path = ROOT / ("backend/Dockerfile" if recipe else item["path"])
+        require(path.is_file() and not path.is_symlink(), "Reviewed supporting source evidence changed")
+        data = path.read_bytes()
+        if recipe:
+            # Normalize only the reviewed staging and final COPY. All other bytes
+            # must still match the original measured recipe, including stage order.
+            staging = b"COPY backend /agent-source/\nRUN rm -f /agent-source/Dockerfile\n\nFROM scratch\n"
+            final = b"COPY --from=runtime-package /agent-source/ ./backend\n"
+            require(data.count(staging) == data.count(final) == 1, "Expected exactly one Agent recipe exclusion")
+            data = data.replace(staging, b"FROM scratch\n").replace(final, b"COPY backend ./backend\n")
+        require(hashlib.sha256(data).hexdigest() == item["sha256"], "Reviewed supporting source evidence changed")
     return profile
 
 

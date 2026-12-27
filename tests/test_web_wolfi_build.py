@@ -9,7 +9,8 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError, URLError
 
 import yaml
 
@@ -50,6 +51,46 @@ class WebWolfiInputs(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     web.obtain(source, limit, expected_sha=sha)
             request.assert_not_called()
+
+    @patch.object(web, 'using_snapshot', return_value=False)
+    @patch.object(web, 'urlopen')
+    def test_connection_reset_reopens_only_the_same_fixed_input(self, request, snapshot):
+        url = web.BASE + '/x86_64/a.apk'
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.geturl.return_value = url
+        response.status = 200
+        response.headers = {'Content-Length': '6'}
+        response.read.side_effect = [ConnectionResetError(), b'locked']
+        request.side_effect = [URLError(ConnectionResetError()), response, response]
+        with patch('time.sleep') as sleep:
+            self.assertEqual(web.obtain(url, 6, 6, web.digest(b'locked')), b'locked')
+        self.assertEqual([call.args[0].full_url for call in request.call_args_list], [url] * 3)
+        self.assertEqual(sleep.call_count, 2)
+        self.assertEqual(response.__exit__.call_count, 2)
+        snapshot.assert_called_once()
+
+    @patch.object(web, 'using_snapshot', return_value=False)
+    @patch('time.sleep')
+    def test_transport_retries_are_bounded_and_never_mask_validation(self, sleep, snapshot):
+        url = web.BASE + '/x86_64/a.apk'
+        for exc, calls in ((URLError(ConnectionResetError()), 3),
+                           (URLError('invalid certificate'), 1), (HTTPError(url, 404, 'missing', {}, None), 1)):
+            with self.subTest(error=exc), patch.object(web, 'urlopen', side_effect=exc) as request:
+                with self.assertRaises(URLError) as raised:
+                    web.obtain(url, 6)
+                self.assertIs(raised.exception, exc)
+                self.assertEqual(request.call_count, calls)
+        with patch.object(web, 'urlopen') as request:
+            response = request.return_value.__enter__.return_value
+            response.geturl.return_value = url
+            response.status = 200
+            response.headers = {}
+            response.read.return_value = b'newest'
+            with self.assertRaisesRegex(ValueError, 'hash mismatch'):
+                web.obtain(url, 6, 6, web.digest(b'locked'))
+            request.assert_called_once()
+        self.assertEqual(sleep.call_count, 2)
 
     def setUp(self):
         self.lock = web.exact_lock()

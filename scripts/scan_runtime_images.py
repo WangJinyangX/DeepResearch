@@ -31,8 +31,7 @@ def run(args):
     inventory, missing = {}, []
     for service, definition in config['services'].items():
         build = definition.get('build')
-        custom_minio = bool(build and build.get('dockerfile') == 'Dockerfile.minio')
-        if args.vendors_only and build and not custom_minio:
+        if args.vendors_only and build and service != 'minio':
             continue
         reference = definition.get('image') or args.project + '-' + service
         try:

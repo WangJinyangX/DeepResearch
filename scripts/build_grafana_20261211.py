@@ -3,17 +3,18 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import gzip
 import hashlib
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+from urllib.parse import quote
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.build_grafana_20261122 import EMPTY_LAYER, MAIN, fetch_module  # noqa: E402
 from scripts.check_grafana_source_build_20261114 import runtime_config  # noqa: E402
 from scripts.go_stdlib_rebuild_20261112 import require  # noqa: E402
 from scripts.grafana_source_build_facts_20261110 import capture  # noqa: E402
@@ -26,12 +27,15 @@ CSV_ASSETS = {
     PUBLIC_BUILD + 'assets-manifest.json': 'fa4bcfbac224ec7cb70b32d8acaaa666bf29d4a40fa7390128591b4ef3c648bc',
     'usr/share/doc/papaparse/LICENSE': '99aa68e4b42758b09828a46515f70369e5463458ab7a990189f641af2b8d9b4e',
 }
+MAIN = 'usr/share/grafana/bin/grafana'
+EMPTY_LAYER = 'sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef'
 PROFILE = 'grafana-source-20261222'
 IMAGE = 'deepresearch-grafana-source:20261222'
 DOCKERFILE = 'deployment/docker/Dockerfile.grafana-20261211'
 VERSION = '13.2.8'
 COMMIT = 'db943fe6f93c5dcb22699c02e4afa046369dd8cf'
 SOURCE_URL = 'https://codeload.github.com/grafana/grafana/tar.gz/' + COMMIT
+SOURCE_MAX_BYTES = 60 * 1024 * 1024
 SOURCE_TREE = (26835, '7a07f71d5aff1d753a51180046cc6cae2fdd139584e3760a45d8593f6fab999c')
 INPUTS = 'deployment/vendors/grafana-20261211'
 EVIDENCE_PATH = 'usr/share/deepresearch/grafana-13.2.8-candidate/'
@@ -71,24 +75,66 @@ MODULES = [
 ]
 
 
+def fetch_module(context, item):
+    module, version = item
+    path = context / module / '@v'
+    path.mkdir(parents=True, exist_ok=True)
+    for ext in ('.info', '.mod', '.zip'):
+        name = version + ext
+        url = 'https://proxy.golang.org/' + quote(module, safe='/') + '/@v/' + name
+        command = ['curl', '--fail', '--location', '--proto', '=https', '--proto-redir', '=https',
+                   '--max-time', '180', '--silent', '--show-error']
+        if ext != '.zip':
+            subprocess.run([*command, '--retry', '2', '--retry-all-errors',
+                            url, '--output', str(path / name)], check=True)
+            continue
+        # Large signed module transfers can close midstream. Retain the received
+        # prefix for HTTP resume. The readonly Go build verifies the module h1.
+        temporary = path / (name + '.partial')
+        for attempt in range(5):
+            result = subprocess.run([*command, '--continue-at', '-', url, '--output', str(temporary)], check=False)
+            if result.returncode == 0:
+                temporary.rename(path / name)
+                break
+            if attempt == 4 or result.returncode not in (18, 28, 35, 52, 56):
+                result.check_returncode()
+
+
 def prepare(output, source_archive, module_transport):
     source = output / 'source-input'
     source.mkdir()
     receipt = output / 'source-receipts'
     receipt.mkdir()
     archive = source / 'source.tar.gz'
-    if source_archive is not None:
-        shutil.copyfile(source_archive, archive)
-    else:
-        subprocess.run(['curl', '--fail', '--location', '--proto', '=https', '--proto-redir', '=https',
-                        '--retry', '2', '--retry-all-errors', '--max-time', '180', '--max-filesize', '62914560',
-                        '--silent', '--show-error', SOURCE_URL, '--output', str(archive)], check=True)
-    require(tree_fingerprint(archive) == SOURCE_TREE, 'Grafana publisher source tree differs')
-    with archive.open('rb') as stream:
-        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    partial = archive.with_suffix('.gz.partial')
+    try:
+        if source_archive is not None:
+            require(0 < source_archive.stat().st_size <= SOURCE_MAX_BYTES, 'Grafana source size outside limit')
+            shutil.copyfile(source_archive, partial)
+        else:
+            # The official codeload endpoint may ignore Range. Give a complete GET
+            # time to finish; never append an unconfirmed range or retry a bad tree.
+            subprocess.run(['curl', '--fail', '--location', '--proto', '=https', '--proto-redir', '=https',
+                            '--max-redirs', '3', '--retry', '1', '--retry-all-errors', '--retry-max-time', '600',
+                            '--connect-timeout', '20', '--max-time', '600', '--speed-limit', '8192',
+                            '--speed-time', '120', '--max-filesize', str(SOURCE_MAX_BYTES),
+                            '--silent', '--show-error', SOURCE_URL, '--output', str(partial)], check=True)
+        size = partial.stat().st_size
+        require(0 < size <= SOURCE_MAX_BYTES, 'Grafana source size outside limit')
+        require(tree_fingerprint(partial) == SOURCE_TREE, 'Grafana publisher source tree differs')
+        # TAR ends before the gzip trailer. Check the complete gzip stream, including CRC/size.
+        with gzip.open(partial, 'rb') as stream:
+            while stream.read(1024 * 1024):
+                pass
+        with partial.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        partial.replace(archive)
+    finally:
+        partial.unlink(missing_ok=True)
     (receipt / 'source.json').write_text(json.dumps({
         'official_source_url': SOURCE_URL, 'upstream_commit': COMMIT,
-        'archive_sha256': digest, 'source_members': SOURCE_TREE[0], 'source_tree_sha256': SOURCE_TREE[1],
+        'archive_bytes': size, 'archive_sha256': digest,
+        'source_members': SOURCE_TREE[0], 'source_tree_sha256': SOURCE_TREE[1],
     }, indent=2) + '\n', encoding='utf-8')
     if module_transport is None:
         module_transport = output / 'module-transport'
