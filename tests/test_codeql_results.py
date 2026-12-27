@@ -1108,22 +1108,19 @@ def check_exact_continuation(previous_name, current_name, review_key, expected_c
 
 BUILD_RELOCATIONS = {
     "Dockerfile": "backend/Dockerfile",
-    **{f"deployment/compose/compose.{kind}.yaml": f"deploy/compose/compose.{kind}.yaml"
-       for kind in ("cloud", "performance", "production", "verify")},
 }
 BUILD_REVIEW_CHANGES = {
-    ".dockerignore", ".env.example", ".gitattributes", ".github/actions/milvus-native/action.yml",
+    ".dockerignore", ".gitattributes", ".github/actions/milvus-native/action.yml",
     ".github/workflows/ci.yml", ".github/workflows/rag-quality.yml", ".github/workflows/security.yml",
     "compose.yaml", "scripts/check_agent_full_scope.py", "scripts/check_ci_evaluation_budget.py",
     "scripts/check_grafana_source_scan_20261121.py",
-    "scripts/check_production_config.py", "scripts/local.py", "scripts/run_history_aware_quality.py",
+    "scripts/run_history_aware_quality.py",
     "scripts/runtime_ci_inventory.py", "scripts/verify_runtime_source.py", "tests/conftest.py",
-    "tests/test_agent_native_packages.py", "tests/test_application_package_publication.py",
-    "tests/test_backend_busybox_20261113.py", "tests/test_backend_wolfi_integration.py",
+    "tests/test_agent_native_packages.py",
     "tests/test_ci_compose_build.py", "tests/test_codeql_results.py", "tests/test_fs_workflow_gate.py",
 }
 BUILD_SUPPORT = {
-    ".github/workflows/answer-quality.yml", "deploy/docker/Dockerfile.milvus",
+    ".github/workflows/answer-quality.yml", "deployment/docker/Dockerfile.milvus",
     "scripts/build_milvus_legacy.py", "scripts/gateway_backport.py", "scripts/verify_components.py",
     "scripts/build_ci_image.py", "tests/test_fetch_approved_image.py", "tests/test_milvus_packaging.py",
     "scripts/check_tempo_app_exact1.py", "tests/test_tempo_app_exact1.py", "tests/test_source_gate_cli_20261115.py",
@@ -1154,7 +1151,7 @@ def test_current_build_review_preserves_exact_identities_and_all_previous_inputs
     assert len(expected) == len(old)
     assert actual.keys() == expected.keys() | BUILD_SUPPORT
     assert {key for key in expected if actual[key] != expected[key]} == BUILD_REVIEW_CHANGES | {
-        "deploy/compose/compose.cloud.yaml", "deploy/compose/compose.performance.yaml"}
+        "deployment/compose/compose.cloud.yaml", "deployment/compose/compose.performance.yaml"}
     assert not set(previous["findings"][3]["historical_evidence_paths"]) & (BUILD_REVIEW_CHANGES | BUILD_SUPPORT)
     for name, digest in actual.items():
         assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest

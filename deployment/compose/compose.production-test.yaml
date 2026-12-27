@@ -52,7 +52,7 @@ services:
     ports: !override ['127.0.0.1:28180:8080']
     environment: {KC_HOSTNAME: 'http://localhost:28180'}
     volumes:
-      - ./deploy/keycloak/deepresearch-perf-realm.json:/opt/keycloak/data/import/deepresearch-perf-realm.json:ro
+      - ./deployment/keycloak/deepresearch-perf-realm.json:/opt/keycloak/data/import/deepresearch-perf-realm.json:ro
   postgres:
     image: dr-production-postgres:candidate
   keycloak-postgres:

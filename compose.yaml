@@ -354,7 +354,7 @@ services:
     # Keep local user accounts and realm changes across normal rebuilds.
     volumes:
       - keycloak-data:/opt/keycloak/data
-      - ./deploy/keycloak/deepresearch-realm.json:/opt/keycloak/data/import/deepresearch-realm.json:ro
+      - ./deployment/keycloak/deepresearch-realm.json:/opt/keycloak/data/import/deepresearch-realm.json:ro
     depends_on:
       keycloak-postgres:
         condition: service_healthy
@@ -530,7 +530,7 @@ services:
       context: .
       dockerfile: deployment/docker/Dockerfile.otel-collector
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
-    volumes: [./deploy/observability/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro]
+    volumes: [./deployment/observability/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro]
     depends_on:
       tempo:
         condition: service_started
@@ -547,7 +547,7 @@ services:
       dockerfile: deployment/docker/Dockerfile.tempo
     command: ["-config.file=/etc/tempo/tempo.yaml"]
     volumes:
-      - ./deploy/observability/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - ./deployment/observability/tempo.yaml:/etc/tempo/tempo.yaml:ro
       - tempo-data:/var/tempo
     restart: unless-stopped
     networks: [telemetry]
@@ -559,7 +559,7 @@ services:
       dockerfile: deployment/docker/Dockerfile.loki
     command: ["-config.file=/etc/loki/loki.yaml"]
     volumes:
-      - ./deploy/observability/loki.yaml:/etc/loki/loki.yaml:ro
+      - ./deployment/observability/loki.yaml:/etc/loki/loki.yaml:ro
       - loki-data:/loki
     restart: unless-stopped
     networks: [telemetry]
@@ -595,7 +595,7 @@ services:
     command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager", "--cluster.listen-address="]
     ports: ["127.0.0.1:9093:9093"]
     volumes:
-      - ./deploy/observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./deployment/observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alert-relay-token-v2:/run/secrets:ro
       - alertmanager-data:/alertmanager
     depends_on:
@@ -625,7 +625,7 @@ services:
       context: .
       dockerfile: deployment/docker/Dockerfile.prometheus-direct-20261122
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=15d", "--storage.tsdb.retention.size=2GB"]
-    volumes: [./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro, ./deploy/observability/alerts.yml:/etc/prometheus/alerts.yml:ro, prometheus-data:/prometheus]
+    volumes: [./deployment/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro, ./deployment/observability/alerts.yml:/etc/prometheus/alerts.yml:ro, prometheus-data:/prometheus]
     restart: unless-stopped
     networks: [telemetry]
   ops-exporter:
@@ -664,7 +664,7 @@ services:
     ports: ["127.0.0.1:3000:3000"]
     volumes:
       - grafana-data:/var/lib/grafana
-      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deployment/observability/grafana/provisioning:/etc/grafana/provisioning:ro
     depends_on:
       prometheus:
         condition: service_started

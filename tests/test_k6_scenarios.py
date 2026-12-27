@@ -21,7 +21,7 @@ IDS = {'web': 'a' * 64, 'keycloak': 'b' * 64, 'postgres': 'c' * 64,
 
 
 def test_performance_build_and_runtime_inputs():
-    overlay = ROOT / "deploy/compose/compose.performance.yaml"
+    overlay = ROOT / "deployment/compose/compose.performance.yaml"
     services = yaml.safe_load(overlay.read_text(encoding="utf-8"))["services"]
     backend = services["backend"]
     context = (ROOT / backend["build"]["context"]).resolve()
@@ -40,7 +40,7 @@ def test_performance_build_and_runtime_inputs():
 
 
 def test_performance_k6_can_read_scenarios_and_shared_tokens():
-    overlay = ROOT / "deploy/compose/compose.performance.yaml"
+    overlay = ROOT / "deployment/compose/compose.performance.yaml"
     services = yaml.safe_load(overlay.read_text(encoding="utf-8"))["services"]
     k6 = services["performance-k6"]
     command, target = shlex.split(k6["command"])
@@ -144,7 +144,7 @@ def test_load_rejects_a_database_mounted_from_another_project(load_driver, servi
 
 @pytest.mark.parametrize("outcome", ["success", "token-error", "database-error", "changed-keycloak"])
 def test_isolated_load_uses_inspected_targets_and_cleans_up(load_driver, monkeypatch, tmp_path, outcome):
-    seed = json.loads((ROOT / "deploy/keycloak/deepresearch-realm.json").read_bytes())
+    seed = json.loads((ROOT / "deployment/keycloak/deepresearch-realm.json").read_bytes())
     web = next(client for client in seed["clients"] if client["clientId"] == "deepresearch-web")
     audience = next(m for m in web["protocolMappers"] if m["name"] == "deepresearch-api-audience")
     monkeypatch.chdir(tmp_path)

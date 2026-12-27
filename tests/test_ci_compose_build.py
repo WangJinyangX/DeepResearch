@@ -53,7 +53,7 @@ def test_actual_compose_targets_are_all_covered_once():
 
 @pytest.mark.parametrize(("path", "roles"), [
     ("compose.yaml", {"agent", "worker", "document-worker", "bootstrap-db", "migrate", "alert-relay", "ops-exporter"}),
-    ("deploy/compose/compose.cloud.yaml", {"agent", "worker", "document-worker", "migrate"}),
+    ("deployment/compose/compose.cloud.yaml", {"agent", "worker", "document-worker", "migrate"}),
 ])
 def test_agent_services_share_the_reviewed_root_context(path, roles, monkeypatch):
     from scripts import runtime_ci_inventory as inventory

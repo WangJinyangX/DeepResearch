@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = 'dr-production-test'
 ENV_NAME = '.env.production-test'
 RECEIPTS = Path('.cache/production-acceptance')
-COMPOSE_FILES = ('compose.yaml', 'deploy/compose/compose.core.yaml',
-                 'deploy/compose/compose.replicas.yaml', 'deploy/compose/compose.production-test.yaml')
+COMPOSE_FILES = ('compose.yaml', 'deployment/compose/compose.core.yaml',
+                 'deployment/compose/compose.replicas.yaml', 'deployment/compose/compose.production-test.yaml')
 BUILD_SERVICES = ('agent', 'backend', 'web', 'postgres', 'keycloak', 'storage-init', 'alert-token-init')
 ACTIVE_SERVICES = (*BUILD_SERVICES, 'worker', 'document-worker', 'migrate', 'bootstrap-db',
                    'keycloak-postgres', 'redis', 'etcd', 'minio', 'milvus', 'clamav',

@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-COMPOSE = ['docker', 'compose', '--project-directory', '.', '-f', 'deploy/compose/compose.verify.yaml', '-p', 'dr-verify']
+COMPOSE = ['docker', 'compose', '--project-directory', '.', '-f', 'deployment/compose/compose.verify.yaml', '-p', 'dr-verify']
 
 
 def run(args, capture=False):

@@ -64,7 +64,7 @@ deployment/docker/Dockerfile.storage-init text eol=lf
 Dockerfile.postgres text eol=lf
 scripts/check_fs_source_applicability.py text eol=lf
 tests/test_fs_source_applicability.py text eol=lf
-runtime-packages.lock.json text eol=lf
+deployment/runtime-packages.lock.json text eol=lf
 docs/runtime-trust-packaging.md text eol=lf
 .gitattributes text eol=lf
 compose.yaml text eol=lf
@@ -118,9 +118,7 @@ deployment/security/grafana-active-source-retirement-technical-review.json -text
 scripts/scan_grafana_candidate.py text eol=lf
 tests/test_scan_grafana_candidate.py text eol=lf
 .github/workflows/*.yml text eol=lf
-# Keep exact line endings when replaying the old Compose selectors too.
 deployment/compose/*.yaml text eol=lf
-deploy/compose/*.yaml text eol=lf
 
 # The change-driven amendment pins raw record bytes on Windows and Linux.
 deployment/security/minio-fixed-disposition.json text eol=lf

@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / 'deploy/kubernetes/base/resources.json'
+OUTPUT = ROOT / 'deployment/kubernetes/base/resources.json'
 
 
 def resources():

@@ -13,7 +13,7 @@ runs:
     - id: inputs
       shell: bash
       run: |
-        fingerprint=$(git ls-files --stage -- .dockerignore deploy/docker/Dockerfile.milvus scripts/build_milvus_legacy.py \
+        fingerprint=$(git ls-files --stage -- .dockerignore deployment/docker/Dockerfile.milvus scripts/build_milvus_legacy.py \
           deployment/docker/Dockerfile.milvus-native-20261205 deployment/vendors/milvus/source.lock.json \
           deployment/vendors/milvus/runtime-20261205 | sha256sum | cut -d ' ' -f1)
         echo "prefix=milvus-native-v1-linux-amd64-$fingerprint-" >> "$GITHUB_OUTPUT"

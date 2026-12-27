@@ -17,7 +17,7 @@ def main():
     args = parser.parse_args()
     base = ["docker", "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL",
             "--tmpfs", "/tmp:rw,nosuid,noexec,size=256m,mode=1777", "--memory", "512m", "--cpus", "1",
-            "--entrypoint", "/bin/promtool", "-v", f"{ROOT / 'deploy/observability'}:/work:ro", "-w", "/work", args.image]
+            "--entrypoint", "/bin/promtool", "-v", f"{ROOT / 'deployment/observability'}:/work:ro", "-w", "/work", args.image]
     for command in (["check", "rules", "alerts.yml", "alerts.production-cloud.yml"],
                     ["check", "config", "--syntax-only", "prometheus.yml", "prometheus.production.example.yml",
                      "prometheus.kubernetes.example.yml"], ["test", "rules", "alerts.test.yml"]):

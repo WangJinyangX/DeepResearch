@@ -8,16 +8,16 @@
 | `backend/` | Python 研究编排、检索、文档处理与 Worker |
 | `frontend/` | Vue 工作台及前端依赖、测试与构建配置 |
 | `migrations/` | Alembic 数据库迁移；保留既有迁移及版本顺序 |
-| `deploy/keycloak/` | 身份服务的公共配置与初始化材料 |
-| `deploy/observability/` | Prometheus、Grafana、日志与追踪配置 |
+| `deployment/keycloak/` | 身份服务的公共配置与初始化材料 |
+| `deployment/observability/` | Prometheus、Grafana、日志与追踪配置 |
 | `scripts/` | 开发、运维、备份恢复、验证与评测工具；按需阅读，不批量运行 |
 | `tests/` | 研究编排与引用核验见 [research](../tests/research/)，资料解析与检索见 [documents](../tests/documents/)，真实组件测试见 [integration](../tests/integration/) |
 | `eval/` | 固定评测集、来源、策略、评分与历史验证证据 |
 | `docs/examples/` | 单份研究资料和多文档对照示例 |
-| `deploy/compose/` | 开发、资源受限、验收、组件验证、性能与告警测试编排 |
-| `deploy/cloud.env.example`、`deploy/postgres/`、`deploy/nginx/` | 外部服务配置模板、专用云数据库初始化与 TLS 入口示例；按[接入指南](production-readiness.md)使用 |
-| `deploy/kubernetes/` | [应用层清单和迁移作业](../deploy/kubernetes/README.md)，通过生成器维护 |
-| `deployment/docker/` | 未绑定固定审查路径的基础组件与验证镜像构建配方 |
+| `deployment/compose/` | 开发、资源受限、验收、组件验证、性能与告警测试编排 |
+| `deployment/cloud.env.example`、`deployment/postgres/`、`deployment/nginx/` | 外部服务配置模板、专用云数据库初始化与 TLS 入口示例；按[接入指南](production-readiness.md)使用 |
+| `deployment/kubernetes/` | [应用层清单和迁移作业](../deployment/kubernetes/README.md)，通过生成器维护 |
+| `deployment/docker/` | 基础组件、共用构建阶段及验证镜像的配方 |
 | `deployment/vendors/`、`deployment/security/` | 上游依赖、锁定来源、安全审查及绑定证据 |
 | `docs/` | 使用说明、职责边界、运维与历史交付证据 |
 | `.github/workflows/` | CI、安全扫描和模型评测入口 |
@@ -57,7 +57,7 @@
 | 离线基线 | `uv run --frozen python scripts/evaluate.py --verify` 在临时 SQLite 和演示模式下运行 [固定用例](../eval/frozen_cases.json)。只检查完成状态、路由事件、来源数量和核验计数，保留 JSON 和 Markdown 摘要。 |
 | 评测 | [回答质量工作流](../.github/workflows/answer-quality.yml) 调用 [evaluate_research.py](../scripts/evaluate_research.py)；[检索质量工作流](../.github/workflows/rag-quality.yml) 默认只准备环境。真实供应商评测会产生费用。 |
 | 压测 | [k6 场景](../scripts/k6/) 仅用于隔离环境。[健康检查](../scripts/k6/load-health.js) 通过 `BASE_URL` 选择目标，`VUS` 和 `DURATION` 控制负载。[认证读取](../scripts/k6/load-authenticated-read.js) 需要隔离环境签发的测试令牌。 |
-| 系统压测 | [性能编排](../deploy/compose/compose.performance.yaml) 中的 `performance-k6` 只读挂载场景目录，默认运行[阶梯负载](../scripts/k6/load-system-k6.js)。[稳态负载](../scripts/k6/load-system-steady-k6.js) 需要至少 32 个测试身份。两个场景都从隔离卷读取 `/load/tokens.json`。 |
+| 系统压测 | [性能编排](../deployment/compose/compose.performance.yaml) 中的 `performance-k6` 只读挂载场景目录，默认运行[阶梯负载](../scripts/k6/load-system-k6.js)。[稳态负载](../scripts/k6/load-system-steady-k6.js) 需要至少 32 个测试身份。两个场景都从隔离卷读取 `/load/tokens.json`。 |
 | 运维：本地备份轮换 | 从根目录手动运行 [install-backup-task.ps1](../scripts/install-backup-task.ps1)，无必填参数。它注册或覆盖 Windows 任务 `DeepResearchDailyBackup`，默认 02:00 调用 [backup-retention.ps1](../scripts/backup-retention.ps1)，保留最近七份并清理过期备份。 |
 | 运维：校验冷备与容量探测 | [运维手册](deployment-security-operations.md#配置调度) 使用 [install_backup_task.ps1](../scripts/install_backup_task.ps1)，必填 `-Configuration` 私密配置。它在宿主机注册 `DeepResearch-Verified-Cold-Backup` 与 `DeepResearch-Host-Probe` 两个任务，分别调用 [scheduled_backup.py](../scripts/scheduled_backup.py) 和 [ops_probe.py](../scripts/ops_probe.py)。安装这两类调度均应在明确选择备份策略后进行。 |
 | 当前构建 | [local.py](../scripts/local.py) 选择核心或完整观测栈，调用固定的构建脚本。首次部署见[启动方式](../README.md#选择启动方式)。 |
@@ -79,16 +79,17 @@ uv run --frozen python scripts/verify-authenticated-load.py --project-name dr-lo
 ## 示例与运维配置
 
 - [单份研究资料](examples/research-notes.md)可用于首次上传，[多份资料](examples/paperbridge/)用于对照来源。
-- [备份调度示例](../deploy/backup-schedule.example.json)默认禁用。按[部署手册](deployment-security-operations.md)在私有位置配置调度。
+- [备份调度示例](../deployment/backup-schedule.example.json)默认禁用。按[部署手册](deployment-security-operations.md)在私有位置配置调度。
 
 ## 根目录入口
 
 - `pyproject.toml` 与 `uv.lock` 分别声明和锁定 Python 依赖，应配套保留。
 - `main.py` 是 Python 入口；`alembic.ini` 配合 `migrations/` 使用。
-- `compose.yaml` 是默认部署编排；`deploy/compose/compose.production.yaml` 用于生产覆盖。变更路径前核实已有容器的配置引用和恢复入口。
-- `deploy/compose/` 按运行场景保存覆盖配置和独立编排。覆盖文件以根目录 `compose.yaml` 为第一份配置；`compose.cloud.yaml` 是独立的外部服务应用编排，不叠加根目录配置。单独使用独立编排时，显式指定 `--project-directory .`，保持构建上下文和挂载路径以仓库根目录为基准。
+- `compose.yaml` 是默认部署编排；`deployment/compose/compose.production.yaml` 用于生产覆盖。变更路径前核实已有容器的配置引用和恢复入口。
+- `deployment/` 是唯一部署目录。Python 的本地依赖锁、镜像内 Rust 编译器包装脚本和对应源码清单共用 `deployment/vendors/` 相对路径。编排、共享配方、身份配置和监控配置按职责分目录，避免在构建和交付时复制或改写供应商目录。
+- `deployment/compose/` 按运行场景保存覆盖配置和独立编排。覆盖文件以根目录 `compose.yaml` 为第一份配置；`compose.cloud.yaml` 是独立的外部服务应用编排，不叠加根目录配置。单独使用独立编排时，显式指定 `--project-directory .`，保持构建上下文和挂载路径以仓库根目录为基准。
 - Agent 配方放在 [backend/Dockerfile](../backend/Dockerfile)，从仓库根目录构建。默认和云端编排中的各个 Python 服务复用同一配方。`.dockerignore` 排除配方本身，避免把配方打包进应用层和源码指纹。
-- Milvus 的旧版构建阶段仍使用 [原始配方](../deploy/docker/Dockerfile.milvus)。构建工具先校验原始字节，再生成锁定依赖的构建输入。PostgreSQL 配方由业务数据库和身份数据库共用，数据分别持久化。
+- Milvus 的旧版构建阶段仍使用 [原始配方](../deployment/docker/Dockerfile.milvus)。构建工具先校验原始字节，再生成锁定依赖的构建输入。PostgreSQL 配方由业务数据库和身份数据库共用，数据分别持久化。
 - 早期 Grafana 和 MinIO 固定镜像的配方仅用于审核重放。校验器从提交 `6bec3f00d883f0de0aac89b29d3a30cd7325fdf3` 读取原件，并拒绝根目录中同名文件。历史校验需要完整 Git 历史。
 - 组件配方按服务命名，例如 `deployment/docker/Dockerfile.tempo`，可从相应 Compose 服务的 build 配置追到配方；构建上下文仍是仓库根目录。
 - `.env.example`、`.dockerignore`、`.gitattributes`、`.gitignore` 保留在根目录。
@@ -106,17 +107,17 @@ uv run --frozen python scripts/verify-authenticated-load.py --project-name dr-lo
 以下命令从仓库根目录运行；`config --quiet` 只解析配置，不启动服务。
 
 ```sh
-docker compose -f compose.yaml -f deploy/compose/compose.core.yaml config --quiet
-docker compose -f compose.yaml -f deploy/compose/compose.development.yaml config --quiet
-docker compose --project-directory . -f deploy/compose/compose.verify.yaml config --quiet
-docker compose --project-directory . -f deploy/compose/compose.verify.yaml -f deploy/compose/compose.performance.yaml config --quiet
+docker compose -f compose.yaml -f deployment/compose/compose.core.yaml config --quiet
+docker compose -f compose.yaml -f deployment/compose/compose.development.yaml config --quiet
+docker compose --project-directory . -f deployment/compose/compose.verify.yaml config --quiet
+docker compose --project-directory . -f deployment/compose/compose.verify.yaml -f deployment/compose/compose.performance.yaml config --quiet
 ```
 
 ### 隔离系统压测
 
 只在专用的 Linux/amd64 Docker 环境中从同一提交的干净源码根目录执行。将 `DR_PERF_PROJECT` 设为未使用的项目名，先核实没有同名容器、网络和卷。构建会写入固定镜像标签，项目名不能隔离镜像。不要使用日常 Docker 环境、已有身份库、真实资料或私有配置，也不要向外部服务发起压测。清除继承的 Compose 覆盖和 profile 设置。
 
-本机先构建 [MinIO](../scripts/build_minio_alpine_20261121.py) 和 [Milvus 构建输入](../scripts/build_milvus_legacy.py)，后者默认同时准备 legacy 与 native 两个镜像。仅有验证镜像无法完成冷启动。以下 Bash 步骤使用[组件编排](../deploy/compose/compose.verify.yaml)和[性能覆盖](../deploy/compose/compose.performance.yaml)，仅在前一步成功时继续。
+本机先构建 [MinIO](../scripts/build_minio_alpine_20261121.py) 和 [Milvus 构建输入](../scripts/build_milvus_legacy.py)，后者默认同时准备 legacy 与 native 两个镜像。仅有验证镜像无法完成冷启动。以下 Bash 步骤使用[组件编排](../deployment/compose/compose.verify.yaml)和[性能覆盖](../deployment/compose/compose.performance.yaml)，仅在前一步成功时继续。
 
 ```bash
 (
@@ -124,8 +125,8 @@ docker compose --project-directory . -f deploy/compose/compose.verify.yaml -f de
   : "${DR_PERF_PROJECT:?请先指定并核对全新隔离项目名}"
   perf_compose() {
     docker compose --project-directory . -p "$DR_PERF_PROJECT" \
-      -f deploy/compose/compose.verify.yaml \
-      -f deploy/compose/compose.performance.yaml "$@"
+      -f deployment/compose/compose.verify.yaml \
+      -f deployment/compose/compose.performance.yaml "$@"
   }
   perf_compose config --quiet
   uv run --frozen --no-dev python scripts/build_minio_alpine_20261121.py

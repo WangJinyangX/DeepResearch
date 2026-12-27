@@ -38,7 +38,7 @@ def test_application_tier_has_replica_and_credential_boundaries():
 
 
 def test_migration_job_cannot_start_with_application_kustomization():
-    root = Path(__file__).resolve().parents[1] / 'deploy/kubernetes/base'
+    root = Path(__file__).resolve().parents[1] / 'deployment/kubernetes/base'
     applications = json.loads((root / 'resources.json').read_text(encoding='utf-8'))
     assert all(item['kind'] != 'Job' for item in applications['items'])
     assert json.loads((root / 'migration-job.json').read_text(encoding='utf-8'))['kind'] == 'Job'

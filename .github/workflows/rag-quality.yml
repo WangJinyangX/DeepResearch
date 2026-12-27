@@ -52,7 +52,7 @@ jobs:
       - name: Build and start the isolated retrieval services
         run: |
           python scripts/build_milvus_legacy.py
-          docker compose --project-directory . -p dr-rag-quality -f deploy/compose/compose.verify.yaml up -d --build --wait --wait-timeout 600 etcd minio milvus
+          docker compose --project-directory . -p dr-rag-quality -f deployment/compose/compose.verify.yaml up -d --build --wait --wait-timeout 600 etcd minio milvus
       - name: Retrieval ablation and reranker gate
         if: ${{ !inputs.prepare_only }}
         env:
@@ -118,5 +118,5 @@ jobs:
           path: .cache/eval/*.json
       - if: always()
         run: |
-          docker compose --project-directory . -p dr-rag-quality -f deploy/compose/compose.verify.yaml logs --no-color
-          docker compose --project-directory . -p dr-rag-quality -f deploy/compose/compose.verify.yaml down -v
+          docker compose --project-directory . -p dr-rag-quality -f deployment/compose/compose.verify.yaml logs --no-color
+          docker compose --project-directory . -p dr-rag-quality -f deployment/compose/compose.verify.yaml down -v

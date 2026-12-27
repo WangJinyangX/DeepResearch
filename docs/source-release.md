@@ -64,7 +64,7 @@ python scripts/local.py stop
 git clone --config core.autocrlf=false --branch v1.0.0 https://github.com/WangJinyangX/DeepResearch.git
 cd DeepResearch
 # v1.0.0 发布后账号已迁移。仅在新检出的标签中替换 GHCR 路径，保留版本与摘要。
-foreach ($path in 'deploy/compose/compose.packages.yaml','deployment/docker/Dockerfile.minio-alpine-20261121','business-backend/Dockerfile') {
+foreach ($path in 'deployment/compose/compose.packages.yaml','deployment/docker/Dockerfile.minio-alpine-20261121','business-backend/Dockerfile') {
     $file = (Resolve-Path $path).Path
     [IO.File]::WriteAllText($file, [IO.File]::ReadAllText($file).Replace('ghcr.io/w205614/', 'ghcr.io/wangjinyangx/'))
 }

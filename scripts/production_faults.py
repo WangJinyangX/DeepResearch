@@ -15,8 +15,8 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 COMPOSE = ['docker', 'compose', '--project-directory', '.', '--env-file', '.env.production-test',
-    '-p', 'dr-production-test', '-f', 'compose.yaml', '-f', 'deploy/compose/compose.core.yaml',
-    '-f', 'deploy/compose/compose.replicas.yaml', '-f', 'deploy/compose/compose.production-test.yaml']
+    '-p', 'dr-production-test', '-f', 'compose.yaml', '-f', 'deployment/compose/compose.core.yaml',
+    '-f', 'deployment/compose/compose.replicas.yaml', '-f', 'deployment/compose/compose.production-test.yaml']
 
 
 async def probe(args):

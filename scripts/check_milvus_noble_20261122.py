@@ -242,7 +242,7 @@ def _verify_runtime_contract(facts, scan, rootfs, *, current):
             and hashlib.sha256((legacy.ROOT / NATIVE_RECIPE).read_bytes()).hexdigest() == NATIVE_RECIPE_SHA256
             and hashlib.sha256((legacy.ROOT / NATIVE_SOURCE_DIR / 'build-progress.sh').read_bytes()).hexdigest() == NATIVE_PROGRESS_SHA256
             and hashlib.sha256((legacy.ROOT / NATIVE_SOURCE_DIR / 'stage-native.sh').read_bytes()).hexdigest() == NATIVE_STAGE_SHA256
-            and hashlib.sha256((legacy.ROOT / 'deploy/docker/Dockerfile.milvus').read_bytes()).hexdigest() == LEGACY_RECIPE_SHA256,
+            and hashlib.sha256((legacy.ROOT / 'deployment/docker/Dockerfile.milvus').read_bytes()).hexdigest() == LEGACY_RECIPE_SHA256,
             'The reviewed Noble runtime recipe or retained Milvus application build changed')
     if current:
         current_identity.verify_current_curl_inputs(legacy.ROOT, curl_identity)

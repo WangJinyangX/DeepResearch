@@ -20,10 +20,10 @@ ComposeLoader.add_constructor("!override", ComposeLoader.construct_sequence)
 
 @pytest.mark.parametrize(("entry", "jobs"), [
     ("compose.yaml", ("bootstrap-db", "migrate")),
-    ("deploy/compose/compose.cloud.yaml", ("migrate",)),
-    ("deploy/compose/compose.verify.yaml", ("migrate", "tests")),
-    ("deploy/compose/compose.performance.yaml", ("performance",)),
-    ("deploy/compose/compose.production-test.yaml", ("acceptance",)),
+    ("deployment/compose/compose.cloud.yaml", ("migrate",)),
+    ("deployment/compose/compose.verify.yaml", ("migrate", "tests")),
+    ("deployment/compose/compose.performance.yaml", ("performance",)),
+    ("deployment/compose/compose.production-test.yaml", ("acceptance",)),
 ])
 def test_one_shot_jobs_do_not_inherit_agent_http_health(entry, jobs):
     services = yaml.load((ROOT / entry).read_text(encoding="utf-8"), Loader=ComposeLoader)["services"]
@@ -50,7 +50,7 @@ def documented_version():
 
 
 def test_all_package_roles_keep_the_overlay_default_and_allow_override():
-    overlay = (ROOT / "deploy/compose/compose.packages.yaml").read_text(encoding="utf-8")
+    overlay = (ROOT / "deployment/compose/compose.packages.yaml").read_text(encoding="utf-8")
     roles = yaml.safe_load(overlay)["services"]
     version = documented_version()
     agent_roles = {"agent", "worker", "document-worker", "migrate", "bootstrap-db", "ops-exporter", "alert-relay"}
@@ -103,14 +103,14 @@ def test_release_check_rejects_stale_startup_references(tmp_path, monkeypatch, m
 ```powershell
 git clone --branch {branch} https://github.com/WangJinyangX/DeepResearch.git
 $env:DEEPRESEARCH_PACKAGE_VERSION = '{package_version}'
-$composeFiles = @('-f', 'compose.yaml', '-f', 'deploy/compose/compose.packages.yaml')
+$composeFiles = @('-f', 'compose.yaml', '-f', 'deployment/compose/compose.packages.yaml')
 ```
 """
     (tmp_path / "README.md").write_text(readme, encoding="utf-8")
 
     def render_compose(args, **kwargs):
         assert mismatch not in {"heading", "branch", "version"}
-        assert args[args.index("-f"):] == ["-f", "compose.yaml", "-f", "deploy/compose/compose.packages.yaml",
+        assert args[args.index("-f"):] == ["-f", "compose.yaml", "-f", "deployment/compose/compose.packages.yaml",
                                            "config", "--format", "json"]
         explicit = kwargs["env"].get("DEEPRESEARCH_PACKAGE_VERSION")
         assert explicit in {None, version}

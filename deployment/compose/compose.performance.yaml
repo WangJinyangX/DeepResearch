@@ -31,7 +31,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: perf-admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: performance-only
     volumes:
-      - ./deploy/keycloak/deepresearch-perf-realm.json:/opt/keycloak/data/import/deepresearch-perf-realm.json:ro
+      - ./deployment/keycloak/deepresearch-perf-realm.json:/opt/keycloak/data/import/deepresearch-perf-realm.json:ro
     depends_on:
       keycloak-postgres: {condition: service_healthy}
   fault-proxy:

@@ -534,7 +534,7 @@ def test_minio_native_repair_requires_new_producer_complete_scans_and_strict_con
 
 
 def test_default_minio_alpine_requires_both_raw_scans_and_the_exact_gate():
-    for filename in ('compose.yaml', 'deploy/compose/compose.verify.yaml'):
+    for filename in ('compose.yaml', 'deployment/compose/compose.verify.yaml'):
         minio = yaml.safe_load((ROOT / filename).read_bytes())['services']['minio']
         assert minio['image'] == 'deepresearch-minio-alpine:20261121' and 'build' not in minio
     workflows = ROOT / '.github/workflows'

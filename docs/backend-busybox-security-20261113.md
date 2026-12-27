@@ -19,7 +19,7 @@ docker build --platform linux/amd64 -f business-backend/Dockerfile -t deepresear
 下列双文件命令仅用于复核当时的冻结版本。现行云端编排已内置 Backend 所需的根构建上下文，部署请使用[云端接入指南](cloud-integration.md)。
 
 ```sh
-docker compose --project-directory . --env-file .env.cloud -f deploy/compose/compose.cloud.yaml -f deploy/compose/compose.cloud.backend-build.yaml up -d --build --wait --wait-timeout 300
+docker compose --project-directory . --env-file .env.cloud -f deployment/compose/compose.cloud.yaml -f deployment/compose/compose.cloud.backend-build.yaml up -d --build --wait --wait-timeout 300
 ```
 
 已用公开配置模板和不可用的合成凭据执行实际 Compose 配置合并，核对只有 Backend 的构建 context/dockerfile 两项变化，所有其他配置字段完全相同，明确 COPY 的源路径均存在；未读取本机云端凭据、构建或启动云端服务。[配置兼容核对](evidence/release-followup-20261113/backend-cloud-build-compatibility.json)保留原失败与工具边界。

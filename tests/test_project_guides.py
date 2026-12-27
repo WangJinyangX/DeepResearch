@@ -30,7 +30,7 @@ def test_guide_local_links_and_headings(guide):
 def test_quickstart_tag_matches_all_application_images():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     version, = re.findall(r"^## (v[\d.]+) 快速上手$", readme, re.MULTILINE)
-    overlay = (ROOT / "deploy/compose/compose.packages.yaml").read_text(encoding="utf-8")
+    overlay = (ROOT / "deployment/compose/compose.packages.yaml").read_text(encoding="utf-8")
     versions = re.findall(r"\$\{DEEPRESEARCH_PACKAGE_VERSION:-([^}]+)\}", overlay)
     assert versions and set(versions) == {version}
     assert f"--branch {version} " in readme

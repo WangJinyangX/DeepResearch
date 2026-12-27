@@ -5,7 +5,7 @@
 ## 接入顺序和秘密注入
 
 1. 准备真实域名/TLS、IdP SPA 客户端、专用数据库和分权角色、单主 Redis、Milvus 数据库、私有 S3 Bucket、私网 ClamAV、OTLP/Prometheus。
-2. 新安装复制 deploy/cloud.env.example 到已忽略的 `.env.cloud`；已有历史安装先备份并保留旧嵌入配置，按[迁移步骤](production-readiness.md#历史索引迁移与回退)处理。
+2. 新安装复制 deployment/cloud.env.example 到已忽略的 `.env.cloud`；已有历史安装先备份并保留旧嵌入配置，按[迁移步骤](production-readiness.md#历史索引迁移与回退)处理。
 3. 将可信 CA 放到 `CLOUD_CERTIFICATES_DIR=./.env.cloud-certificates`，该 `.env.*` 目录同时被 Git 和 Docker 构建上下文排除，也可用仓库外绝对路径。Compose 只读挂到 `/run/certs`；不要放应用源码目录或构建上下文。
 4. 通过秘密平台、容器环境或 Kubernetes Secret 注入凭据。只给需要的服务，不把整个私密 env_file 注入所有服务；web 仅收公开身份来源与集群 DNS 配置。迁移账号不能传给日常服务。
 5. 运行离线预检，取得恢复点，单独完成迁移，再启动/滚动应用，最后做权限、故障、恢复和容量验收。
@@ -20,7 +20,7 @@
 # psql15+；PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD 用私密环境提供。
 # PGSSLMODE=verify-full；私有CA设 PGSSLROOTCERT。
 # 四个独立至少16位密码：MIGRATOR_DB_PASSWORD/JAVA_DB_PASSWORD/PYTHON_DB_PASSWORD/MONITOR_DB_PASSWORD。
-psql -X -f deploy/postgres/cloud-bootstrap.sql
+psql -X -f deployment/postgres/cloud-bootstrap.sql
 ```
 
 脚本在一个事务建立 dr_migrator/dr_java/dr_python/dr_monitor 和 schema 授权，不要求数据库 SUPERUSER。已有角色或应用表会失败回滚，旧数据库升级使用下述增量迁移入口。受限云账号由平台管理员按脚本等价授权，不给应用管理员权限。
@@ -82,18 +82,18 @@ SDK 失败返回 storage_unavailable，只有真实404/NoSuchKey等才视为缺�
 
 ClamAV 配 CLAMAV_HOST/PORT，INSTREAM 无认证，必须私网，不能公网暴露3310。扫描不可用资料继续隔离，不绕过上传扫描；验收允许样本、拒绝样本、超时与错误。
 
-Python span/任务日志用 OTLP/gRPC，配置 OTEL_EXPORTER_OTLP_ENDPOINT=https://端点、OTEL_EXPORTER_OTLP_HEADERS（SDK 格式，如 Authorization=Bearer%20TOKEN）、OTEL_EXPORTER_OTLP_CERTIFICATE=/run/certs/otlp-ca.pem。同时配置TLS信任与鉴权Header，并确认collector接收到span。Prometheus 私网抓取 API8000、Java8080、研究/资料Worker8001的 /metrics；跨副本数据库状态 gauges 取 max，事件 counters 才求和。完整私网采集、规则、托管备份和送达配置见[监控手册](production-observability.md)；告警模板 deploy/observability/alerts.yml，接单失败/积压/心跳/预算/扫描/备份新鲜度与送达须实际核验。默认用户停用的本机备份不能冒充托管恢复能力。
+Python span/任务日志用 OTLP/gRPC，配置 OTEL_EXPORTER_OTLP_ENDPOINT=https://端点、OTEL_EXPORTER_OTLP_HEADERS（SDK 格式，如 Authorization=Bearer%20TOKEN）、OTEL_EXPORTER_OTLP_CERTIFICATE=/run/certs/otlp-ca.pem。同时配置TLS信任与鉴权Header，并确认collector接收到span。Prometheus 私网抓取 API8000、Java8080、研究/资料Worker8001的 /metrics；跨副本数据库状态 gauges 取 max，事件 counters 才求和。完整私网采集、规则、托管备份和送达配置见[监控手册](production-observability.md)；告警模板 deployment/observability/alerts.yml，接单失败/积压/心跳/预算/扫描/备份新鲜度与送达须实际核验。默认用户停用的本机备份不能冒充托管恢复能力。
 
-同机 Nginx TLS 入口示例 deploy/nginx/tls-ingress.conf.example，替换域名、证书和上游端口，nginx -t 后加载；证书签发续期由平台负责。云 Compose edge 仅绑定127.0.0.1:APP_PORT，TLS入口/私网LB按部署调整；只暴露工作台入口，Agent/Worker/内部令牌/metrics/数据服务保持私网。覆盖不可信外部转发头，流式接口关闭代理缓冲。
+同机 Nginx TLS 入口示例 deployment/nginx/tls-ingress.conf.example，替换域名、证书和上游端口，nginx -t 后加载；证书签发续期由平台负责。云 Compose edge 仅绑定127.0.0.1:APP_PORT，TLS入口/私网LB按部署调整；只暴露工作台入口，Agent/Worker/内部令牌/metrics/数据服务保持私网。覆盖不可信外部转发头，流式接口关闭代理缓冲。
 
 ## Compose 应用层
 
-从仓库根目录单独使用[云端编排](../deploy/compose/compose.cloud.yaml)，不要叠加根目录的 `compose.yaml`。云端编排依赖外部数据和身份服务，五个应用角色默认各运行两个副本，由 edge 和 Agent gateway 分发请求，无需会话粘滞。Backend 已直接使用仓库根目录作为构建上下文。升级时移除旧的 `-f deploy/compose/compose.cloud.backend-build.yaml` 参数。旧版双文件命令仅供[历史复核](backend-busybox-security-20261113.md)。
+从仓库根目录单独使用[云端编排](../deployment/compose/compose.cloud.yaml)，不要叠加根目录的 `compose.yaml`。云端编排依赖外部数据和身份服务，五个应用角色默认各运行两个副本，由 edge 和 Agent gateway 分发请求，无需会话粘滞。Backend 已直接使用仓库根目录作为构建上下文。升级时移除旧的 `-f deployment/compose/compose.cloud.backend-build.yaml` 参数。旧版双文件命令仅供[历史复核](backend-busybox-security-20261113.md)。
 
 ```powershell
 python scripts/check_production_config.py --env-file .env.cloud --output .cache/cloud-preflight.json
 # 外部服务/恢复点准备、审批和迁移验收后，在目标机器启动。
-docker compose --project-directory . --env-file .env.cloud -f deploy/compose/compose.cloud.yaml up -d --build --wait --wait-timeout 300
+docker compose --project-directory . --env-file .env.cloud -f deployment/compose/compose.cloud.yaml up -d --build --wait --wait-timeout 300
 python scripts/probe_external.py --base-url https://你的域名
 ```
 
@@ -101,11 +101,11 @@ python scripts/probe_external.py --base-url https://你的域名
 
 预检脱敏检查配置一致、分权、TLS、CSP、共享限额和Worker等，不访问云权限或供应商；production_approved 始终 false。probe_external 不带凭据/模型调用，应从另一台机器调度，并把失败接入真实监控。
 
-本地多副本/故障/负载使用独立 dr-production-test project、私密 .env.production-test 和四个 overlay：compose.yaml、deploy/compose/compose.core.yaml、compose.replicas.yaml、compose.production-test.yaml。最后一个仅受控模型替身，禁止生产使用或指向日常卷/端点。可复用 scripts/production_acceptance.py prepare/smoke/load/faults/all 入口，默认canonical构建并保留源树/镜像/容器基线与报告，详情见[入口契约](production-readiness.md#可复现验收入口)。具体测试与放行以最终报告为准，不把短跑/中断计为30分钟容量通过。
+本地多副本/故障/负载使用独立 dr-production-test project、私密 .env.production-test 和四个 overlay：compose.yaml、deployment/compose/compose.core.yaml、compose.replicas.yaml、compose.production-test.yaml。最后一个仅受控模型替身，禁止生产使用或指向日常卷/端点。可复用 scripts/production_acceptance.py prepare/smoke/load/faults/all 入口，默认canonical构建并保留源树/镜像/容器基线与报告，详情见[入口契约](production-readiness.md#可复现验收入口)。具体测试与放行以最终报告为准，不把短跑/中断计为30分钟容量通过。
 
 ## Kubernetes 应用层
 
-详见 [Kubernetes 操作步骤](../deploy/kubernetes/README.md)。base/resources.json 与独立 migration-job.json 由 scripts/render_kubernetes.py 生成，不手改生成文件；部署参数写自己的 Kustomize overlay。镜像 REPLACE_IMMUTABLE_TAG/所有占位值必须换成实际不可变版本/域名/参数。
+详见 [Kubernetes 操作步骤](../deployment/kubernetes/README.md)。base/resources.json 与独立 migration-job.json 由 scripts/render_kubernetes.py 生成，不手改生成文件；部署参数写自己的 Kustomize overlay。镜像 REPLACE_IMMUTABLE_TAG/所有占位值必须换成实际不可变版本/域名/参数。
 
 - ConfigMap：deepresearch-python/java/web，公开配置与非秘密端点。
 - Secret：deepresearch-python、deepresearch-java、deepresearch-migrator，按目录 *.secret.env.example 创建；deepresearch-internal 的 internal_service_token 至少32随机字节；deepresearch-trust 包含所配 CA；deepresearch-ingress-tls 为域名证书。

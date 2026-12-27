@@ -12,7 +12,7 @@
 | 索引迁移 | 只读检查、累计预算、持久进度、影子集合、显式激活/中止 | 真实历史只读评估完成；没有全量重新嵌入或日常切换 |
 | 多副本 | Redis 共享限流、PostgreSQL 准入/执行状态、Outbox、执行轮次和迟到结果保护 | 本地双副本负载、故障与恢复已实测；目标云环境另行复测 |
 | 账号治理 | 停用/恢复、旧会话撤销、当前所有者、交接、取消、治理审计和管理页 | 本地双Java/双Python真实OIDC验证通过；目标IdP策略与真实入口待验收 |
-| 云接入 | [接入手册](cloud-integration.md)、[配置模板](../deploy/cloud.env.example)、[应用 Compose](../deploy/compose/compose.cloud.yaml)及 Kubernetes 应用资源 | 真实网络、权限、CA、工作负载身份、配额、备份待验收 |
+| 云接入 | [接入手册](cloud-integration.md)、[配置模板](../deployment/cloud.env.example)、[应用 Compose](../deployment/compose/compose.cloud.yaml)及 Kubernetes 应用资源 | 真实网络、权限、CA、工作负载身份、配额、备份待验收 |
 | 运维 | Worker 心跳/就绪/排空、指标告警、迁移、负载和故障工具 | 未取得恢复点、质量和异机恢复证据前不能放行日常上线 |
 
 脱敏结果见[本次证据索引](evidence/production-20261107/README.md)。原始本机报告位于 `.cache/openai-smoke/`、`.cache/production-integrations/` 和 `.cache/production-acceptance/`，其中凭据、令牌、业务备份与原文不提交仓库。历史评测保留原模型、提交和账本；当前结果记录在相应执行报告中。
@@ -142,7 +142,7 @@ smoke 是短时、小资料功能检查；load 固定1800秒/50账号/10在线/5
 
 业务证据默认保留，缓存有界清理和归档不等于业务删除；清理对象、向量、检查点及关联引用须显式授权。Bucket 历史版本生命周期、数据库 PITR、身份/索引备份由平台配置，删除当前对象不代表抹除所有版本。
 
-复用 deploy/observability/alerts.yml，配置私网采集、送达渠道、负责人及接单失败、积压、心跳、预算、扫描和备份新鲜度告警。在目标平台接入实际备份指标，验证告警触发和通知送达。
+复用 deployment/observability/alerts.yml，配置私网采集、送达渠道、负责人及接单失败、积压、心跳、预算、扫描和备份新鲜度告警。在目标平台接入实际备份指标，验证告警触发和通知送达。
 
 恢复顺序：隔离写入并保留现场 → 恢复匹配身份/签名信任 → PostgreSQL/检查点/权限 → 对应 S3 对象/版本 → 匹配维度/活动指纹的索引 → Redis 与 Outbox/状态机恢复 → 只读核验 → Worker/入口。使用独立数据库、Bucket、Milvus 库/前缀、project 和隔离凭据，禁模型外发/通知，核对受限资料撤权、正式报告哈希、引用和下载后再开放修改。Redis 不能替代数据库事实源。
 
