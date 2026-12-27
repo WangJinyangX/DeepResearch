@@ -1020,17 +1020,37 @@ def test_research_scope_review_preserves_prior_findings_and_binds_active_sources
     check_exact_continuation(
         "grype-archive", "research-scope", "research_scope_continuation_20261226",
         SCOPE_REVIEW_CHANGES, SCOPE_REVIEW_ADDITIONS,
+        revision="5e7549fad41bfb00e3224c08fa1043196caf6832",
+    )
+
+
+SEARCH_REVIEW_CHANGES = {
+    ".github/workflows/security.yml", "scripts/check_agent_full_scope.py", "scripts/run_history_aware_quality.py",
+    "tests/test_fs_workflow_gate.py", "tests/test_codeql_results.py", "tests/test_agent_full_scope.py",
+    "tests/test_agent_native_packages.py", "tests/test_agent_native_file_inventory.py",
+}
+
+
+def test_search_profile_binds_active_sources_and_preserves_all_previous_findings():
+    check_exact_continuation(
+        "research-scope", "search-stop", "search_stop_continuation_20261227", SEARCH_REVIEW_CHANGES,
+        {"backend/infrastructure/providers.py", "deployment/security/agent-20261227-search-stop-evidence.json",
+         "deployment/security/agent-20261227-search-stop-profile.json"},
     )
 
 
 def check_exact_continuation(previous_name, current_name, review_key, expected_changes, expected_additions, *, revision=None):
     root = Path(__file__).resolve().parents[1]
     if revision:
-        assert subprocess.check_output(["git", "rev-parse", revision + "^{tree}"], cwd=root).decode().strip() == (
-            "12e5de3f744b0dccf02845bc83b7bbe3c3c45aee")
+        trees = {
+            "65010fcb09926bda0a0260660227902854262875": "12e5de3f744b0dccf02845bc83b7bbe3c3c45aee",
+            "5e7549fad41bfb00e3224c08fa1043196caf6832": "8bb3e639697268307e15b8cd5636256b7a026766",
+        }
+        assert subprocess.check_output(["git", "rev-parse", revision + "^{tree}"], cwd=root).decode().strip() == trees[revision]
         subprocess.run(["git", "merge-base", "--is-ancestor", revision, "HEAD"], cwd=root, check=True)
     previous_path = root / f"deployment/security/codeql-reviewed-findings-20261226-{previous_name}-current.json"
-    current_path = root / f"deployment/security/codeql-reviewed-findings-20261226-{current_name}-current.json"
+    date = "20261227" if current_name == "search-stop" else "20261226"
+    current_path = root / f"deployment/security/codeql-reviewed-findings-{date}-{current_name}-current.json"
     previous = json.loads(previous_path.read_bytes())
     current = json.loads(current_path.read_bytes())
     continuation = current[review_key]
@@ -1048,7 +1068,7 @@ def check_exact_continuation(previous_name, current_name, review_key, expected_c
         prior, active = before["evidence_sha256"], after["evidence_sha256"]
         assert prior.keys() <= active.keys()
         for name, digest in active.items():
-            if revision and name in SCOPE_REVIEW_CHANGES:
+            if revision and name in SCOPE_REVIEW_CHANGES | SEARCH_REVIEW_CHANGES:
                 content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
             else:
                 content = (root / name).read_bytes()
