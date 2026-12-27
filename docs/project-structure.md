@@ -118,7 +118,7 @@ docker compose --project-directory . -f deployment/compose/compose.verify.yaml -
 
 只在专用的 Linux/amd64 Docker 环境中从同一提交的干净源码根目录执行。将 `DR_PERF_PROJECT` 设为未使用的项目名，先核实没有同名容器、网络和卷。构建会写入固定镜像标签，项目名不能隔离镜像。不要使用日常 Docker 环境、已有身份库、真实资料或私有配置，也不要向外部服务发起压测。清除继承的 Compose 覆盖和 profile 设置。
 
-本机先构建 [MinIO](../scripts/build_minio_alpine_20261121.py) 和 [Milvus 构建输入](../scripts/build_milvus_legacy.py)，后者默认同时准备 legacy 与 native 两个镜像。仅有验证镜像无法完成冷启动。以下 Bash 步骤使用[组件编排](../deployment/compose/compose.verify.yaml)和[性能覆盖](../deployment/compose/compose.performance.yaml)，仅在前一步成功时继续。
+本机先构建 [MinIO](../scripts/build_minio_alpine_20261121.py) 和 [Milvus 构建输入](../scripts/build_milvus_legacy.py)，后者默认同时准备 legacy 与 native 两个镜像。压测独立编排使用与启动器相同的依赖准备函数，结束后回收本次临时镜像导出。仅有验证镜像无法完成冷启动。以下 Bash 步骤使用[组件编排](../deployment/compose/compose.verify.yaml)和[性能覆盖](../deployment/compose/compose.performance.yaml)，仅在前一步成功时继续。
 
 ```bash
 (
@@ -130,8 +130,7 @@ docker compose --project-directory . -f deployment/compose/compose.verify.yaml -
       -f deployment/compose/compose.performance.yaml "$@"
   }
   perf_compose config --quiet
-  uv run --frozen --no-dev python scripts/build_minio_alpine_20261121.py
-  uv run --frozen --no-dev python scripts/build_milvus_legacy.py
+  uv run --frozen --no-dev python -c 'from scripts.local import prepare_dependencies; prepare_dependencies(observability=False, verify_only=False)'
   docker build -f backend/Dockerfile -t deepresearch-verify-base .
   docker build -f deployment/docker/Dockerfile.verify -t deepresearch-verify .
   perf_compose up -d --build --wait --wait-timeout 600
