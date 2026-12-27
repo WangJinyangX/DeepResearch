@@ -264,11 +264,14 @@ def test_native_cache_rejects_wrong_inputs_or_changed_archive(tmp_path):
     previous = re.search(r'previous=(milvus-native-v1-linux-amd64-[0-9a-f]{64}-[0-9a-f]{64})"', commands['inputs'])[1]
     # A verified prior build remains readable even if saving a second copy would fail.
     restored = previous.rsplit('-', 1)[0] + '-' + hashlib.sha256(b'original').hexdigest()
-    assert run('verify', PREFIX=first, MATCH=restored, PREVIOUS=restored) == 0
+    moved = 'milvus-native-v1-linux-amd64-f9708002020e9a34607d3cd7e57b524e23d9bc658f50750b823bfb5b8265f371-'
+    assert run('verify', PREFIX=first, MATCH=restored, PREVIOUS=restored) != 0
+    assert run('verify', PREFIX=moved, MATCH=restored, PREVIOUS=restored) == 0
     handoff = dict(line.split('=', 1) for line in output.read_text().splitlines())
     assert handoff['cache_key'] == restored
     assert handoff['sha256'] == hashlib.sha256(b'original').hexdigest()
-    assert run('verify', PREFIX=first, MATCH=previous, PREVIOUS=previous) != 0
+    assert run('verify', PREFIX=moved, MATCH=previous, PREVIOUS=previous) != 0
     assert run('verify', PREFIX=first, MATCH=key, PREVIOUS=key) != 0
     archive.write_bytes(b'changed')
+    assert run('verify', PREFIX=moved, MATCH=restored, PREVIOUS=restored) != 0
     assert run('verify', PREFIX=first, MATCH=key, PREVIOUS='') != 0
