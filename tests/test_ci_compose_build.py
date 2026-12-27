@@ -217,7 +217,8 @@ def test_current_attribute_continuation_survives_autocrlf_and_rejects_changed_ne
             current.verify_attribute_continuation(tmp_path)
 
 
-def test_standard_build_binds_metadata_to_actual_context_and_rejects_reuse(tmp_path, monkeypatch):
+@pytest.mark.parametrize('mode', ['index', 'config', 'missing', 'unresolved', 'wrong-image'])
+def test_standard_build_binds_metadata_to_actual_context_and_rejects_reuse(tmp_path, monkeypatch, mode):
     import runpy
     import shutil
 
@@ -227,20 +228,41 @@ def test_standard_build_binds_metadata_to_actual_context_and_rejects_reuse(tmp_p
     shutil.copyfile(source, script)
     recipe = tmp_path / 'backend/Dockerfile'
     recipe.parent.mkdir()
-    recipe.write_text('FROM scratch')
+    recipe.write_text('FROM example@sha256:' + 'a' * 64)
     monkeypatch.setenv('SCAN_BUILD_CONTEXT', '.')
     monkeypatch.setenv('SCAN_DOCKERFILE', 'backend/Dockerfile')
     monkeypatch.setenv('SCAN_BUILD_NAME', 'agent')
     calls = []
-    monkeypatch.setattr(subprocess, 'run', lambda command, **kw: calls.append((command, kw)))
+    metadata = tmp_path / 'build-metadata.json'
+
+    def build(command, **kw):
+        calls.append((command, kw))
+        if mode != 'missing':
+            image = {'uri': 'pkg:docker/example', 'digest': {'sha256': 'a' * 64}}
+            receipt = {'containerimage.digest': 'sha256:' + 'b' * 64,
+                       'buildx.build.provenance': {'materials': [] if mode == 'unresolved' else [image]}}
+            if mode == 'config':
+                receipt['containerimage.config.digest'] = 'sha256:' + 'c' * 64
+            metadata.write_text(json.dumps(receipt))
+
+    def inspect(command, **kw):
+        assert command == ['docker', 'image', 'inspect', '--format', '{{.Id}}', 'deepresearch-scan-agent:ci']
+        return 'sha256:' + {'index': 'b', 'config': 'c'}.get(mode, 'd') * 64
+
+    monkeypatch.setattr(subprocess, 'run', build)
+    monkeypatch.setattr(subprocess, 'check_output', inspect)
+    if mode in {'missing', 'unresolved', 'wrong-image'}:
+        reason = {'missing': 'Missing BuildKit', 'unresolved': 'Missing resolved', 'wrong-image': 'differs'}
+        with pytest.raises(SystemExit, match=reason[mode]):
+            runpy.run_path(str(script))
+        return
     runpy.run_path(str(script))
     (command, options), = calls
-    metadata = tmp_path / 'build-metadata.json'
     assert command == ['docker', 'build', '--metadata-file', str(metadata), '-f', str(recipe),
                        '-t', 'deepresearch-scan-agent:ci', str(tmp_path)]
     assert options['env']['BUILDX_METADATA_PROVENANCE'] == 'min'
     assert options['check'] and options['cwd'] == tmp_path
-    metadata.write_bytes(b'previous')
+    previous = metadata.read_bytes()
     with pytest.raises(SystemExit, match='fresh metadata'):
         runpy.run_path(str(script))
-    assert metadata.read_bytes() == b'previous' and len(calls) == 1
+    assert metadata.read_bytes() == previous and len(calls) == 1

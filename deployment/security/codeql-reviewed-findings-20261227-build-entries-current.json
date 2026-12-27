@@ -413,7 +413,7 @@
         "deployment/security/agent-structured-locator-20261113-evidence/source-native-comparison.json": "5188273f78b3be8e531c51d7bdfaaad34a144bfe8445ebf3d27ecc4f863b5b54",
         "deployment/security/grafana-source-20261110-evidence/runtime/runtime-manifest-canonical.json.gz": "e7eac53d6007f52858ba1e8c8cdfa33bc4e387a8e2e500bfe8b4e394ff8d559a",
         "scripts/ci_compose_build.py": "5f8228753e251d3904ad493b3a46dcb0fd72ea980c2fd100d0ec0eac969783b2",
-        "tests/test_ci_compose_build.py": "ae10bb2c895e2dbf63040b179876c2b81def2a14829a1002720bc9526bf4e37a",
+        "tests/test_ci_compose_build.py": "bff3b90e90a8faf8ce720e2086251c5003747b199ef35bb0f0137e61f95441b4",
         "tests/test_fs_workflow_gate.py": "7342a6d895d6761c32e2d1e5b7a23127a2029de1e1c78a561ffe1469d896f529",
         "scripts/build_codeql_ci_disk_review_20261114.py": "c3957cb702e9d93b1d0b276277c71d21b95266daa7bd7dab9acd4926879379a7",
         ".gitattributes": "732fc24541b8b7522cbd8432151b87d9d2a2e9bea256218190f718a0cc4bef4f",
@@ -534,7 +534,7 @@
         "tests/test_quality_evidence_reuse.py": "507fa8f3f75d1fea91a6957b4d609a6400966e973f9ce4ddb34971ea22023484",
         "tests/test_fetch_approved_image.py": "78050d030fad3ad10975cc3994717f56f7e438940ca523db607e26e949cf11e0",
         "tests/test_milvus_packaging.py": "0d63fb3de2b90b646b8f8c04b9eeecaa5e41f4dcedd1f6b0c8618bff74d903ef",
-        "scripts/build_ci_image.py": "da63e00af7bf36fb0a6013ddf13c6965479c0e7b242490f789d4182e417c5a6d"
+        "scripts/build_ci_image.py": "243427c5d9ed4b550688ff1b79c02912688fa80cbbe72577918cbe4cef2a45a9"
       },
       "historical_evidence_paths": [
         "deployment/security/agent-gap-coverage-20261115-evidence/scan-scan-receipt.json",
