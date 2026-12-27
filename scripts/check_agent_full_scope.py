@@ -204,10 +204,12 @@ def load_profile(name):
         require(path.is_file() and not path.is_symlink(), "Reviewed supporting source evidence changed")
         data = path.read_bytes()
         if recipe:
-            # Compare the one allowed COPY change with the measured recipe, byte for byte.
-            current = b"COPY --exclude=Dockerfile backend ./backend\n"
-            require(data.count(current) == 1, "Expected exactly one Agent recipe exclusion")
-            data = data.replace(current, b"COPY backend ./backend\n")
+            # Normalize only the reviewed staging and final COPY. All other bytes
+            # must still match the original measured recipe, including stage order.
+            staging = b"COPY backend /agent-source/\nRUN rm -f /agent-source/Dockerfile\n\nFROM scratch\n"
+            final = b"COPY --from=runtime-package /agent-source/ ./backend\n"
+            require(data.count(staging) == data.count(final) == 1, "Expected exactly one Agent recipe exclusion")
+            data = data.replace(staging, b"FROM scratch\n").replace(final, b"COPY backend ./backend\n")
         require(hashlib.sha256(data).hexdigest() == item["sha256"], "Reviewed supporting source evidence changed")
     return profile
 

@@ -202,6 +202,9 @@ COPY --from=stdcxx-security /out/ /runtime-root/
 # alone would retain obsolete named/hashed certificate files that were removed.
 RUN python /tmp/prepare_runtime_trust.py --runtime-root /runtime-root --kind ca
 
+COPY backend /agent-source/
+RUN rm -f /agent-source/Dockerfile
+
 FROM scratch
 COPY --from=runtime-package /runtime-root/ /
 COPY --from=builder /usr/local /usr/local
@@ -222,7 +225,7 @@ COPY pyproject.toml uv.lock ./
 COPY deployment/vendors/pillow-13.0.0/pillow-13.0.0.tar.gz ./deployment/vendors/pillow-13.0.0/
 COPY alembic.ini ./
 COPY migrations ./migrations
-COPY --exclude=Dockerfile backend ./backend
+COPY --from=runtime-package /agent-source/ ./backend
 COPY scripts/migrate_legacy_sqlite.py ./scripts/migrate_legacy_sqlite.py
 COPY scripts/alert_relay_service.py ./scripts/alert_relay_service.py
 COPY scripts/bootstrap_services.py scripts/migrate_services.py scripts/ops_metrics.py scripts/rebuild_lexical_index.py ./scripts/

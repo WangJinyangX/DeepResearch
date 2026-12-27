@@ -1258,14 +1258,17 @@ def retained_scope_root(tmp_path_factory):
                            "5e7549fad41bfb00e3224c08fa1043196caf6832")
 
 
-@pytest.mark.parametrize("change", ["missing", "duplicate", "unrelated"])
+@pytest.mark.parametrize("change", ["missing", "duplicate", "missing_filter", "wide_filter", "unrelated"])
 def test_search_stop_rejects_unreviewed_recipe_changes(monkeypatch, change):
     path = gate.ROOT / "backend/Dockerfile"
     original = path.read_bytes()
-    copy = b"COPY --exclude=Dockerfile backend ./backend\n"
+    copy = b"COPY --from=runtime-package /agent-source/ ./backend\n"
+    filter_line = b"RUN rm -f /agent-source/Dockerfile\n"
     changed = {
         "missing": original.replace(copy, b"COPY backend ./backend\n"),
         "duplicate": original + copy,
+        "missing_filter": original.replace(filter_line, b""),
+        "wide_filter": original.replace(filter_line, b"RUN rm -f /agent-source/*\n"),
         "unrelated": original + b"USER root\n",
     }[change]
     read = type(path).read_bytes
