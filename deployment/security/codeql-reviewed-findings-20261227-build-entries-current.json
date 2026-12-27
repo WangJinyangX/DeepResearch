@@ -226,7 +226,7 @@
         "deployment/security/grafana-source-20261112-evidence/historical-source-bridge-20261113.json": "144ae827c66236a369b7b7b7f64875f8698f8ecce0ccb08c1e9fb586b8aba877",
         "deployment/security/grafana-source-20261112-evidence/source-python-scope-20261113.json": "34acad929e59d408d97e5fc9686aa497a53936984655ef548e55001649f936f3",
         "deployment/security/minio-os-20261113-evidence/review-advisory-provenance.json": "7a8bf1d7f18776704b9938e4440acb960b980d46634495fa4305ce1cd331da00",
-        "scripts/check_agent_full_scope.py": "71b7dedb7edd9d10a989a9e11229ce86270176bd6a1aa978dd1b3772ee28bfc6",
+        "scripts/check_agent_full_scope.py": "6166ebd425acada22cfccdd47bd1a8af3ec07b099421822f85b5c48472b2a61c",
         "deployment/security/agent-soupsieve-paths-20261113-evidence/actual-source-import-scope.json": "d79549662b069559d287d9d2e564750e5e72dd2a48252f5dc0b2ff437f11345e",
         "deployment/security/agent-soupsieve-paths-evidence-20261113.json": "2b2dd46f4d9ea2480ce627b83ae04202c67209e9a4f35ea697da0b4fb0d1e228",
         "deployment/security/agent-soupsieve-paths-profile-20261113.json": "b4fb5109ddaaa15acd93ea9cbcd5c4003a6c4d95c3f478371cd928f2d7574e6b",
@@ -494,7 +494,7 @@
         "tests/test_web_wolfi_build.py": "097c05bba894b40737e613b6790642a782d1c8bd4c98ea6452882171f5e7fc1c",
         "tests/test_web_wolfi_scope.py": "b0fade99c3e88d68db8066ab3c17b85a7532035f5dd56d40bbcd8167d6b3e5df",
         "tests/test_application_package_publication.py": "842e07cf1706b2252a8119fdcaecdfe4d14fe1a47cee939bd52a7b11d90095ab",
-        "tests/test_codeql_results.py": "d6ccae2f2a9e6c3a46d5b35add2e80a042cd475196774c0ea438de72a3ac129f",
+        "tests/test_codeql_results.py": "869b5ddcbae463303bf73b09e6853e92908b1e36090120619ae48b3cca1dff70",
         "tests/test_web_runtime_source_contract.py": "46be7303b7a739cae2bfa26a9fa58359e4f733bf2c84c644460125f0825ae58e",
         "frontend/.dockerignore": "30fc8514f197660adce37724c73a2eea81e11d72c8936f6e896524978fb5bbb4",
         "frontend/docker/web_health_probe.go": "600fdd1289603f2065f3dd0f2dbf45c4ec4e07bdea277ef5a9a9c066b2a8301a",
@@ -534,7 +534,11 @@
         "tests/test_quality_evidence_reuse.py": "507fa8f3f75d1fea91a6957b4d609a6400966e973f9ce4ddb34971ea22023484",
         "tests/test_fetch_approved_image.py": "78050d030fad3ad10975cc3994717f56f7e438940ca523db607e26e949cf11e0",
         "tests/test_milvus_packaging.py": "0d63fb3de2b90b646b8f8c04b9eeecaa5e41f4dcedd1f6b0c8618bff74d903ef",
-        "scripts/build_ci_image.py": "243427c5d9ed4b550688ff1b79c02912688fa80cbbe72577918cbe4cef2a45a9"
+        "scripts/build_ci_image.py": "243427c5d9ed4b550688ff1b79c02912688fa80cbbe72577918cbe4cef2a45a9",
+        "scripts/check_tempo_app_exact1.py": "a8ce04ef21a47920681e74738e86297d6cc22ea372e2663aad66d65528ef9ed3",
+        "tests/test_tempo_app_exact1.py": "63e9c27b45330f253d8c56d7eedeafccb9d39afaf9cd134942f25055d3065b2c",
+        "tests/test_source_gate_cli_20261115.py": "eba88938174982c91d795edbd25c78723c69257f92645c19e7d53a52542f8beb",
+        "tests/test_grafana_source_candidate4.py": "28561e937a097719cc4ed29d1d215c74e98425699c779eddd5c87e8d3237c913"
       },
       "historical_evidence_paths": [
         "deployment/security/agent-gap-coverage-20261115-evidence/scan-scan-receipt.json",

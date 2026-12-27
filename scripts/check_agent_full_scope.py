@@ -205,7 +205,8 @@ def load_profile(name):
         if name == SEARCH_STOP_PROFILE_NAME and path == "Dockerfile":
             path = "backend/Dockerfile"
         require(
-            hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == item["sha256"],
+            (ROOT / path).is_file() and not (ROOT / path).is_symlink()
+            and hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == item["sha256"],
             "Reviewed supporting source evidence changed",
         )
     return profile

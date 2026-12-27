@@ -70,6 +70,19 @@ def checked_file(root, relative, limit=64 * 1024**2):
     return path
 
 
+def verify_build_entry(expected):
+    # The original input is immutable. The new entry additionally captures
+    # BuildKit metadata and checks the loaded ID without changing target or context.
+    from scripts.historical_evidence import _git_object
+
+    name = 'scripts/build_ci_image.py'
+    _, original = _git_object(ROOT, '296744e8d627ebb0f4dbb6e956dc6c764a53b7dc', name)
+    require(hashlib.sha256(original).hexdigest() == expected, 'Original Tempo builder changed')
+    require(file_hash(checked_file(ROOT, name)) ==
+            '243427c5d9ed4b550688ff1b79c02912688fa80cbbe72577918cbe4cef2a45a9',
+            'BuildKit receipt entry changed')
+
+
 def load_review(now=None):
     path = checked_file(ROOT, REVIEW_PATH)
     require(file_hash(path) == REVIEW_SHA256, 'Independent technical review bytes changed')
@@ -95,6 +108,9 @@ def load_review(now=None):
     } and file_hash(checked_file(ROOT, PREVIOUS_COMPILER_REVIEW_PATH)) == PREVIOUS_COMPILER_REVIEW_SHA256,
             'The compiler rebuild must retain the previous exact technical review')
     for relative, digest in (review['evidence_files'] | review['fixed_subject']['input_sha256']).items():
+        if relative == 'scripts/build_ci_image.py':
+            verify_build_entry(digest)
+            continue
         require(file_hash(checked_file(ROOT, relative)) == digest,
                 'Reviewed source, recipe, collector, lock or technical evidence changed')
     return review

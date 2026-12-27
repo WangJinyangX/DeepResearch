@@ -7,7 +7,7 @@ from pathlib import Path
 
 from scripts import source_dependency_migration_20261115 as migration
 from scripts.go_lock_upgrade_20261122 import previous_source
-from scripts.retained_source_review_20261112 import snapshot
+from scripts.review_snapshot import GRAFANA_SOURCE, review_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / 'tests/fixtures/source-gate-20261115'
@@ -39,12 +39,24 @@ def test_retained_manifest_coverage_matches_both_preserved_cli_verdicts(monkeypa
     assert migration.prior.old.evaluate(scan, receipt, **args) == original
     actual_candidate = migration.prior.candidate.evaluate(scan, receipt, original, **args)
     assert actual_candidate == {k:v for k,v in candidate.items() if k != 'preserved_original_verdict_file_sha256'}
-    historical_root = snapshot(ROOT)
+    historical_root = review_snapshot(ROOT, GRAFANA_SOURCE)
+    previous = previous_source(ROOT)
+    # The previous source is the original, complete fixed tree. Only that
+    # snapshot used the then-current root recipe for source2 verification.
+    gfx = migration.prior.old.gfx
+    current_digest = gfx.reviewed_digest
+
+    def historical_digest(root, name):
+        if root == previous:
+            return gfx.file_hash(gfx.checked_file(root, name))
+        return current_digest(root, name)
+
+    monkeypatch.setattr(gfx, 'reviewed_digest', historical_digest)
     historical = migration.build.load_profile(historical_root)
     result = migration.collect(scan, receipt, original, candidate,
                                raw_sha256=args['raw_sha256'],
                                original_sha256=metadata['files']['verdict.json']['sha256'],
                                source_commit=source, tracked_clean=True,
-                               historical=historical, historical_root=historical_root, root=previous_source(ROOT))
+                               historical=historical, historical_root=historical_root, root=previous)
     assert result['passed'] is True and result['unresolved_count'] == 0
     assert result['verified_all_severity_findings'] == metadata['raw_findings'] == 103

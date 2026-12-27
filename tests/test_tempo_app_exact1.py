@@ -240,6 +240,18 @@ def test_output_never_overwrites_input_or_evidence(tmp_path, monkeypatch, alias)
     assert scan.read_bytes() == b'ORIGINAL' and existing.read_bytes() == b'PROTECTED'
 
 
+def test_receipt_capture_must_preserve_original_tempo_builder_and_exact_new_entry(tmp_path, monkeypatch):
+    digest = 'e00705da248f15a22e461e5cdf20f14b75f0298971a8174a597ab14cad9bde88'
+    gate.verify_build_entry(digest)
+    with pytest.raises(ValueError, match='Original Tempo builder'):
+        gate.verify_build_entry('0' * 64)
+    changed = tmp_path / 'builder.py'
+    changed.write_bytes((gate.ROOT / 'scripts/build_ci_image.py').read_bytes() + b'\n')
+    monkeypatch.setattr(gate, 'checked_file', lambda root, path: changed)
+    with pytest.raises(ValueError, match='BuildKit receipt entry'):
+        gate.verify_build_entry(digest)
+
+
 def test_review_evidence_and_recipe_are_currently_pinned():
     review = gate.load_review()
     assert review['review_sample']['native_rederived_from_actual_elf'] is True
