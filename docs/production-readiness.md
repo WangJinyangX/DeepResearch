@@ -33,6 +33,8 @@ EMBEDDING_DIMENSION=3072
 SEND_EMBEDDING_DIMENSIONS=true
 ```
 
+当 `WEB_SEARCH_PROVIDER=auto` 时，主搜索服务故障可切换至已配置的博查搜索，并额外预留一次搜索额度。执行权丢失、权限撤销、预算耗尽、外发被拒或用量账本不可用时，本次搜索保留原错误，不切换供应商。命中搜索缓存不再预留额度。
+
 新安装将同一 OpenAI 项目密钥分别注入 `LLM_API_KEY` 和 `EMBEDDING_API_KEY`；运维脚本读取 `OPENAI_API_KEY`。仅使用本地私密配置、Secret 或秘密管理平台，密钥保存在本地私密配置、Secret或秘密管理平台。**有历史索引的旧部署保留原嵌入配置及其原密钥，完成迁移后再切换。** 旧第三方嵌入端点使用其原独立凭据。GPT 重排使用官方 OpenAI 端点与 `LLM_API_KEY`。旧版 BGE/SiliconFlow 重排仍用原独立端点、模型与凭据，切换方式见[重排配置](retrieval-document-hardening.md#可选重排与版本化替换)。
 
 文字/视觉使用 `max_completion_tokens` 和 `reasoning_effort=low`，保留既有输出与上下文上限；不发送旧 temperature、top_p、logprobs 或 DeepSeek thinking 参数。输出用量包含推理 Token，预算预留覆盖输出上限。搜索解析官方原生引用和 `web_search_call.action.sources`，不采信正文任意 URL。OpenAI 模式失败明确报错，不自动回退 DeepSeek/Bocha。

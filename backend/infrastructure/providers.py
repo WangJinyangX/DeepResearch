@@ -514,7 +514,11 @@ class Providers:
             elif self.settings.web_search_provider == "auto":
                 try:
                     rows = await self.deepseek_search(query, run_id)
-                except ServiceError:
+                except ServiceError as exc:
+                    # Switching providers cannot restore the execution lease or authorize a new charge.
+                    if exc.code in {"execution_lost", "permission_revoked", "budget_exhausted",
+                                    "usage_budget_exhausted", "egress_denied", "usage_unavailable"}:
+                        raise
                     if not self.settings.bocha_api_key.get_secret_value():
                         raise ServiceError("DeepSeek 联网搜索不可用，且未配置 BOCHA_API_KEY 作为备用来源") from None
                     if not await self.db.reserve_search(run_id, self.settings.max_search_calls):

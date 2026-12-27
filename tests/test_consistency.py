@@ -36,6 +36,38 @@ async def test_search_fallback_reserves_another_attempt(runtime, monkeypatch):
     assert counter['search_calls'] == 2
 
 
+@pytest.mark.parametrize("code", [
+    "execution_lost", "permission_revoked", "budget_exhausted",
+    "usage_budget_exhausted", "egress_denied", "usage_unavailable",
+])
+@pytest.mark.parametrize("backup", ["", "fixture-only"])
+async def test_auto_search_preserves_stop_conditions(runtime, monkeypatch, code, backup):
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(runtime, "schedule", AsyncMock())
+    await runtime.db.ensure_personal_workspace("alice", "Test", (2, 5))
+    run = await runtime.create("alice", RunRequest(data_policy="public", topic="search quota", client_request_id=uid()))
+    runtime.settings.demo_mode = False
+    runtime.settings.web_search_provider = "auto"
+    runtime.settings.max_search_calls = 2
+    runtime.settings.bocha_api_key = SecretStr(backup)
+    failure = ServiceError("stop", code=code)
+    monkeypatch.setattr(runtime.providers, "deepseek_search", AsyncMock(side_effect=failure))
+    fallback = AsyncMock(return_value=[])
+    monkeypatch.setattr(runtime.providers, "bocha_search", fallback)
+    events = AsyncMock(wraps=runtime.db.event)
+    monkeypatch.setattr(runtime.db, "event", events)
+
+    with pytest.raises(ServiceError) as caught:
+        await runtime.providers.search("first", run["id"])
+    assert caught.value is failure
+    fallback.assert_not_awaited()
+    assert not any(call.args[1] == "retrieval_status" and call.args[2].get("outcome") == "provider_switch"
+                   for call in events.await_args_list)
+    counter = await runtime.db.one("SELECT search_calls FROM counters WHERE run_id=?", (run["id"],))
+    assert counter["search_calls"] == 1
+
+
 async def test_retry_at_capacity_and_thread_mismatch(runtime, monkeypatch):
     async def hold(*args, **kwargs):
         pass
