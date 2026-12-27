@@ -121,3 +121,38 @@ def test_oci_index_and_config_identity_bind_through_real_manifest_and_diffids():
             validate_source(changed,inspection)
     with pytest.raises(NativeGateError):
         validate_source(sbom,dict(inspection,RootFS={"Layers":["sha256:changed"]}))
+
+
+def test_current_keycloak_source_and_inventory_contract():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    vendor = root / "deployment/vendors/keycloak"
+    source = json.loads((vendor / "source.lock.json").read_bytes())
+    profile = json.loads((root / "deployment/security/native-jvm-tools.json").read_bytes())["profiles"]["keycloak"]
+    inventory = source["current_upstream_inventory"]
+    assert source["keycloak"] == "26.8.4"
+    dockerfile = (root / "deployment/docker/Dockerfile.keycloak").read_text(encoding="utf-8")
+    assert f"FROM quay.io/keycloak/keycloak@{source['original_platform_manifest']} AS original" in dockerfile
+    assert inventory["historical_built_java_archive_count"] - len(inventory["upstream_removed_java_archives"]) == inventory["upstream_java_archive_count"]
+    assert profile["minimum_packages"]["java-archive"] == inventory["expected_java_archive_count_after_verified_jre_replacement"] == 517
+    assert len(profile["rpm_packages"]) == inventory["expected_rpm_count_after_verified_replacement_and_key_import"] == 38
+    assert ["libgcc", inventory["actual_upstream_component_versions"]["libgcc"], "x86_64"] in profile["rpm_packages"]
+    guava = json.loads((vendor / "guava.lock.json").read_bytes())
+    assert guava["runtime_path"] in dockerfile and guava["sha256"] in dockerfile
+    h2 = json.loads((vendor / "h2-official-fingerprint.json").read_bytes())
+    cdx = json.loads((vendor / "h2-verified.cdx.json").read_bytes())["components"][0]
+    assert h2["classes_byte_identical"] == 1068
+    assert h2["coordinates"] == cdx["purl"]
+    assert h2["actual_image_jar_sha256"] == cdx["hashes"][0]["content"]
+    for filename in ("h2-official-fingerprint.json", "h2-verified.cdx.json", "h2-manifest.diff"):
+        assert hashlib.sha256((vendor / filename).read_bytes()).hexdigest() == source["files"][filename]
+    packages = [
+        {"type": "rpm", "name": name, "version": version, "metadata": {"architecture": architecture}}
+        for name, version, architecture in profile["rpm_packages"]
+    ]
+    packages += [{"type": "binary", "name": "jvm", "version": "21.0.13"}]
+    packages += [{"type": "java-archive", "name": f"fixture-{i}", "version": "1"} for i in range(517)]
+    validate_full_inventory({"artifacts": packages}, profile)
+    with pytest.raises(NativeGateError, match="coverage"):
+        validate_full_inventory({"artifacts": packages[:-1]}, profile)
