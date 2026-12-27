@@ -218,13 +218,13 @@ def historical_grafana_maintenance_root(tmp_path_factory):
     selection = json.loads((repository / gate.MAINTENANCE_REVIEW_PATH).read_bytes())
     root = tmp_path_factory.mktemp('source18-historical-files')
     # This is a historical replay, not the current repository's authorization.
-    # Retain the exact reviewed files and helpers without new versioned go.mod
-    # fixtures or access to an old Git object in a shallow CI checkout.
+    # Replay the exact raw candidate archive without duplicating it in current sources.
     historical_revision = '0b613f1386bcd7067cb54e236db6e29510c44b16'
     names = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only',
         historical_revision, '--', 'deployment/security'], cwd=repository).decode().splitlines()
-    records = [name for name in names if Path(name).parent.as_posix() == 'deployment/security'
-               and name.endswith('.json')]
+    candidate = 'deployment/security/grafana-source-candidate4-evidence-20261107/'
+    records = [name for name in names if name.startswith(candidate)
+               or (Path(name).parent.as_posix() == 'deployment/security' and name.endswith('.json'))]
     archive = subprocess.check_output(['git', 'archive', '--format=zip', historical_revision,
                                       '--', *records], cwd=repository)
     with zipfile.ZipFile(io.BytesIO(archive)) as sources:
@@ -243,6 +243,9 @@ def historical_grafana_maintenance_root(tmp_path_factory):
     required |= (html['evidence_files'] | appendix['evidence_files']
                  | {spec['source']: spec['source_sha256'] for spec in appendix['builds'].values()})
     for name, expected in required.items():
+        if name.startswith(candidate):
+            assert hashlib.sha256((root / name).read_bytes()).hexdigest() == expected, name
+            continue
         if name in selector_names:
             source = selectors / name
         elif name in {'scripts/fetch_grafana_candidate.py', 'scripts/scan_grafana_candidate.py'}:
@@ -326,7 +329,7 @@ def historical_grafana_candidate_source_root(tmp_path_factory):
 
 
 @pytest.fixture
-def historical_grafana_source_pins(monkeypatch):
+def historical_grafana_source_pins(monkeypatch, historical_grafana_maintenance_root):
     import ast
     from pathlib import Path
     import subprocess
@@ -335,6 +338,16 @@ def historical_grafana_source_pins(monkeypatch):
     from scripts import security_review_policy as policy
 
     repository = Path(__file__).resolve().parents[1]
+    # The historical fixture includes the original recipe. Only this root uses
+    # the 0b613f1 digest rule. The live checkout must reject a restored recipe.
+    current_digest = grafana.reviewed_digest
+
+    def historical_digest(root, name):
+        if root == historical_grafana_maintenance_root:
+            return grafana.file_hash(grafana.checked_file(root, name))
+        return current_digest(root, name)
+
+    monkeypatch.setattr(grafana, 'reviewed_digest', historical_digest)
     # Replay the original exact constants too. The production pins remain current,
     # and monkeypatch restores them after this one historical evaluation.
     for module, names in [

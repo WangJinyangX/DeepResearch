@@ -1,8 +1,10 @@
 # Milvus Noble glibc security continuation (2026-12-24)
 
 The Ubuntu Noble glibc source and libc6/libc-bin binaries are fixed to
-2.39-0ubuntu8.14 from the official Ubuntu security snapshot. The old runtime
-uses its existing signed base-package indexes for all other packages. The new
+2.39-0ubuntu8.14 from the official Ubuntu security snapshot. The build uses the
+[upstream tarball and signature](../runtime-20261202/glibc/) together with
+[the 8.14 packaging](glibc/). It retains the signed base-package indexes
+for all other packages. The new
 signed security index is a separate input for the two exact glibc upgrades;
 the package plan rejects any additional upgrade or removal.
 
