@@ -319,7 +319,8 @@ def test_grafana_matrix_has_independent_artifact_namespace_and_no_rebuild(tmp_pa
     matrix, _ = inventory.matrices(config, tmp_path)
     approved = {r["artifact"]: r for r in matrix["include"] if r["approved_artifact"]}
     assert set(approved) == {"minio", "grafana"}
-    for update in ({"build": {"context": str(tmp_path)}}, {"image": "unreviewed-grafana:new"}):
+    for update in ({"build": {"context": str(tmp_path)}}, {"image": "unreviewed-grafana:new"},
+                   {"image": "deepresearch-grafana-source:20261122"}):
         changed = deepcopy(config)
         changed["services"]["grafana"].update(update)
         with pytest.raises(ValueError):
@@ -408,8 +409,7 @@ def test_new_default_inventory_does_not_treat_the_old_go_only_namespace_as_nativ
 
 
 def test_source_grafana_inventory_binds_selected_recipe_and_does_not_claim_old_approval(tmp_path, monkeypatch):
-    import scripts
-    from types import SimpleNamespace
+    from scripts import current_historical_profiles
 
     dockerfile = tmp_path / inventory.SOURCE_DOCKERFILE
     dockerfile.parent.mkdir(parents=True)
@@ -429,8 +429,12 @@ def test_source_grafana_inventory_binds_selected_recipe_and_does_not_claim_old_a
     profile = {'profile': inventory.SOURCE_PROFILE, 'image': inventory.SOURCE_GRAFANA,
                'context': '.', 'dockerfile': inventory.SOURCE_DOCKERFILE,
                'source_inputs': {inventory.SOURCE_DOCKERFILE: inventory.candidate.file_hash(dockerfile)}}
-    monkeypatch.setattr(scripts, 'check_grafana_source_build_20261114',
-                        SimpleNamespace(load_profile=lambda root: profile), raising=False)
+
+    def synthetic_profile(root):
+        assert root == tmp_path
+        return profile
+
+    monkeypatch.setattr(current_historical_profiles, 'load_exact_grafana_profile', synthetic_profile)
     selection = inventory.grafana_selection(tmp_path)
     assert selection['profile'] == inventory.GRAFANA_1328_PROFILE and selection['mode'] == 'source_build'
     assert selection['published'] is False and 'authorization_verified' not in selection

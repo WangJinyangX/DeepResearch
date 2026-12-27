@@ -1127,7 +1127,7 @@ BUILD_SUPPORT = {
     "scripts/build_milvus_legacy.py", "scripts/gateway_backport.py", "scripts/verify_components.py",
     "scripts/build_ci_image.py", "tests/test_fetch_approved_image.py", "tests/test_milvus_packaging.py",
     "scripts/check_tempo_app_exact1.py", "tests/test_tempo_app_exact1.py", "tests/test_source_gate_cli_20261115.py",
-    "tests/test_grafana_source_candidate4.py",
+    "tests/test_grafana_source_candidate4.py", "scripts/build_grafana_20261211.py",
     "scripts/check_artifact_source_reuse.py", "scripts/image_disposition.py", "scripts/grafana_image_disposition.py",
     "tests/integration/test_verification_image.py", "tests/test_quality_evidence_reuse.py",
 }

@@ -379,7 +379,10 @@ def retained_grafana_context_root(tmp_path_factory):
 
     repository = Path(__file__).resolve().parents[1]
     revision = '0b613f1386bcd7067cb54e236db6e29510c44b16'
-    continuity = json.loads((repository / context.CONTINUITY).read_bytes())
+    from scripts.historical_evidence import _git_object
+
+    _, original = _git_object(repository, revision, context.CONTINUITY)
+    continuity = json.loads(original)
     proof = json.loads((repository / python_scope.PYTHON_REVIEW).read_bytes())
     names = set(subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', revision, '--',
         context.BASE, 'tests/fixtures/milvus-telemetry-example-20261110'], cwd=repository).decode().splitlines())

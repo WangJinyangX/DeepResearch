@@ -9,11 +9,11 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from urllib.parse import quote
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.build_grafana_20261122 import EMPTY_LAYER, MAIN, fetch_module  # noqa: E402
 from scripts.check_grafana_source_build_20261114 import runtime_config  # noqa: E402
 from scripts.go_stdlib_rebuild_20261112 import require  # noqa: E402
 from scripts.grafana_source_build_facts_20261110 import capture  # noqa: E402
@@ -26,6 +26,8 @@ CSV_ASSETS = {
     PUBLIC_BUILD + 'assets-manifest.json': 'fa4bcfbac224ec7cb70b32d8acaaa666bf29d4a40fa7390128591b4ef3c648bc',
     'usr/share/doc/papaparse/LICENSE': '99aa68e4b42758b09828a46515f70369e5463458ab7a990189f641af2b8d9b4e',
 }
+MAIN = 'usr/share/grafana/bin/grafana'
+EMPTY_LAYER = 'sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef'
 PROFILE = 'grafana-source-20261222'
 IMAGE = 'deepresearch-grafana-source:20261222'
 DOCKERFILE = 'deployment/docker/Dockerfile.grafana-20261211'
@@ -69,6 +71,31 @@ MODULES = [
     ('google.golang.org/genproto', 'v0.0.0-20210630183607-d20f26d13c79'),
     ('k8s.io/apimachinery', 'v0.0.0-20190809020650-423f5d784010'),
 ]
+
+
+def fetch_module(context, item):
+    module, version = item
+    path = context / module / '@v'
+    path.mkdir(parents=True, exist_ok=True)
+    for ext in ('.info', '.mod', '.zip'):
+        name = version + ext
+        url = 'https://proxy.golang.org/' + quote(module, safe='/') + '/@v/' + name
+        command = ['curl', '--fail', '--location', '--proto', '=https', '--proto-redir', '=https',
+                   '--max-time', '180', '--silent', '--show-error']
+        if ext != '.zip':
+            subprocess.run([*command, '--retry', '2', '--retry-all-errors',
+                            url, '--output', str(path / name)], check=True)
+            continue
+        # Large signed module transfers can close midstream. Retain the received
+        # prefix for HTTP resume. The readonly Go build verifies the module h1.
+        temporary = path / (name + '.partial')
+        for attempt in range(5):
+            result = subprocess.run([*command, '--continue-at', '-', url, '--output', str(temporary)], check=False)
+            if result.returncode == 0:
+                temporary.rename(path / name)
+                break
+            if attempt == 4 or result.returncode not in (18, 28, 35, 52, 56):
+                result.check_returncode()
 
 
 def prepare(output, source_archive, module_transport):

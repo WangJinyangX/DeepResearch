@@ -18,19 +18,16 @@ SOURCE_GRAFANA = 'deepresearch-grafana-source:20261114'
 SOURCE_PROFILE = 'grafana-source-20261114'
 SOURCE_DOCKERFILE = 'deployment/docker/Dockerfile.grafana-20261114'
 SOURCE_PROFILE_PATH = Path('deployment/security/grafana-source-20261114-profile.json')
-GRAFANA_1326 = 'deepresearch-grafana-source:20261122'
-GRAFANA_1326_PROFILE = 'grafana-source-20261122'
-GRAFANA_1326_DOCKERFILE = 'deployment/docker/Dockerfile.grafana-20261122'
 GRAFANA_1328 = 'deepresearch-grafana-source:20261222'
 GRAFANA_1328_PROFILE = 'grafana-source-20261222'
 GRAFANA_1328_DOCKERFILE = 'deployment/docker/Dockerfile.grafana-20261211'
-GRAFANA_IMAGES = {APPROVED_GRAFANA, SOURCE_GRAFANA, GRAFANA_1326, GRAFANA_1328}
+GRAFANA_IMAGES = {APPROVED_GRAFANA, SOURCE_GRAFANA, GRAFANA_1328}
 SOURCE_MINIO = 'deepresearch-minio-source:20261115'
 MINIO_PROFILE = 'minio-otel-source-20261115'
 ALPINE_MINIO = 'deepresearch-minio-alpine:20261121'
 ALPINE_MINIO_PROFILE = 'minio-alpine-source-20261121'
 MINIO_IMAGES = {APPROVED_MINIO, SOURCE_MINIO, ALPINE_MINIO}
-SOURCE_PROFILES = {SOURCE_GRAFANA: SOURCE_PROFILE, GRAFANA_1326: GRAFANA_1326_PROFILE,
+SOURCE_PROFILES = {SOURCE_GRAFANA: SOURCE_PROFILE,
                    GRAFANA_1328: GRAFANA_1328_PROFILE,
                    SOURCE_MINIO: MINIO_PROFILE, ALPINE_MINIO: ALPINE_MINIO_PROFILE}
 
@@ -103,10 +100,8 @@ def matrices(configuration, root):
         grafana = configuration["services"]["grafana"]
         if grafana.get("build"):
             raise ValueError('Grafana source builds must use the profile-bound build entry')
-        if grafana.get('image') in {SOURCE_GRAFANA, GRAFANA_1326, GRAFANA_1328}:
+        if grafana.get('image') in {SOURCE_GRAFANA, GRAFANA_1328}:
             load_grafana_source_profile(root)
-            if grafana.get('image') == GRAFANA_1326 and not (root / GRAFANA_1326_DOCKERFILE).is_file():
-                raise ValueError('Grafana 13.2.7 must bind its exact build entry')
             if grafana.get('image') == GRAFANA_1328:
                 from scripts import check_grafana_20261211 as refreshed
 
