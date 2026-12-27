@@ -334,3 +334,73 @@ test('a completed delete refreshes the revisited workspace without using an obso
   await expect(page.getByRole('button', { name: '将删除的会话', exact: true })).toHaveCount(0)
   await expect(page.getByLabel('研究主题')).toHaveValue('新草稿')
 })
+
+async function startRename(page: Page) {
+  await workspace(page)
+  const threads = [{ id: 'a', title: '甲会话' }, { id: 'b', title: '乙会话' }]
+  await page.route('**/api/threads?*', route => route.fulfill({ json: threads }))
+  for (const { id, title } of threads) {
+    const run = { id, thread_id: id, topic: title, status: 'completed', report: '报告', sources: [], validation: {}, usage: {} }
+    await page.route('**/api/threads/' + id + '/runs?*', route => route.fulfill({ json: [run] }))
+    await page.route('**/api/research/runs/' + id, route => route.fulfill({ json: run }))
+  }
+  await page.route('**/api/research/runs/*/events?*', route =>
+    route.fulfill({ contentType: 'text/event-stream', body: 'event: close\n\n' }))
+  await page.getByLabel('切换工作空间').selectOption('second')
+  await page.getByRole('button', { name: '甲会话', exact: true }).click()
+  await page.getByRole('button', { name: '重命名会话' }).click()
+  await page.getByLabel('会话名称').fill('甲草稿')
+  return threads
+}
+
+test('thread rename drafts never follow navigation or new research', async ({ page }) => {
+  const threads = await startRename(page)
+  const title = page.getByLabel('会话名称')
+  const second = page.getByRole('button', { name: '乙会话', exact: true })
+  await second.click()
+  await expect(page.getByRole('button', { name: '重命名会话' })).toBeVisible()
+  await expect(title).toHaveCount(0)
+  await page.getByRole('button', { name: '重命名会话' }).click()
+  await expect(title).toHaveValue('乙会话')
+  await page.getByRole('button', { name: '新建研究' }).click()
+  await second.click()
+  await expect(page.getByRole('button', { name: '重命名会话' })).toBeVisible()
+  await expect(title).toHaveCount(0)
+  await page.route('**/api/threads/b', route => {
+    threads[1].title = route.request().postDataJSON().title
+    return route.fulfill({ json: threads[1] })
+  })
+  await page.getByRole('button', { name: '重命名会话' }).click()
+  await title.fill('乙更新')
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByRole('button', { name: '乙更新', exact: true })).toBeVisible()
+  await expect(title).toHaveCount(0)
+})
+
+for (const status of [200, 409]) {
+  test('delayed thread rename preserves a later edit after ' + status, async ({ page }) => {
+    const threads = await startRename(page)
+    let release!: () => void
+    const paused = new Promise<void>(resolve => { release = resolve })
+    await page.route('**/api/threads/a', async route => {
+      await paused
+      if (status === 200) threads[0].title = '甲草稿'
+      await route.fulfill({ status, json: status === 200 ? threads[0] : { detail: '旧重命名失败' } })
+    })
+    const pending = page.waitForRequest('**/api/threads/a')
+    await page.getByRole('button', { name: '保存', exact: true }).click()
+    const request = await pending
+    expect(request.method()).toBe('PATCH')
+    expect(request.postDataJSON()).toEqual({ title: '甲草稿' })
+    await page.getByRole('button', { name: '乙会话', exact: true }).click()
+    await page.getByRole('button', { name: '重命名会话' }).click()
+    await page.getByLabel('会话名称').fill('乙草稿')
+    const response = page.waitForResponse('**/api/threads/a')
+    release()
+    await (await response).finished()
+    if (status === 200) await expect(page.getByRole('button', { name: '甲草稿', exact: true })).toBeVisible()
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+    await expect(page.getByLabel('会话名称')).toHaveValue('乙草稿')
+    await expect(page.getByText('旧重命名失败')).toHaveCount(0)
+  })
+}

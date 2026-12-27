@@ -118,7 +118,8 @@ const {
 const {
   memories, preference, editingMemory, clearMemories, refreshMemories, saveMemory, deleteMemory, saveRunMemory,
 } = useResearchMemories(workspace, safely)
-const logOpen = ref(false), rename = ref(false), newTitle = ref('')
+const logOpen = ref(false)
+const rename = ref<{ id: string; title: string; saving: boolean } | null>(null)
 const {documents,refreshDocuments,pollDocuments,clearDocuments,selectedDocument,documentChunks,documentQuery,documentResults,documentReasons,documentSearchBusy,versionDocument,uploadBusy,uploadInput,replacementInput,replacingId,upload,deleteDocument,chooseReplacement,replaceDocument,inspectDocument,reindexDocument,searchDocuments}=useDocumentLibrary(workspace,safely)
 let controller: AbortController|null = null, poll: ReturnType<typeof setInterval>|undefined, generation = 0
 const {
@@ -267,8 +268,7 @@ function resetWorkspaceContext() {
   threads.value = []
   threadCursor.value = ''
   source.value = null
-  rename.value = false
-  newTitle.value = ''
+  rename.value = null
   newResearch()
 }
 async function refreshWorkspace() {
@@ -526,7 +526,24 @@ const examples = computed(() => dataPolicy.value === 'internal' ? [
     question:'请根据两份独立的公开研究，核实远程办公对团队协作的影响。列出样本、研究时间、一致结论和争议，并附原文。'},
 ])
 function useExample(text: string){topic.value=text;void nextTick(()=>document.querySelector<HTMLTextAreaElement>('.composer textarea')?.focus())}
-async function renameThread(){await safely(async()=>{await api(`/api/threads/${threadId.value}`,{method:'PATCH',body:JSON.stringify({title:newTitle.value})});rename.value=false;await refreshThreads()})}
+watch(threadId, () => { rename.value = null }, { flush: 'sync' })
+async function renameThread() {
+  const edit = rename.value
+  if (!edit || edit.saving) return
+  const workspaceId = workspace.value?.id
+  edit.saving = true
+  await safely(async () => {
+    try {
+      await api(`/api/threads/${edit.id}`, { method: 'PATCH', body: JSON.stringify({ title: edit.title }) })
+      if (workspaceId === workspace.value?.id) await refreshThreads()
+      if (rename.value === edit) rename.value = null
+    } catch (error) {
+      if (rename.value === edit) throw error
+    } finally {
+      edit.saving = false
+    }
+  })
+}
 async function deleteThread(thread: any){
   if(!window.confirm(`删除“${thread.title}”及其中的全部对话和报告吗？此操作不可恢复。`))return
   await safely(async()=>{
@@ -644,8 +661,8 @@ onUnmounted(()=>{controller?.abort();generation++;clearInterval(poll);window.rem
         </article>
 
         <template v-else>
-          <div class="run-header"><div><h2>研究结果</h2><p v-if="conversationHistory.length" class="session-note">已保留 {{conversationHistory.length}} 条历史研究；继续提问会沿用当前会话。</p></div><button v-if="threadId" class="text-button" @click="downloadConversation"><Download :size="15"/>导出全部会话</button><button v-if="threadId" class="text-button" @click="newTitle=currentTitle;rename=true">重命名会话</button></div>
-          <div v-if="rename" class="inline-edit"><input v-model="newTitle" maxlength="100" aria-label="会话名称"><button class="primary" @click="renameThread" :disabled="serviceCapabilities?.read_only">保存</button><button @click="rename=false">取消</button></div>
+          <div class="run-header"><div><h2>研究结果</h2><p v-if="conversationHistory.length" class="session-note">已保留 {{conversationHistory.length}} 条历史研究；继续提问会沿用当前会话。</p></div><button v-if="threadId" class="text-button" @click="downloadConversation"><Download :size="15"/>导出全部会话</button><button v-if="threadId" class="text-button" @click="rename={ id: threadId, title: currentTitle, saving: false }" :disabled="!!rename">重命名会话</button></div>
+          <div v-if="rename" class="inline-edit"><input v-model="rename.title" :disabled="rename.saving" maxlength="100" aria-label="会话名称"><button class="primary" @click="renameThread" :disabled="rename.saving || serviceCapabilities?.read_only">保存</button><button @click="rename=null">取消</button></div>
 
           <p v-if="terminal(selected.status)" class="result-quality" :class="{verified:selected.validation?.quality==='complete' && !coverageMismatch(selected.validation)}" role="status">{{draftQuality(selected)}}</p><p v-if="selected.error_info?.action" class="inline-warning">{{selected.error_info.action}}</p><p class="current-turn"><strong>研究问题</strong><span>{{selected.topic}}</span></p>
           <div class="attachment-previews"><AttachmentImage v-for="item in selected.attachments||[]" :key="item.id" :id="item.id" :name="item.name"/></div><p v-if="selected.validation?.reasons?.length" class="inline-warning">{{selected.validation.reasons.map(reasonLabel).join("；")}}</p><div class="run-layout"><div class="report-column">

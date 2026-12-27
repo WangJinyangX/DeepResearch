@@ -1110,6 +1110,7 @@ BUILD_RELOCATIONS = {
     "Dockerfile": "backend/Dockerfile",
 }
 BUILD_REVIEW_CHANGES = {
+    "frontend/src/App.vue", "frontend/e2e/research-context.e2e.ts",
     "deployment/compose/compose.cloud.yaml", "deployment/compose/compose.performance.yaml",
     ".dockerignore", ".gitattributes", ".github/actions/milvus-native/action.yml",
     ".github/workflows/ci.yml", ".github/workflows/rag-quality.yml", ".github/workflows/security.yml",
