@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-COMPOSE = ['docker', 'compose', '--project-directory', '.', '-f', 'deployment/compose/compose.verify.yaml', '-p', 'dr-verify']
+COMPOSE = ['docker', 'compose', '--project-directory', '.', '-f', 'deploy/compose/compose.verify.yaml', '-p', 'dr-verify']
 
 
 def run(args, capture=False):
@@ -35,7 +35,7 @@ def main(args):
             if args.native_archive_sha256 is not None:
                 build.extend(['--native-archive-sha256', args.native_archive_sha256])
             run(build)
-            run(['docker', 'build', '-t', 'deepresearch-verify-base', '.'])
+            run(['docker', 'build', '-f', 'backend/Dockerfile', '-t', 'deepresearch-verify-base', '.'])
             run(['docker', 'build', '-f', 'deployment/docker/Dockerfile.verify', '-t', 'deepresearch-verify', '.'])
             run(COMPOSE + ['up', '-d', '--wait', '--wait-timeout', '600'])
         run(COMPOSE + ['run', '--rm', 'tests'])

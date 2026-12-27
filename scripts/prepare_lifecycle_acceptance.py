@@ -7,7 +7,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     target = root / '.cache/lifecycle-acceptance'
     target.mkdir(parents=True, exist_ok=True)
-    realm = json.loads((root / 'keycloak/deepresearch-realm.json').read_text(encoding='utf-8'))
+    realm = json.loads((root / 'deploy/keycloak/deepresearch-realm.json').read_text(encoding='utf-8'))
     client = next(c for c in realm['clients'] if c['clientId'] == 'deepresearch-web')
     client['redirectUris'] = ['http://127.0.0.1:28080/*', 'http://localhost:28080/*']
     client['webOrigins'] = ['http://127.0.0.1:28080', 'http://localhost:28080']

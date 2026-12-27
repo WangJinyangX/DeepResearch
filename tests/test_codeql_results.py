@@ -975,7 +975,7 @@ def test_official_runtime_review_keeps_exact_prior_findings_and_reviewed_sources
         before_map, after_map = before["evidence_sha256"], after["evidence_sha256"]
         assert before_map.keys() <= after_map.keys()
         for name, digest in after_map.items():
-            if name in GRYPE_REVIEW_CHANGES | SCOPE_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES:
+            if name in GRYPE_REVIEW_CHANGES | SCOPE_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES | BUILD_REVIEW_CHANGES | BUILD_RELOCATIONS.keys():
                 content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
             else:
                 content = (root / name).read_bytes()
@@ -1050,6 +1050,7 @@ def test_workspace_review_binds_active_sources_and_preserves_all_previous_findin
     check_exact_continuation(
         "search-stop", "workspace", "workspace_continuation_20261227", WORKSPACE_REVIEW_CHANGES,
         {"frontend/e2e/research-context.e2e.ts"},
+        revision="35194714f91d6b8f7bff1a01055b05a51050af6b",
     )
 
 
@@ -1057,6 +1058,7 @@ def check_exact_continuation(previous_name, current_name, review_key, expected_c
     root = Path(__file__).resolve().parents[1]
     if revision:
         trees = {
+            "35194714f91d6b8f7bff1a01055b05a51050af6b": "a75681d8e9507a3e21ff95e36f866a9b9dba00fb",
             "1f673683e3a85bb2d00ae3b926c2b3d0afc3cccf": "305b2e008a4714864eb24f0eed58bc5b337a044d",
             "65010fcb09926bda0a0260660227902854262875": "12e5de3f744b0dccf02845bc83b7bbe3c3c45aee",
             "5e7549fad41bfb00e3224c08fa1043196caf6832": "8bb3e639697268307e15b8cd5636256b7a026766",
@@ -1086,7 +1088,7 @@ def check_exact_continuation(previous_name, current_name, review_key, expected_c
         prior, active = before["evidence_sha256"], after["evidence_sha256"]
         assert prior.keys() <= active.keys()
         for name, digest in active.items():
-            if revision and name in SCOPE_REVIEW_CHANGES | SEARCH_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES:
+            if revision and name in SCOPE_REVIEW_CHANGES | SEARCH_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES | BUILD_REVIEW_CHANGES | BUILD_RELOCATIONS.keys():
                 content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
             else:
                 content = (root / name).read_bytes()
@@ -1102,6 +1104,56 @@ def check_exact_continuation(previous_name, current_name, review_key, expected_c
     assert set(changed) == set(added) == {"3"}
     assert set(changed["3"]) == expected_changes
     assert set(added["3"]) == expected_additions
+
+
+BUILD_RELOCATIONS = {
+    "Dockerfile": "backend/Dockerfile",
+    **{f"deployment/compose/compose.{kind}.yaml": f"deploy/compose/compose.{kind}.yaml"
+       for kind in ("cloud", "performance", "production", "verify")},
+}
+BUILD_REVIEW_CHANGES = {
+    ".dockerignore", ".env.example", ".gitattributes", ".github/actions/milvus-native/action.yml",
+    ".github/workflows/ci.yml", ".github/workflows/rag-quality.yml", ".github/workflows/security.yml",
+    "compose.yaml", "scripts/check_agent_full_scope.py", "scripts/check_ci_evaluation_budget.py",
+    "scripts/check_production_config.py", "scripts/local.py", "scripts/run_history_aware_quality.py",
+    "scripts/runtime_ci_inventory.py", "scripts/verify_runtime_source.py", "tests/conftest.py",
+    "tests/test_agent_native_packages.py", "tests/test_application_package_publication.py",
+    "tests/test_backend_busybox_20261113.py", "tests/test_backend_wolfi_integration.py",
+    "tests/test_ci_compose_build.py", "tests/test_codeql_results.py", "tests/test_fs_workflow_gate.py",
+}
+BUILD_SUPPORT = {
+    ".github/workflows/answer-quality.yml", "deploy/docker/Dockerfile.milvus",
+    "scripts/build_milvus_legacy.py", "scripts/gateway_backport.py", "scripts/verify_components.py",
+    "scripts/check_artifact_source_reuse.py", "scripts/image_disposition.py", "scripts/grafana_image_disposition.py",
+    "tests/integration/test_verification_image.py", "tests/test_quality_evidence_reuse.py",
+}
+
+
+def test_current_build_review_preserves_exact_identities_and_all_previous_inputs():
+    root = Path(__file__).resolve().parents[1]
+    prior = "deployment/security/codeql-reviewed-findings-20261227-workspace-current.json"
+    active = "deployment/security/codeql-reviewed-findings-20261227-build-entries-current.json"
+    raw = (root / prior).read_bytes()
+    previous = json.loads(raw)
+    current = json.loads((root / active).read_bytes())
+    assert current.pop("build_entry_review") == {
+        "previous": prior, "revision": "35194714f91d6b8f7bff1a01055b05a51050af6b",
+        "previous_sha256": hashlib.sha256(raw).hexdigest(), "relocations": BUILD_RELOCATIONS,
+        "severity_threshold": 7.0, "risk_acceptance": False, "new_findings_exempted": False,
+        "new_real_codeql_scan_required": True, "final_codeql_gate_claimed": False,
+    }
+    old = previous["findings"][3]["evidence_sha256"]
+    actual = current["findings"][3].pop("evidence_sha256")
+    current["findings"][3]["evidence_sha256"] = old
+    assert current == previous
+    expected = {BUILD_RELOCATIONS.get(name, name): value for name, value in old.items()}
+    assert len(expected) == len(old)
+    assert actual.keys() == expected.keys() | BUILD_SUPPORT
+    assert {key for key in expected if actual[key] != expected[key]} == BUILD_REVIEW_CHANGES | {
+        "deploy/compose/compose.cloud.yaml", "deploy/compose/compose.performance.yaml"}
+    assert not set(previous["findings"][3]["historical_evidence_paths"]) & (BUILD_REVIEW_CHANGES | BUILD_SUPPORT)
+    for name, digest in actual.items():
+        assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
 
 
 def test_postgres_metadata_tool_uses_exact_licensed_immutable_source_bytes():

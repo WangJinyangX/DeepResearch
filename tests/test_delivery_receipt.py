@@ -25,29 +25,10 @@ def sources(root):
         write(root, path, ("current " + path + "\r\n").encode())
 
 
-def historical_reuse(root, environment):
-    sources(root)
-    def normalized(path):
-        return hashlib.sha256((root / path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    original = {"status": "LOCAL_DELIVERY_COMPLETE_CI_PENDING", "baseline_sha": "b" * 40,
-                "graph_normalized_sha256": normalized("backend/research/graph.py"),
-                "deployment": {"passed": True,
-                               "python_services": [{"uv_lock_normalized_sha256": normalized("uv.lock")}],
-                               "web": {"frontend_lock_normalized_sha256": normalized("frontend/package-lock.json")}},
-                "java_os_security_followup": {"dockerfile_normalized_sha256": normalized("business-backend/Dockerfile")}}
-    history = write(root, receipts.HISTORICAL, original)
-    write(root, ".cache/eval/quality-reuse.json", {"quality_evidence": "reused",
-          "source_sha": "c" * 40, "target_sha": environment["GITHUB_SHA"]})
-    return history
-
-
-def test_fresh_current_sha_and_hashes_do_not_read_historical_deployment(tmp_path, monkeypatch):
+def test_fresh_current_sha_and_hashes_do_not_read_historical_deployment(tmp_path):
     sources(tmp_path)
-    original = write(tmp_path, receipts.HISTORICAL, b"unreadable historical JSON is irrelevant to fresh")
+    original = write(tmp_path, "docs/evidence/improvement-20261025/delivery.json", b"invalid historical JSON")
     original_bytes = original.read_bytes()
-    def forbidden(_):
-        raise AssertionError("Fresh must not validate or rebind historical deployment")
-    monkeypatch.setattr(receipts, "verify_historical_deployment", forbidden)
     context = write(tmp_path, ".cache/eval/ci-source-context.json", {"checkout_sha": env()["GITHUB_SHA"]})
     ledger = write(tmp_path, ".cache/eval/provider-budget.sqlite3", b"synthetic ledger bytes; not opened as SQL")
     value = receipts.write_receipt(tmp_path, env())
@@ -78,30 +59,16 @@ def test_missing_reports_and_failed_job_status_are_not_fabricated_passes(tmp_pat
 
 
 @pytest.mark.parametrize("path", receipts.SOURCE_FILES)
-def test_reuse_retains_each_original_deployment_drift_rejection(tmp_path, path):
-    historical_reuse(tmp_path, env())
+def test_current_source_drift_is_recorded_and_cannot_be_rebound(tmp_path, path):
+    sources(tmp_path)
+    previous = receipts.write_receipt(tmp_path, env())["current_source_fingerprints"]
     (tmp_path / path).write_bytes(b"changed")
-    with pytest.raises(ValueError, match="reuse receipt validation failed"):
+    current = receipts.write_receipt(tmp_path, env())["current_source_fingerprints"]
+    assert current[path]["sha256"] == hashlib.sha256(b"changed").hexdigest()
+    assert current[path] != previous[path]
+    write(tmp_path, ".cache/eval/quality-reuse.json", {"quality_evidence": "reused", "target_sha": env()["GITHUB_SHA"]})
+    with pytest.raises(ValueError, match="cannot reuse"):
         receipts.write_receipt(tmp_path, env())
     recorded = json.loads((tmp_path / ".cache/eval/delivery.json").read_bytes())
     assert recorded["receipt_status"] == "invalid-reuse" and recorded["status"] == "failure"
     assert "historical_deployment_reference" not in recorded
-
-
-def test_reuse_marker_cannot_bind_another_target_sha(tmp_path):
-    historical_reuse(tmp_path, env())
-    write(tmp_path, ".cache/eval/quality-reuse.json", {"quality_evidence": "reused", "target_sha": "d" * 40})
-    with pytest.raises(ValueError, match="does not bind this CI SHA"):
-        receipts.write_receipt(tmp_path, env())
-
-
-def test_unchanged_reuse_only_links_original_deployment_without_rebinding_it(tmp_path):
-    history = historical_reuse(tmp_path, env("success"))
-    original = history.read_bytes()
-    value = receipts.write_receipt(tmp_path, env("success"))
-    reference = value["historical_deployment_reference"]
-    assert value["ci_receipt"]["quality_evidence"] == "reused"
-    assert reference["original_baseline_sha"] == "b" * 40
-    assert reference["sha256"] == hashlib.sha256(original).hexdigest()
-    assert history.read_bytes() == original
-    assert "deployment" not in value and value["deployment_verified_for_current_sha"] is False

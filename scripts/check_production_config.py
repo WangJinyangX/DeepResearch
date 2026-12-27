@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPOSE = ROOT / "deployment/compose/compose.cloud.yaml"
+COMPOSE = ROOT / "deploy/compose/compose.cloud.yaml"
 
 
 def inspect_configuration(config: dict, *, allow_legacy_embedding_endpoint: bool = False) -> dict:

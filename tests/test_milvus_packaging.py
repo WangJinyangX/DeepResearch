@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def instructions():
-    source = (ROOT / 'Dockerfile.milvus').read_text(encoding='utf-8')
+    source = (ROOT / 'deploy/docker/Dockerfile.milvus').read_text(encoding='utf-8')
     source = source.replace('\\\n', ' ')
     return [line.strip() for line in source.splitlines() if line.strip() and not line.lstrip().startswith('#')]
 

@@ -10,11 +10,11 @@ def test_enterprise_compose_persists_safe_logs_and_traces_without_docker_socket(
     assert "\n  loki:\n" in compose
     assert "/var/run/docker.sock" not in compose
 
-    collector = (ROOT / "observability" / "otel-collector.yaml").read_text(encoding="utf-8")
+    collector = (ROOT / "deploy/observability" / "otel-collector.yaml").read_text(encoding="utf-8")
     assert "otlp/tempo:" in collector
     assert "otlphttp/loki:" in collector
     assert "logs:" in collector
 
-    loki = (ROOT / "observability" / "loki.yaml").read_text(encoding="utf-8")
+    loki = (ROOT / "deploy/observability" / "loki.yaml").read_text(encoding="utf-8")
     assert "allow_structured_metadata: true" in loki
-    assert "backend: local" in (ROOT / "observability" / "tempo.yaml").read_text(encoding="utf-8")
+    assert "backend: local" in (ROOT / "deploy/observability" / "tempo.yaml").read_text(encoding="utf-8")

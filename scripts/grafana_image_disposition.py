@@ -12,7 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.image_disposition import DispositionError, canonical, checked_file, file_hash  # noqa: E402
+from scripts.image_disposition import DispositionError, canonical, checked_file, file_hash, reviewed_digest  # noqa: E402
 from scripts.oci_artifact import verify_oci_archive  # noqa: E402
 from scripts.security_review_policy import validate_review_policy  # noqa: E402
 
@@ -36,7 +36,7 @@ def load_binding(root=ROOT, *, now=None):
     if binding["archive_limit_bytes"] != MAX_ARCHIVE_BYTES or binding["artifact"] != "grafana":
         raise DispositionError("Grafana artifact namespace/cap differs")
     for name, digest in {**binding["evidence_files"], **binding["recipe_files"]}.items():
-        if file_hash(checked_file(root, name)) != digest:
+        if reviewed_digest(root, name) != digest:
             raise DispositionError("Grafana approved source or evidence digest differs")
     current = {p.relative_to(root).as_posix() for p in (root / "deployment/vendors/grafana").rglob("*") if p.is_file()}
     expected = {p for p in binding["recipe_files"] if p.startswith("deployment/vendors/grafana/")}

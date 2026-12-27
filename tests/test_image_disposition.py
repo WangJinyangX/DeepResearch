@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import shutil
+import subprocess
 import tarfile
 
 import pytest
@@ -13,6 +14,7 @@ from scripts.image_disposition import (
     DispositionError,
     evaluate_scan,
     load_binding,
+    reviewed_digest,
     validate_evidence,
     verify_archive,
 )
@@ -148,11 +150,36 @@ def test_same_artifact_evidence_remains_valid_after_historical_calendar_date(bin
     validate_evidence(binding, ROOT, now=datetime.fromisoformat("2099-01-01T00:00:00+00:00"))
 
 
+@pytest.mark.parametrize(("recipe", "expected"), [
+    ("Dockerfile.minio", "ee4d2ab77497a1681c0289ae5da0188c8ae758720f5e10dc0ca71a0132e165e3"),
+    ("Dockerfile.grafana", "7f1eca3e13edfe46405d460592e792cbf7fbb4b2b79b8d25a71bac6a5710dcf8"),
+])
+def test_fixed_recipe_requires_original_publication_and_no_shadow(tmp_path, recipe, expected):
+    from scripts.historical_evidence_view import _init_proof_git
+
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
+    _init_proof_git(ROOT, tmp_path, head, ())
+    assert reviewed_digest(tmp_path, recipe) == expected
+    (tmp_path / recipe).write_bytes(b"FROM scratch")
+    with pytest.raises(DispositionError, match="unexpectedly present"):
+        reviewed_digest(tmp_path, recipe)
+    subprocess.run(["git", "add", "--", recipe], cwd=tmp_path, check=True)
+    (tmp_path / recipe).rename(tmp_path / "shadow")
+    with pytest.raises(DispositionError, match="unexpectedly present"):
+        reviewed_digest(tmp_path, recipe)
+
+
 def test_tampered_or_missing_evidence_cannot_pass(binding, tmp_path):
     frozen = datetime.fromisoformat("2026-10-26T13:00:00+00:00")
     with pytest.raises(DispositionError, match="missing"):
         validate_evidence(binding, tmp_path, now=frozen)
+    from scripts.historical_evidence_view import _init_proof_git
+
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
+    _init_proof_git(ROOT, tmp_path, head, ())
     for name in {**binding["evidence_files"], **binding["recipe_files"]}:
+        if name == "Dockerfile.minio":
+            continue
         target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, target)

@@ -80,7 +80,7 @@ python scripts/recovery.py restore --path .cache/pre-upgrade-backup --project dr
 | etcd、Milvus 和 Keycloak | 两个 Go 服务更新了共用的网关依赖，身份服务更新了系统库。检查原覆盖文件没有把新标签改回旧镜像。 |
 | Grafana（完整观测栈） | 使用本地构建的 `deepresearch-grafana-source:20261222`，在 13.2.8 上重建 CSV 模块。保留原镜像和 `grafana-data` 卷的恢复点。 |
 
-1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。若使用[生产覆盖](#配置档与资源边界)，将本次启动路径改为 `deployment/compose/compose.production.yaml`，不要修改已冻结的回退配置。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v101-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
+1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。若使用[生产覆盖](#配置档与资源边界)，将本次启动路径改为 `deploy/compose/compose.production.yaml`，不要修改已冻结的回退配置。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v101-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
 2. 根据升级前各容器的实际镜像 ID 为旧镜像保留独立的本机回退标签，保存旧标签与 ID 的对照。尤其要在构建前保护 MinIO 和 Redis 同名标签指向的旧内容。核实 MinIO 的业务挂载和镜像声明的 `/data` 卷，记录并保留原匿名卷的实际名称。依赖没有匹配的构建记录时，按下列顺序准备，Milvus 构建会用到 MinIO 镜像。
 
    ```powershell
@@ -142,18 +142,18 @@ docker run --rm --network none -v "${PWD}:/workspace" -w /workspace python:3.13-
 
 ## 配置档与资源边界
 
-升级前将启动命令、调度任务和私有 COMPOSE_FILE 中的根级 compose.production.yaml 改为 deployment/compose/compose.production.yaml，文件顺序不变。显式构建数据库镜像时使用仓库根上下文和 deployment/docker/Dockerfile.postgres。回退旧版本时同步恢复旧路径。已冻结的历史配置、恢复清单和校验材料按原版保留。
+升级前将启动命令、调度任务和私有 COMPOSE_FILE 中的根级 compose.production.yaml 改为 deploy/compose/compose.production.yaml，文件顺序不变。显式构建数据库镜像时使用仓库根上下文和 deployment/docker/Dockerfile.postgres。回退旧版本时同步恢复旧路径。已冻结的历史配置、恢复清单和校验材料按原版保留。
 
 ```powershell
 # 完整单机环境，含可观测组件
-docker compose -f compose.yaml -f deployment/compose/compose.production.yaml config --quiet
+docker compose -f compose.yaml -f deploy/compose/compose.production.yaml config --quiet
 # 本地开发源代码挂载，保留 OIDC、扫描、额度和服务角色
-docker compose -f compose.yaml -f deployment/compose/compose.development.yaml config --quiet
+docker compose -f compose.yaml -f deploy/compose/compose.development.yaml config --quiet
 # 显式不运行可选的完整观测栈
-docker compose -f compose.yaml -f deployment/compose/compose.core.yaml config --quiet
+docker compose -f compose.yaml -f deploy/compose/compose.core.yaml config --quiet
 ```
 
-发布时选择相应配置并在授权维护窗口启动。`deployment/compose/compose.core.yaml` 是有意关闭外部遥测的资源受限模式，不应将该模式写成完整生产监控已启用。完整部署直接使用基本编排；生产覆盖为业务进程增加只读根文件系统、必要 tmpfs 和能力收敛。
+发布时选择相应配置并在授权维护窗口启动。`deploy/compose/compose.core.yaml` 是有意关闭外部遥测的资源受限模式，不应将该模式写成完整生产监控已启用。完整部署直接使用基本编排；生产覆盖为业务进程增加只读根文件系统、必要 tmpfs 和能力收敛。
 
 所有服务有 CPU/内存/PID 上限和 Docker 日志轮转。默认资源值用于本地运行，容量实测见[本地验收](evidence/production-20261107/README.md)。Prometheus 保留最长15天且最多2GB；日志保留7天、追踪保留3天；这些观测数据与业务正式证据的保留规则分开。历史匿名 Prometheus 卷仍需在重建前核对并按恢复清单保留，不因没有业务引用删除。
 
@@ -167,7 +167,7 @@ docker compose -f compose.yaml -f deployment/compose/compose.core.yaml config --
 
 现有 `scripts/recovery.py` 继续负责完整冷备和独立项目恢复，备份包含私密数据库、配置、认证材料及镜像。新增调度入口复用该机制，不用只导出一个表的“备份”替代它。
 
-1. 将 `deployment/backup-schedule.example.json` 复制到被忽略的私密维护位置，将示例中的绝对路径换成本机备份目录、状态文件和磁盘位置，核对实际 Compose 覆盖顺序与维护时段。
+1. 将 `deploy/backup-schedule.example.json` 复制到被忽略的私密维护位置，将示例中的绝对路径换成本机备份目录、状态文件和磁盘位置，核对实际 Compose 覆盖顺序与维护时段。
 2. 只有明确启用 `enabled` 和 `maintenance_window_acknowledged` 才允许调度执行。冷备会短暂停止当前服务，检测到活跃研究/索引时拒绝执行；不会为赶上计划强制清空任务。
 3. 指定 `remote_target` 时，管理员必须确认它确实位于另一主机，且已落实访问控制和静态加密。复制对整个版本3嵌套清单逐文件核对，不覆盖已有目标。工具无法仅凭盘符证明异机或验证底层加密，这些保留为外部证据。
 4. 在已选定维护时段安装任务：
@@ -215,7 +215,7 @@ Unregister-ScheduledTask -TaskName DeepResearch-Host-Probe -Confirm:$false
 
 路径必须按当前主机核对；容器内 `/data` 的剩余空间不能替代宿主机、Docker VHDX 和数据库容量。探针缺失或过期、数据库连接占用、容量和文档积压均有告警规则。备份超出 RPO 的告警须另行启用并验证。监控阈值需要随实际容量和业务时段校准。
 
-告警转发对重复状态串行去重，持久化安全指纹/状态，重启后不清空去重历史；不持久化 webhook 地址或原始告警载荷。先用 `deployment/compose/compose.test.yaml` 的受控接收端验证触发、重复抑制与恢复通知，再由管理员配置真实接收端。网络不确定性仍可能产生重复外部通知，不宣称 Exactly Once。未配置 webhook 时返回未启用，不伪装送达成功。
+告警转发对重复状态串行去重，持久化安全指纹/状态，重启后不清空去重历史；不持久化 webhook 地址或原始告警载荷。先用 `deploy/compose/compose.test.yaml` 的受控接收端验证触发、重复抑制与恢复通知，再由管理员配置真实接收端。网络不确定性仍可能产生重复外部通知，不宣称 Exactly Once。未配置 webhook 时返回未启用，不伪装送达成功。
 
 账号恢复需要真实 SMTP 的可达性、发信授权和投递验收；MFA 需要在目标 Keycloak realm 配置并用独立测试账号验证新注册、已有账号、恢复码与会话失效。未进行这些真实外部设施配置时保留 `blocked_external`。
 

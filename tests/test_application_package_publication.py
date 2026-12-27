@@ -159,7 +159,7 @@ def test_new_package_selectors_are_excluded_from_historical_grafana_replay(histo
 
     current = selector_files(ROOT)
     historical = selector_files(historical_grafana_maintenance_root)
-    for path in ['.github/workflows/publish-application-packages.yml', 'deployment/compose/compose.packages.yaml']:
+    for path in ['.github/workflows/publish-application-packages.yml', 'deploy/compose/compose.packages.yaml']:
         assert path in current
         assert path not in historical
 

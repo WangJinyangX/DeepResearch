@@ -41,7 +41,7 @@ UBUNTU_PUBLISHER_ARCHIVE = 'https://launchpad.net/ubuntu/+archive/primary/+files
 
 
 def snapshot_recipe(source):
-    original = (ROOT / 'Dockerfile.milvus').read_bytes()
+    original = (ROOT / 'deploy/docker/Dockerfile.milvus').read_bytes()
     if hashlib.sha256(original).hexdigest() != LEGACY_RECIPE_SHA256:
         raise ValueError('The frozen legacy Milvus build recipe changed')
     recipe = original.decode('utf-8')

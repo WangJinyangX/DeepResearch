@@ -47,7 +47,7 @@ def digest(raw):
 
 def selector_files(root):
     files = set(SELECTOR_FILES)
-    for directory in (root / '.github/workflows', root / 'deployment/compose'):
+    for directory in (root / '.github/workflows', root / 'deployment/compose', root / 'deploy/compose'):
         if directory.is_dir():
             files.update(p.relative_to(root).as_posix() for p in directory.iterdir()
                          if p.is_file() and p.suffix in {'.yml', '.yaml'})

@@ -152,7 +152,7 @@ def test_backend_inventory_selects_root_context_and_preserves_native_profile():
 def test_cloud_backend_uses_repository_context_and_keeps_frozen_template(released_v015_root):
     import yaml
 
-    cloud = yaml.safe_load((gate.ROOT / 'deployment/compose/compose.cloud.yaml').read_bytes())
+    cloud = yaml.safe_load((gate.ROOT / 'deploy/compose/compose.cloud.yaml').read_bytes())
     assert cloud['services']['backend']['build'] == {
         'context': '.', 'dockerfile': 'business-backend/Dockerfile',
     }

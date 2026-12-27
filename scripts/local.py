@@ -55,7 +55,7 @@ def compose_command(root: Path, args: argparse.Namespace) -> list[str]:
                "--env-file", str(args.env_file), "-p", args.project_name,
                "-f", str(root / "compose.yaml")]
     if not args.observability:
-        command += ["-f", str(root / "deployment/compose/compose.core.yaml")]
+        command += ["-f", str(root / "deploy/compose/compose.core.yaml")]
     for path in args.compose_file:
         command += ["-f", str(path)]
     return command

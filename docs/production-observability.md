@@ -6,12 +6,12 @@
 
 | 文件 | 用途 |
 |---|---|
-| `observability/alerts.yml` | 本地既有容量规则与应用生产规则；本机 `DeepResearchBackupStale` 保持 `vector(0) > 0` |
-| `observability/alerts.production-cloud.yml` | 独立托管备份规则，仅在明确接入备份状态监控的环境加载 |
-| `observability/prometheus.production.example.yml` | Compose／VPC 私网采集模板，逐个采集副本 |
-| `observability/targets.production.example.json` | 副本地址清单，复制为 `targets.production.json` 后替换占位地址 |
-| `observability/prometheus.kubernetes.example.yml` | Kubernetes Pod 自动发现，采集尚在排空但仍存活的 Pod |
-| `observability/networkpolicy.production.example.yaml` | 监控账号只读发现 Pod，以及监控命名空间到应用指标端口的入口许可 |
+| `deploy/observability/alerts.yml` | 本地既有容量规则与应用生产规则；本机 `DeepResearchBackupStale` 保持 `vector(0) > 0` |
+| `deploy/observability/alerts.production-cloud.yml` | 独立托管备份规则，仅在明确接入备份状态监控的环境加载 |
+| `deploy/observability/prometheus.production.example.yml` | Compose／VPC 私网采集模板，逐个采集副本 |
+| `deploy/observability/targets.production.example.json` | 副本地址清单，复制为 `targets.production.json` 后替换占位地址 |
+| `deploy/observability/prometheus.kubernetes.example.yml` | Kubernetes Pod 自动发现，采集尚在排空但仍存活的 Pod |
+| `deploy/observability/networkpolicy.production.example.yaml` | 监控账号只读发现 Pod，以及监控命名空间到应用指标端口的入口许可 |
 | `scripts/cloud_backup_metrics.py` | 将云平台已观测的备份状态 JSON 转为 node_exporter textfile 指标 |
 
 应用 `/metrics` 使用私网 HTTP。不要将指标端点或 Prometheus、Alertmanager 暴露到公网。VPC 模板把每个副本列成独立 target；不要使用入口负载均衡地址，否则会遗漏进程计数器或把多个副本误认为同一个进程。保持所有同一平台副本的 `deployment` 标签相同，不同生产环境使用不同值。
@@ -52,7 +52,7 @@ SPRING_APPLICATION_JSON={"management":{"metrics":{"distribution":{"percentiles-h
 
 云平台可直接通过其 Prometheus exporter 和配置映射提供下列同义指标，也可由平台定时查询备份服务后生成 JSON，调用仓库转换工具；应用代码不需要修改。此接入使用下面的状态协议，云平台查询和跨资源恢复由部署方配置。
 
-每项必须监控的资源使用一个非秘密别名，至少覆盖实际恢复方案依赖的 PostgreSQL、证据对象、身份配置及必要索引。JSON 协议见 `observability/cloud-backup-status.example.json`：
+每项必须监控的资源使用一个非秘密别名，至少覆盖实际恢复方案依赖的 PostgreSQL、证据对象、身份配置及必要索引。JSON 协议见 `deploy/observability/cloud-backup-status.example.json`：
 
 - `version` 为1，`observed_at` 是平台实际查询成功的 epoch 秒，使用原始观测时点。
 - `resource` 为唯一 `[a-z][a-z0-9_-]{0,63}` 别名，最多32项；禁止填 endpoint、bucket 路径或主体标识。

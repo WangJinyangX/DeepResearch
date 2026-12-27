@@ -51,6 +51,34 @@ def test_actual_compose_targets_are_all_covered_once():
         'agent', 'worker', 'document-worker', 'migrate', 'bootstrap-db', 'alert-relay', 'ops-exporter']
 
 
+@pytest.mark.parametrize(("path", "roles"), [
+    ("compose.yaml", {"agent", "worker", "document-worker", "bootstrap-db", "migrate", "alert-relay", "ops-exporter"}),
+    ("deploy/compose/compose.cloud.yaml", {"agent", "worker", "document-worker", "migrate"}),
+])
+def test_agent_services_share_the_reviewed_root_context(path, roles, monkeypatch):
+    from scripts import runtime_ci_inventory as inventory
+
+    root = Path(__file__).resolve().parents[1]
+    config = yaml.safe_load((root / path).read_bytes())
+    services = {}
+    for name in roles:
+        build = config["services"][name]["build"]
+        assert build["context"] == "." and build["dockerfile"] == "backend/Dockerfile"
+        assert (root / build["dockerfile"]).is_file()
+        services[name] = {"build": {**build, "context": str(root)}}
+    monkeypatch.setattr(inventory, "load_binding", lambda root: {})
+    services["minio"] = {"image": inventory.APPROVED_MINIO}
+    _, actual = inventory.matrices({"services": services}, root)
+    image, = actual["include"]
+    assert set(image["services"].split(",")) == roles
+    assert (image["context"], image["dockerfile"]) == (".", "backend/Dockerfile")
+    for name in roles:
+        recipe = services[name]["build"].pop("dockerfile")
+        with pytest.raises(ValueError, match="Agent services"):
+            inventory.matrices({"services": services}, root)
+        services[name]["build"]["dockerfile"] = recipe
+
+
 def test_builds_serially_and_prunes_only_unused_cache_between_groups(hosted, monkeypatch, capsys):
     calls = []
     config = {'services': {'one': {'build': '.'}, 'two': {'build': './two'}},
@@ -121,6 +149,7 @@ def test_workflow_keeps_current_source_verifiers_and_full_smoke_gates():
 def _autocrlf_checkout(directory, files, root):
     subprocess.run(['git', 'init', '-q', str(directory)], check=True)
     subprocess.run(['git', '-C', str(directory), 'config', 'core.autocrlf', 'true'], check=True)
+    subprocess.run(['git', '-C', str(directory), 'config', '--local', 'core.longpaths', 'true'], check=True)
     # The real continuation compares every old tracked path's attributes. Local
     # read-only object lookup supplies that history without a fetch or copying it.
     objects = subprocess.check_output(['git', 'rev-parse', '--git-path', 'objects'], cwd=root).decode().strip()

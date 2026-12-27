@@ -1,4 +1,4 @@
-# Explicit isolated acceptance only: docker compose -f compose.yaml -f deployment/compose/compose.acceptance.yaml -p dr-lifecycle-acceptance ...
+# Explicit isolated acceptance only: docker compose -f compose.yaml -f deploy/compose/compose.acceptance.yaml -p dr-lifecycle-acceptance ...
 services:
   web:
     ports: !override ["127.0.0.1:28080:80"]
@@ -46,7 +46,7 @@ services:
   alertmanager:
     ports: !override ["127.0.0.1:19093:9093"]
     volumes:
-      - ./observability/alertmanager.test.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./deploy/observability/alertmanager.test.yml:/etc/alertmanager/alertmanager.yml:ro
   alert-relay:
     environment:
       FEISHU_WEBHOOK_URL: http://webhook-recorder:8090/webhook

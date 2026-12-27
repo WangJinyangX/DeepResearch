@@ -8,7 +8,7 @@ Web 由 [前端 Dockerfile](../frontend/Dockerfile) 自行构建。构建工具�
 
 ## CA与时区
 
-应用和 etcd 各自在构建配方中校验包摘要。[信任数据工具](../scripts/prepare_runtime_trust.py)核对包名、版本及证书指纹，替换完整 CA 目录、bundle、OpenSSL 别名、配置和包记录，再展开为最终运行层。完整替换可避免旧证书因层叠加而残留。[历史审查记录](../deployment/runtime-packages.lock.json)保留了当时的依赖和工具版本。核对现行构建输入时请直接查阅配方和脚本。
+应用和 etcd 各自在构建配方中校验包摘要。[信任数据工具](../scripts/prepare_runtime_trust.py)核对包名、版本及证书指纹，替换完整 CA 目录、bundle、OpenSSL 别名、配置和包记录，再展开为最终运行层。完整替换可避免旧证书因层叠加而残留。[历史审查记录](../deploy/runtime-packages.lock.json)保留了当时的依赖和工具版本。核对现行构建输入时请直接查阅配方和脚本。
 
 包来自Debian签名仓库并核对独立SHA256，版本记录直接来自实际安装包。`SSL_CERT_FILE` 指向有效bundle，Python还核对锁定的certifi数据。测试覆盖已移除根证书的DER指纹、所有可读PEM文件、默认HTTPX信任上下文和过期CAPATH。
 

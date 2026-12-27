@@ -31,7 +31,7 @@ def contexts(retained_source_root):
                  if p.is_file())
     runtime = {}
     for component in set(gate.COMPONENT.values()):
-        files = {'Dockerfile.milvus'} if component == 'milvus' else {'deployment/docker/Dockerfile.' + component}
+        files = {gate.HISTORICAL_MILVUS_RECIPE} if component == 'milvus' else {'deployment/docker/Dockerfile.' + component}
         if component != 'storage-init':
             files.add('deployment/vendors/' + component + '/source.lock.json')
         names.update(files)
@@ -100,7 +100,15 @@ def test_actual_standalone_test_closures_keep_their_own_source_context(contexts,
     gate.standalone_context(ROOT, profile, row, proof)
 
 
-def test_actual_maintenance_patch_verifies_replacement_without_relabeling_original_fixed(contexts):
+@pytest.mark.parametrize("nested_checkout", [False, True])
+def test_actual_maintenance_patch_verifies_replacement_without_relabeling_original_fixed(
+        contexts, tmp_path, monkeypatch, nested_checkout):
+    if nested_checkout:
+        import subprocess
+        import tempfile
+
+        subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
+        monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     profile, review = contexts
     row = raw_tuple(review, 'deployment/vendors/milvus/modules/examples/telemetry_demo/go.mod')
     row['disposition'] = 'MAINTAINED_REPLACEMENT_VERIFIED'

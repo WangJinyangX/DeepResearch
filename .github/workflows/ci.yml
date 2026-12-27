@@ -208,7 +208,7 @@ jobs:
       - name: Validate the maintained collector with the current complete telemetry configuration
         run: |
           docker run --rm --network none --read-only --cap-drop ALL \
-            -v "$PWD/observability/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro" \
+            -v "$PWD/deploy/observability/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro" \
             deepresearch-otel-collector:0.163.2-security-20261210 \
             validate --config=/etc/otelcol-contrib/config.yaml
       - name: Start the built enterprise images without rebuilding compiler caches

@@ -20,10 +20,10 @@ git clone --config core.autocrlf=false --branch main https://github.com/WangJiny
 cd DeepResearch-dev
 python scripts/local.py init
 # 填写该独立目录的私密 .env，再按机器实际选择端口覆盖。
-python scripts/local.py check --project-name deepresearch-dev --compose-file deployment/compose/compose.development.yaml
-uv run --frozen --no-dev python scripts/local.py start --project-name deepresearch-dev --compose-file deployment/compose/compose.development.yaml
+python scripts/local.py check --project-name deepresearch-dev --compose-file deploy/compose/compose.development.yaml
+uv run --frozen --no-dev python scripts/local.py start --project-name deepresearch-dev --compose-file deploy/compose/compose.development.yaml
 # 暂停时保留相同参数与数据。
-python scripts/local.py stop --project-name deepresearch-dev --compose-file deployment/compose/compose.development.yaml
+python scripts/local.py stop --project-name deepresearch-dev --compose-file deploy/compose/compose.development.yaml
 ```
 
 覆盖文件只把 Python `backend/` 只读挂入 Agent／Worker，并让 Agent 使用 `--reload`；Java 和 Web 仍按正常 Docker 配方构建。新项目名不能避免宿主端口冲突，端口覆盖需显式追加，启动与停止保持同一顺序。

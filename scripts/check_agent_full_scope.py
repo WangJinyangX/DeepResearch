@@ -199,8 +199,13 @@ def load_profile(name):
         "Reviewed technical source evidence changed",
     )
     for item in json.loads(review_bytes)["additional_evidence_files"]:
+        # The measured search-stop image used this same recipe at the repository
+        # root. Its original digest is still mandatory at the new build entry.
+        path = item["path"]
+        if name == SEARCH_STOP_PROFILE_NAME and path == "Dockerfile":
+            path = "backend/Dockerfile"
         require(
-            hashlib.sha256((ROOT / item["path"]).read_bytes()).hexdigest() == item["sha256"],
+            hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == item["sha256"],
             "Reviewed supporting source evidence changed",
         )
     return profile

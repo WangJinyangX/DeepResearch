@@ -253,8 +253,10 @@ def verify(project):
             continue
         result = {'service': service, 'container_id': data['Id'], 'image_id': data['Image']}
         if service in {'agent', 'worker', 'document-worker'}:
-            code = "import pathlib,json,hashlib; r=pathlib.Path('/app'); m=json.loads((r/'source-fingerprint.json').read_text()); a={k:hashlib.sha256((r/k).read_bytes()).hexdigest() for k in m}; print(json.dumps({'built':m,'actual':a}))"
+            code = "import pathlib,json,hashlib; r=pathlib.Path('/app'); m=json.loads((r/'source-fingerprint.json').read_text()); a={k:hashlib.sha256((r/k).read_bytes()).hexdigest() for k in m}; print(json.dumps({'built':m,'actual':a,'recipe':(r/'backend/Dockerfile').exists()}))"
             manifest = json.loads(capture(['docker', 'exec', container, 'python', '-c', code]))
+            if manifest['recipe'] or 'backend/Dockerfile' in manifest['built']:
+                raise ValueError('Agent build recipe leaked into the runtime source fingerprint')
             result['container_files_modified'] = [name for name, digest in manifest['built'].items() if manifest['actual'][name] != digest]
             result['checkout_differences'] = compare(manifest['built'], ROOT)
             result['input_files'] = len(manifest['built'])

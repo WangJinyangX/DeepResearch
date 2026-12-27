@@ -160,7 +160,7 @@ def test_cli_subparsers_preserve_paid_flags_without_passing_host_tokens(bound,mo
 
 def test_workflow_preflight_precedes_start_and_only_paid_targets_use_container():
     workflow=(ROOT/'.github/workflows/answer-quality.yml').read_text(encoding='utf-8')
-    order=['reuse_quality_evidence.py --probe','reconcile_ci_budget.py reconcile --accounting-only',
+    order=['reconcile_ci_budget.py reconcile --accounting-only',
            'check_ci_evaluation_budget.py','docker buildx build','run_ci_evaluation.py preflight',
            'reconcile_ci_budget.py bind','reconcile_ci_budget.py gate','reconcile_ci_budget.py start',
            'run_ci_evaluation.py paid']

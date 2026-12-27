@@ -14,6 +14,8 @@ def test_verification_image_preserves_the_app_and_only_adds_component_inputs():
     root = Path(__file__).resolve().parents[2]
     manifest = json.loads((root / "source-fingerprint.json").read_bytes())
     assert {"alembic.ini", "pyproject.toml", "uv.lock", "backend/worker.py"} <= manifest.keys()
+    assert "backend/Dockerfile" not in manifest
+    assert not (root / "backend/Dockerfile").exists()
     for name, digest in manifest.items():
         assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest, name
 

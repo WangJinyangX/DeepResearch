@@ -4,7 +4,7 @@
 
 ## v1.0.1 启动入口
 
-[快速上手](../README.md#v101-快速上手)和 [Compose 镜像覆盖](../deployment/compose/compose.packages.yaml)均指向 `v1.0.1`。在[版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1)核对源码、三个 Linux/amd64 镜像摘要和验收范围。镜像尚未发布齐全时，请使用 [v1.0.0](#v100-启动入口)。
+[快速上手](../README.md#v101-快速上手)和 [Compose 镜像覆盖](../deploy/compose/compose.packages.yaml)均指向 `v1.0.1`。在[版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1)核对源码、三个 Linux/amd64 镜像摘要和验收范围。镜像尚未发布齐全时，请使用 [v1.0.0](#v100-启动入口)。
 
 | 应用镜像 | 核心角色 | 完整观测栈追加角色 |
 | --- | --- | --- |
@@ -137,8 +137,8 @@ Manifest digest 用于 `docker pull ghcr.io/wangjinyangx/deepresearch-<service>@
 以下命令用于全新安装预构建应用镜像。Grafana 构建需要从完整 Git 历史读取已核验的旧版本输入，请使用快速上手中的完整克隆，并为每次构建使用新的输出目录。完成快速上手前两步并设置同一版本变量后，用下列命令替换第 3 步的其余命令。直接使用 Compose 时，省略 `compose.core.yaml` 即可启用观测服务。`--observability` 是 `scripts/local.py` 的选项。
 
 ```powershell
-$composeFiles = @('-f', 'compose.yaml', '-f', 'deployment/compose/compose.packages.yaml')
-python scripts/local.py check --observability --compose-file deployment/compose/compose.packages.yaml
+$composeFiles = @('-f', 'compose.yaml', '-f', 'deploy/compose/compose.packages.yaml')
+python scripts/local.py check --observability --compose-file deploy/compose/compose.packages.yaml
 uv run --frozen --no-dev python scripts/build_minio_alpine_20261121.py
 python scripts/build_milvus_legacy.py
 uv run --frozen --no-dev python scripts/ci_reviewed_image_cache.py run --artifact grafana --output-dir ".cache/local-grafana/$([guid]::NewGuid().ToString('N'))"

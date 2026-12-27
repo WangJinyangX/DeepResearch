@@ -131,6 +131,9 @@ def matrices(configuration, root):
                 raise ValueError("Custom build context/args require explicit security inventory support")
             filename = build.get("dockerfile", "Dockerfile")
             key = (str(context.relative_to(root)).replace("\\", "/") or ".", filename)
+            if name in {'agent', 'worker', 'document-worker', 'bootstrap-db', 'migrate', 'ops-exporter', 'alert-relay'}:
+                if key != ('.', 'backend/Dockerfile'):
+                    raise ValueError('Agent services must use the repository context and the Agent recipe')
             if name == 'backend' and key != ('.', 'business-backend/Dockerfile'):
                 raise ValueError('Backend must include the exact reviewed BusyBox source build context')
             custom.setdefault(key, []).append(name)

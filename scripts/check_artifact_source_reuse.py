@@ -21,7 +21,7 @@ from scripts import image_disposition as minio  # noqa: E402
 from scripts.historical_evidence import project_history  # noqa: E402
 from scripts.historical_evidence_view import historical_proof_view  # noqa: E402
 
-ARTIFACT_PUBLICATION_SOURCE = '6bec3f00d883f0de0aac89b29d3a30cd7325fdf3'
+ARTIFACT_PUBLICATION_SOURCE = minio.ARTIFACT_SOURCE
 RELEASE_TAGS = ('artifact-minio-fixed-20261026',)
 HISTORICAL_REUSE_EVIDENCE = frozenset({
     'deployment/security/minio-fixed-evidence/authorization.json',
@@ -52,11 +52,17 @@ def verify_snapshot(root, expected, *, built_from=ARTIFACT_PUBLICATION_SOURCE, t
             projected[name] = history.verify_projection(name).projection_sha256
     # cat-file --batch preserves original bytes. Git text conversion is not proof
     # of equality for frozen recipes, archives, ELF inventories or approval files.
-    specs = [(revision + ':' + name) for name in sorted(expected) for revision in (built_from, consumed_by, '')]
+    retired = set(expected) & minio.RETIRED_RECIPES
+    for name in retired:
+        if (name != 'Dockerfile.minio' or built_from != ARTIFACT_PUBLICATION_SOURCE
+                or minio.reviewed_digest(root, name) != expected[name]):
+            raise minio.DispositionError('Historical MinIO recipe binding changed')
+    current = sorted(expected.keys() - retired)
+    specs = [(revision + ':' + name) for name in current for revision in (built_from, consumed_by, '')]
     process = subprocess.run(['git', 'cat-file', '--batch'], cwd=root,
                              input=('\n'.join(specs) + '\n').encode(), capture_output=True, check=True)
     raw, cursor = process.stdout, 0
-    for name in sorted(expected):
+    for name in current:
         for comparison_index in range(3):
             end = raw.find(b'\n', cursor)
             header = raw[cursor:end].split()
@@ -77,7 +83,8 @@ def verify_snapshot(root, expected, *, built_from=ARTIFACT_PUBLICATION_SOURCE, t
         for name in sorted(projected):
             history.original_bytes(name, expected[name])
     return {'passed': True, 'artifact_publication_source': built_from, 'consumed_by_application_commit': consumed_by,
-            'publication_source_is_ancestor': True, 'unchanged_frozen_files': len(expected) - len(projected),
+            'publication_source_is_ancestor': True, 'unchanged_frozen_files': len(current) - len(projected),
+            'retired_recipes_verified_at_publication_source': sorted(retired),
             'verified_exact_historical_originals_and_current_public_projections': len(projected),
             'raw_exact_comparisons': ['ancestor_commit', 'application_commit', 'index', 'working_tree'],
             'release_tags_unchanged': list(tags), 'artifacts_rebuilt_at_application_commit': False,

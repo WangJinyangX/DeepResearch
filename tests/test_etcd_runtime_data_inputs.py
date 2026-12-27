@@ -15,7 +15,7 @@ DATA = ROOT / 'deployment/vendors/etcd/runtime-data'
 def test_verification_and_daily_etcd_use_the_same_image_and_recipe():
     daily = yaml.safe_load((ROOT / 'compose.yaml').read_bytes())['services']['etcd']
     verification = yaml.safe_load(
-        (ROOT / 'deployment/compose/compose.verify.yaml').read_bytes()
+        (ROOT / 'deploy/compose/compose.verify.yaml').read_bytes()
     )['services']['etcd']
     for field in ('image', 'platform', 'build'):
         assert verification[field] == daily[field]

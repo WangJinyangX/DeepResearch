@@ -140,8 +140,8 @@ def main():
             prometheus_config.write_text("global:\n  scrape_interval: 15s\nscrape_configs: []\n", encoding="utf-8")
             component_specs = [
                 ("prometheus", "prom/prometheus:v3.15.1", prometheus_config, "/etc/fixture.yml", ["--config.file=/etc/fixture.yml"], None),
-                ("loki", "grafana/loki:3.7.9", Path(__file__).resolve().parents[1] / "observability/loki.yaml", "/etc/fixture.yml", ["-config.file", "/etc/fixture.yml"], "/loki"),
-                ("tempo", "grafana/tempo:2.10.10", Path(__file__).resolve().parents[1] / "observability/tempo.yaml", "/etc/fixture.yml", ["-config.file", "/etc/fixture.yml"], "/var/tempo"),
+                ("loki", "grafana/loki:3.7.9", Path(__file__).resolve().parents[1] / "deploy/observability/loki.yaml", "/etc/fixture.yml", ["-config.file", "/etc/fixture.yml"], "/loki"),
+                ("tempo", "grafana/tempo:2.10.10", Path(__file__).resolve().parents[1] / "deploy/observability/tempo.yaml", "/etc/fixture.yml", ["-config.file", "/etc/fixture.yml"], "/var/tempo"),
             ]
             for alias, image, config_file, target, commands, data_path in component_specs:
                 name = prefix + "-" + alias

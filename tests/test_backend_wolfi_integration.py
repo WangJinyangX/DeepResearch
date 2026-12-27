@@ -48,9 +48,9 @@ def test_current_shell_free_backend_is_fixed_and_all_health_roles_are_explicit()
     assert 'RUN --network=none' in recipe and 'HealthProbeTest' in recipe
     assert 'ENTRYPOINT ["/usr/bin/java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]' in recipe
     assert 'AS retained-busybox' not in recipe and 'COPY --from=backend-busybox-fix' not in recipe
-    expected={'compose.yaml':'ready-and-health', 'deployment/compose/compose.cloud.yaml':'ready',
-              'deployment/compose/compose.performance.yaml':'ready'}
-    paths=[*expected,'deployment/compose/compose.replicas.yaml']
+    expected={'compose.yaml':'ready-and-health', 'deploy/compose/compose.cloud.yaml':'ready',
+              'deploy/compose/compose.performance.yaml':'ready'}
+    paths=[*expected,'deploy/compose/compose.replicas.yaml']
     for path in paths:
         services = yaml.load((ROOT / path).read_text(), Loader=ComposeLoader)['services']
         found=[]
