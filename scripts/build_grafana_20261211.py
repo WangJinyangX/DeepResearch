@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -34,6 +35,7 @@ DOCKERFILE = 'deployment/docker/Dockerfile.grafana-20261211'
 VERSION = '13.2.8'
 COMMIT = 'db943fe6f93c5dcb22699c02e4afa046369dd8cf'
 SOURCE_URL = 'https://codeload.github.com/grafana/grafana/tar.gz/' + COMMIT
+SOURCE_MAX_BYTES = 60 * 1024 * 1024
 SOURCE_TREE = (26835, '7a07f71d5aff1d753a51180046cc6cae2fdd139584e3760a45d8593f6fab999c')
 INPUTS = 'deployment/vendors/grafana-20261211'
 EVIDENCE_PATH = 'usr/share/deepresearch/grafana-13.2.8-candidate/'
@@ -104,18 +106,35 @@ def prepare(output, source_archive, module_transport):
     receipt = output / 'source-receipts'
     receipt.mkdir()
     archive = source / 'source.tar.gz'
-    if source_archive is not None:
-        shutil.copyfile(source_archive, archive)
-    else:
-        subprocess.run(['curl', '--fail', '--location', '--proto', '=https', '--proto-redir', '=https',
-                        '--retry', '2', '--retry-all-errors', '--max-time', '180', '--max-filesize', '62914560',
-                        '--silent', '--show-error', SOURCE_URL, '--output', str(archive)], check=True)
-    require(tree_fingerprint(archive) == SOURCE_TREE, 'Grafana publisher source tree differs')
-    with archive.open('rb') as stream:
-        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    partial = archive.with_suffix('.gz.partial')
+    try:
+        if source_archive is not None:
+            require(0 < source_archive.stat().st_size <= SOURCE_MAX_BYTES, 'Grafana source size outside limit')
+            shutil.copyfile(source_archive, partial)
+        else:
+            # The official codeload endpoint may ignore Range. Give a complete GET
+            # time to finish; never append an unconfirmed range or retry a bad tree.
+            subprocess.run(['curl', '--fail', '--location', '--proto', '=https', '--proto-redir', '=https',
+                            '--max-redirs', '3', '--retry', '1', '--retry-all-errors', '--retry-max-time', '600',
+                            '--connect-timeout', '20', '--max-time', '600', '--speed-limit', '8192',
+                            '--speed-time', '120', '--max-filesize', str(SOURCE_MAX_BYTES),
+                            '--silent', '--show-error', SOURCE_URL, '--output', str(partial)], check=True)
+        size = partial.stat().st_size
+        require(0 < size <= SOURCE_MAX_BYTES, 'Grafana source size outside limit')
+        require(tree_fingerprint(partial) == SOURCE_TREE, 'Grafana publisher source tree differs')
+        # TAR ends before the gzip trailer. Check the complete gzip stream, including CRC/size.
+        with gzip.open(partial, 'rb') as stream:
+            while stream.read(1024 * 1024):
+                pass
+        with partial.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        partial.replace(archive)
+    finally:
+        partial.unlink(missing_ok=True)
     (receipt / 'source.json').write_text(json.dumps({
         'official_source_url': SOURCE_URL, 'upstream_commit': COMMIT,
-        'archive_sha256': digest, 'source_members': SOURCE_TREE[0], 'source_tree_sha256': SOURCE_TREE[1],
+        'archive_bytes': size, 'archive_sha256': digest,
+        'source_members': SOURCE_TREE[0], 'source_tree_sha256': SOURCE_TREE[1],
     }, indent=2) + '\n', encoding='utf-8')
     if module_transport is None:
         module_transport = output / 'module-transport'

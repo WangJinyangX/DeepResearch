@@ -539,7 +539,7 @@
         "tests/test_tempo_app_exact1.py": "63e9c27b45330f253d8c56d7eedeafccb9d39afaf9cd134942f25055d3065b2c",
         "tests/test_source_gate_cli_20261115.py": "eba88938174982c91d795edbd25c78723c69257f92645c19e7d53a52542f8beb",
         "tests/test_grafana_source_candidate4.py": "28561e937a097719cc4ed29d1d215c74e98425699c779eddd5c87e8d3237c913",
-        "scripts/build_grafana_20261211.py": "42ccb2bcab0cfa89a002363a3423ffe8cdc1593970e0d8d2e2072c597af3bddf",
+        "scripts/build_grafana_20261211.py": "e5d87a4c4fa494f408a820939b8040616c832f0267781a2f3aa94f0e02883711",
         "tests/test_local_delivery.py": "5d32a15bfaa4b7f14f8cbc736dadfd676711f48a297fa2eff8982bd054a19559",
         "tests/test_package_version_defaults.py": "5cfeef266067358967e717e51d7331821e8cef609ac74a9073a9183b1e628405"
       },
