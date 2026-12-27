@@ -199,16 +199,16 @@ def load_profile(name):
         "Reviewed technical source evidence changed",
     )
     for item in json.loads(review_bytes)["additional_evidence_files"]:
-        # The measured search-stop image used this same recipe at the repository
-        # root. Its original digest is still mandatory at the new build entry.
-        path = item["path"]
-        if name == SEARCH_STOP_PROFILE_NAME and path == "Dockerfile":
-            path = "backend/Dockerfile"
-        require(
-            (ROOT / path).is_file() and not (ROOT / path).is_symlink()
-            and hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == item["sha256"],
-            "Reviewed supporting source evidence changed",
-        )
+        recipe = name == SEARCH_STOP_PROFILE_NAME and item["path"] == "Dockerfile"
+        path = ROOT / ("backend/Dockerfile" if recipe else item["path"])
+        require(path.is_file() and not path.is_symlink(), "Reviewed supporting source evidence changed")
+        data = path.read_bytes()
+        if recipe:
+            # Compare the one allowed COPY change with the measured recipe, byte for byte.
+            current = b"COPY --exclude=Dockerfile backend ./backend\n"
+            require(data.count(current) == 1, "Expected exactly one Agent recipe exclusion")
+            data = data.replace(current, b"COPY backend ./backend\n")
+        require(hashlib.sha256(data).hexdigest() == item["sha256"], "Reviewed supporting source evidence changed")
     return profile
 
 

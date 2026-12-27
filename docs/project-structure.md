@@ -88,7 +88,7 @@ uv run --frozen python scripts/verify-authenticated-load.py --project-name dr-lo
 - `compose.yaml` 是默认部署编排；`deployment/compose/compose.production.yaml` 用于生产覆盖。变更路径前核实已有容器的配置引用和恢复入口。
 - `deployment/` 是唯一部署目录。Python 的本地依赖锁、镜像内 Rust 编译器包装脚本和对应源码清单共用 `deployment/vendors/` 相对路径。编排、共享配方、身份配置和监控配置按职责分目录，避免在构建和交付时复制或改写供应商目录。
 - `deployment/compose/` 按运行场景保存覆盖配置和独立编排。覆盖文件以根目录 `compose.yaml` 为第一份配置；`compose.cloud.yaml` 是独立的外部服务应用编排，不叠加根目录配置。单独使用独立编排时，显式指定 `--project-directory .`，保持构建上下文和挂载路径以仓库根目录为基准。
-- Agent 配方放在 [backend/Dockerfile](../backend/Dockerfile)，从仓库根目录构建。默认和云端编排中的各个 Python 服务复用同一配方。`.dockerignore` 排除配方本身，避免把配方打包进应用层和源码指纹。
+- Agent 配方放在 [backend/Dockerfile](../backend/Dockerfile)，从仓库根目录构建。默认和云端编排中的各个 Python 服务复用同一配方。目录构建通过 `.dockerignore` 排除配方，复制时再用 `COPY --exclude=Dockerfile`，防止归档流构建把配方带入应用层和源码指纹。
 - Milvus 的旧版构建阶段仍使用 [原始配方](../deployment/docker/Dockerfile.milvus)。构建工具先校验原始字节，再生成锁定依赖的构建输入。PostgreSQL 配方由业务数据库和身份数据库共用，数据分别持久化。
 - 早期 Grafana 和 MinIO 固定镜像的配方仅用于审核重放。校验器从提交 `6bec3f00d883f0de0aac89b29d3a30cd7325fdf3` 读取原件，并拒绝根目录中同名文件。历史校验需要完整 Git 历史。
 - Grafana、MinIO 和 Milvus 的旧构建图、扫描原件及重复的源码取证副本可从 [v1.0.1 原始记录](https://github.com/WangJinyangX/DeepResearch/tree/b4bd48e0c98536f142c0c15243b377991700c2f5/deployment/security) 重放。完整质量检查在独立临时目录验证文件名和内容摘要，结束后释放。当前依赖清单、构建输入和正式镜像须分别核对。

@@ -222,7 +222,7 @@ COPY pyproject.toml uv.lock ./
 COPY deployment/vendors/pillow-13.0.0/pillow-13.0.0.tar.gz ./deployment/vendors/pillow-13.0.0/
 COPY alembic.ini ./
 COPY migrations ./migrations
-COPY backend ./backend
+COPY --exclude=Dockerfile backend ./backend
 COPY scripts/migrate_legacy_sqlite.py ./scripts/migrate_legacy_sqlite.py
 COPY scripts/alert_relay_service.py ./scripts/alert_relay_service.py
 COPY scripts/bootstrap_services.py scripts/migrate_services.py scripts/ops_metrics.py scripts/rebuild_lexical_index.py ./scripts/
