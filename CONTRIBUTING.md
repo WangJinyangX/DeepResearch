@@ -62,6 +62,14 @@ npm run build --prefix frontend
 
 Python、Java 和前端由三个独立作业执行。完整自动检查由 [CI](.github/workflows/ci.yml)、[Security](.github/workflows/security.yml) 和[告警规则工作流](.github/workflows/observability.yml)执行。提交后检查对应提交的结果，记录条件跳过和仍需目标环境验证的项目。
 
+Go 依赖锁审查和下方 Grafana 重放命令使用仓库外的系统临时目录。运行前请检查 `TMPDIR`、`TEMP` 或 `TMP` 的有效路径。两个入口均从固定提交读取快照，核对 Git 树和工作文件后只在当前进程内复用，正常退出会释放临时目录，不登记持久工作树。异常中断后若有残留，先确认进程已退出及目录归属。
+
+Grafana 旧版第三方源码和许可映射保存在[原始审核提交](https://github.com/WangJinyangX/DeepResearch/tree/78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8/deployment/security/grafana-source-20261110-evidence/extra22)。可在仓库根目录运行以下命令，重新核验原始源码、依赖及全部编译目标。
+
+```bash
+uv run --frozen python -B -m scripts.review_snapshot
+```
+
 历史镜像测试使用完整 Git 历史回放对应审查提交。修改 Dockerfile、原生补丁或应用代码后，须用当前检出和新镜像执行 Security 工作流中的制品核验。若绑定的输入发生变化，保留原始报告并重新审查。不要将历史测试快照用作新制品的放行依据。
 
 历史正式 `v0.1.3` 工程提交 `78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8` 的 [CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/42968387539)4 项与 [Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/42968387608)22 项成功，[三个 Packages](https://github.com/WangJinyangX/DeepResearch/actions/runs/42977626649)发布、实际匿名拉取和日常验收均完成。四个隔离浏览器用例及资料研究引用检查通过，模型使用固定夹具；其 Windows TCP relay 与日常普通端口验收分别记录。另复用 2026-11-10 从同一未变化 Agent 制品执行的两次官方 API 契约探针（JSON、3072 维嵌入，0 重试、原预算上限 1 USD）；本次没有追加调用，不为文档或重测重置账本。版本与组件来源见[镜像说明](docs/container-packages.md)。

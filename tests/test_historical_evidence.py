@@ -119,6 +119,25 @@ class HistoryContract(unittest.TestCase):
         self.assertEqual((self.root / self.history).read_bytes(), self.projected)
         self.assertEqual((self.root / self.current).read_bytes(), self.new_current)
 
+    def test_batch_returns_only_exact_requested_originals(self):
+        history = self.verifier()
+        self.assertEqual(history.verified_originals({self.history: sha(self.old)}), {self.history: self.old})
+        for path, digest in ((self.history, sha(self.old_doc)), (self.current, sha(self.old_current)),
+                             (self.ordinary, sha(self.old_doc))):
+            with self.subTest(path=path), self.assertRaises(H.HistoryVerificationError):
+                history.verified_originals({path: digest})
+
+    def test_batch_rechecks_unrequested_projection_and_index(self):
+        history = self.verifier()
+        request = {self.history: sha(self.old)}
+        self.write(self.ordinary, b"altered summary")
+        with self.assertRaises(H.HistoryVerificationError):
+            history.verified_originals(request)
+        git(self.root, "add", "--", self.ordinary)
+        self.write(self.ordinary, self.projected_doc)
+        with self.assertRaises(H.HistoryVerificationError):
+            history.verified_originals(request)
+
     def test_unknown_old_digest_is_not_accepted(self):
         with self.assertRaises(H.HistoryVerificationError):
             self.verifier().original_bytes(self.history, "0" * 64)

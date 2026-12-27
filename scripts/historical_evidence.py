@@ -81,11 +81,12 @@ def _git_env():
     return env
 
 
-def _git(root, *args):
+def _git(root, *args, stdin=None):
     try:
         result = subprocess.run(
             ["git", "-C", str(root), *args],
             check=True,
+            input=stdin,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             env=_git_env(),
@@ -154,6 +155,38 @@ def _current_absence(root, head, name):
              "Retired historical cache must be absent from current Git tree and index")
 
 
+def _evidence_oids(root, revision, names):
+    """Select regular files by literal path, including only stage zero in the index."""
+    args = ("ls-tree", "-r", "-z", revision) if revision else ("ls-files", "--stage", "-z")
+    selected = {}
+    for row in _git(root, *args).split(b"\0"):
+        if not row:
+            continue
+        header, raw_path = row.split(b"\t", 1)
+        name = raw_path.decode("utf-8")
+        if name not in names:
+            continue
+        mode, middle, last = header.split()
+        oid = (last if revision else middle).decode("ascii")
+        _require(mode == b"100644" and (middle == b"blob" if revision else last == b"0")
+                 and SHA1.fullmatch(oid) and name not in selected, "Invalid or ambiguous historical evidence file")
+        selected[name] = oid
+    _require(selected.keys() == names, "Required exact historical evidence path missing")
+    return selected
+
+
+def _read_blobs(root, sizes):
+    request = "".join(oid + "\n" for oid in sizes).encode("ascii")
+    raw = io.BytesIO(_git(root, "cat-file", "--batch", stdin=request))
+    blobs = {}
+    for oid, size in sizes.items():
+        _require(raw.readline() == f"{oid} blob {size}\n".encode("ascii"), "Unexpected evidence object or size")
+        blobs[oid] = raw.read(size)
+        _require(len(blobs[oid]) == size and raw.read(1) == b"\n", "Truncated evidence blob")
+    _require(not raw.read(1), "Unexpected trailing evidence bytes")
+    return blobs
+
+
 def _strict_json(data):
     def pairs(items):
         result = {}
@@ -195,7 +228,10 @@ def verify_original_blob(root, source_commit, source_tree, entry):
         _git(root, "rev-parse", source_commit + "^{tree}").decode("ascii").strip() == source_tree,
         "Immutable original Git source tree changed",
     )
-    oid, original = _git_object(root, source_commit, entry.path)
+    return _verify_original(entry, *_git_object(root, source_commit, entry.path))
+
+
+def _verify_original(entry, oid, original):
     _require(
         oid == entry.original_blob
         and _sha256(original) == entry.original_sha256
@@ -333,6 +369,9 @@ class ExactHistory:
             _current_absence(self.root, self.head, path)
             return entry
         actual = _current_bytes(self.root, self.head, path, entry.projection_sha256)
+        return self._check_projection(entry, actual)
+
+    def _check_projection(self, entry, actual):
         _require(
             len(actual) == entry.projection_bytes and not HOST_ROOT.search(actual),
             "Public projection has wrong length or a local host root",
@@ -374,11 +413,42 @@ class ExactHistory:
         )
         return verify_original_blob(self.root, self.source_commit, self.source_tree, entry)
 
+    def verified_originals(self, expected):
+        """Verify the entire manifest together, returning only explicitly requested historical proofs."""
+        _require(isinstance(expected, dict) and expected.keys() <= self.entries.keys(), "Unknown evidence request")
+        self._same_head()
+        _require(_checkout(self.root) == self.root and
+                 _git(self.root, "rev-parse", self.source_commit + "^{tree}").decode().strip() == self.source_tree,
+                 "Immutable original Git source tree changed")
+        current = {name for name, entry in self.entries.items() if not entry.retired}
+        original = _evidence_oids(self.root, self.source_commit, self.entries.keys())
+        _require(all(original[n] == entry.original_blob for n, entry in self.entries.items()),
+                 "Immutable original evidence blob changed")
+        committed = _evidence_oids(self.root, self.head, current)
+        _require(committed == _evidence_oids(self.root, None, current), "Historical projection index changed")
+        sizes = {original[name]: entry.original_bytes for name, entry in self.entries.items()}
+        sizes.update({committed[name]: self.entries[name].projection_bytes for name in current})
+        blobs = _read_blobs(self.root, sizes)
+        result = {}
+        for name, entry in self.entries.items():
+            if entry.retired:
+                _current_absence(self.root, self.head, name)
+            else:
+                actual = _normal_working_file(self.root, name).read_bytes()
+                _require(actual == blobs[committed[name]] and _sha256(actual) == entry.projection_sha256,
+                         "Current public projection commit, index or working bytes changed")
+                self._check_projection(entry, actual)
+            data = _verify_original(entry, original[name], blobs[original[name]])
+            if name in expected:
+                _require(entry.historical and _historical_path(name) and expected[name] == entry.original_sha256,
+                         "Required proof is not an exact reviewed historical evidence entry")
+                result[name] = data
+        self._same_head()
+        _require(committed == _evidence_oids(self.root, None, current), "Historical projection index changed")
+        return result
+
     def verify_all(self):
-        """Check the complete pinned current projections and original Git objects."""
-        for path in sorted(self.entries):
-            entry = self.verify_projection(path)
-            verify_original_blob(self.root, self.source_commit, self.source_tree, entry)
+        self.verified_originals({})
         return {"projection_count": len(self.entries), "historical_proof_count": sum(e.historical for e in self.entries.values())}
 
 
