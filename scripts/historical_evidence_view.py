@@ -174,13 +174,7 @@ def historical_proof_view(history, expected_originals, *, tags=()):
     scanners must continue to use the real current checkout, not this view.
     """
     _require(isinstance(expected_originals, dict) and bool(expected_originals), "Explicit historical proof set is required")
-    history.verify_all()
-    for path, expected in expected_originals.items():
-        entry = history.entries.get(path)
-        _require(
-            entry is not None and entry.historical and entry.original_sha256 == expected,
-            "Required proof is not an exact reviewed historical evidence entry",
-        )
+    originals = history.verified_originals(expected_originals)
     root = history.root
     head = history.head
     tree = _git(root, "rev-parse", head + "^{tree}").decode("ascii").strip()
@@ -193,7 +187,7 @@ def historical_proof_view(history, expected_originals, *, tags=()):
         _materialize_current_source(root, view, rows)
         retired_paths = set()
         for path, expected in sorted(expected_originals.items()):
-            original = history.original_bytes(path, expected)
+            original = originals[path]
             if history.entries[path].retired:
                 # The lone retired compiled cache is materialized only for exact
                 # historical file-hash verification. The proof runner redirects
