@@ -205,16 +205,38 @@ async function beginRegistration(){ await register() }
 function signOut(){ sessionStorage.removeItem('dr-workspace'); logout() }
 function handleAuthExpired(){
   platformOperator.value=false
+  workspaceEpoch++; threadRequest++
   controller?.abort(); generation++; authenticated.value=false; userId.value=''; status.value=null
   sessionStorage.removeItem('dr-workspace');workspace.value=null;workspaces.value=[]
   threads.value=[]; runs.value=[]; selected.value=null; events.value=[]; threadId.value=''
   error.value='登录已过期，请重新登录；研究任务仍可在登录后查看'
 }
-async function refreshThreads(){const id=workspace.value?.id;const page=await apiPage<any>('/api/threads');if(id!==workspace.value?.id)return;threads.value=page.items;threadCursor.value=page.next}
-async function loadMoreThreads(){
-  if(!threadCursor.value||historyBusy.value)return
-  const id=workspace.value?.id;historyBusy.value=true
-  try{await safely(async()=>{const page=await apiPage<any>('/api/threads',threadCursor.value);if(id!==workspace.value?.id)return;const ids=new Set(threads.value.map(item=>item.id));threads.value.push(...page.items.filter(item=>!ids.has(item.id)));threadCursor.value=page.next})}finally{historyBusy.value=false}
+let workspaceEpoch = 0, threadRequest = 0
+async function refreshThreads(append = false) {
+  if (!append) threadCursor.value = ''
+  const request = ++threadRequest
+  try {
+    const page = await apiPage<any>('/api/threads', append ? threadCursor.value : undefined)
+    if (request !== threadRequest) return
+    if (append) {
+      const ids = new Set(threads.value.map(item => item.id))
+      threads.value.push(...page.items.filter(item => !ids.has(item.id)))
+    } else {
+      threads.value = page.items
+    }
+    threadCursor.value = page.next
+  } catch (error) {
+    if (request === threadRequest) throw error
+  }
+}
+async function loadMoreThreads() {
+  if (!threadCursor.value || historyBusy.value) return
+  historyBusy.value = true
+  try {
+    await safely(() => refreshThreads(true))
+  } finally {
+    historyBusy.value = false
+  }
 }
 async function loadOlderRuns(){
   if(!runsCursor.value||historyBusy.value||!threadId.value)return
@@ -236,12 +258,35 @@ async function openRevisionRun(id:string){await safely(async()=>{
   }
   if(current())await openThread(run.thread_id,run)
 })}
-async function refreshWorkspace(){
-  workspaces.value=await api<any[]>('/api/workspaces')
-  const preferred=sessionStorage.getItem('dr-workspace')
-  workspace.value=workspaces.value.find(item=>item.id===preferred)||workspaces.value[0]||null
-  if(workspace.value)sessionStorage.setItem('dr-workspace',workspace.value.id)
+function resetWorkspaceContext() {
+  workspaceEpoch++
+  threadRequest++
+  documentReturn.value = null
+  dataPolicy.value = 'internal'
+  mode.value = 'auto'
+  threads.value = []
+  threadCursor.value = ''
+  source.value = null
+  rename.value = false
+  newTitle.value = ''
+  newResearch()
+}
+async function refreshWorkspace() {
+  const epoch = workspaceEpoch
+  const available = await api<any[]>('/api/workspaces')
+  if (epoch !== workspaceEpoch) return
+  const preferred = sessionStorage.getItem('dr-workspace')
+  const next = available.find(item => item.id === preferred) || available[0] || null
+  const previous = workspace.value
+  workspaces.value = available
+  workspace.value = next
+  if (next) sessionStorage.setItem('dr-workspace', next.id)
   else sessionStorage.removeItem('dr-workspace')
+  // The server may remove a membership or change its role while the workspace is open.
+  if (previous && (previous.id !== next?.id || previous.role !== next?.role)) {
+    resetWorkspaceContext()
+    if (next) await refreshThreads()
+  }
 }
 async function copyAccountId(){
   const id=currentUser()?.id
@@ -252,11 +297,8 @@ async function switchWorkspace(event:Event){
   const id=(event.target as HTMLSelectElement).value
   const target=workspaces.value.find(item=>item.id===id)
   if(!target||target.id===workspace.value?.id)return
-  documentReturn.value=null
-  dataPolicy.value='internal'
-  mode.value='auto'
   sessionStorage.setItem('dr-workspace',id);workspace.value=target
-  threads.value=[];threadCursor.value='';runsCursor.value='';source.value=null;newResearch()
+  resetWorkspaceContext()
   await safely(async()=>{await refreshThreads();await refreshStatus()})
 }
 function runSnapshot(id: string) {
@@ -488,9 +530,15 @@ async function renameThread(){await safely(async()=>{await api(`/api/threads/${t
 async function deleteThread(thread: any){
   if(!window.confirm(`删除“${thread.title}”及其中的全部对话和报告吗？此操作不可恢复。`))return
   await safely(async()=>{
-    const current=thread.id===threadId.value
-    await api(`/api/threads/${thread.id}`,{method:'DELETE'})
-    if(current)newResearch()
+    const epoch = workspaceEpoch, workspaceId = workspace.value?.id
+    try {
+      await api(`/api/threads/${thread.id}`, {method:'DELETE'})
+    } catch (error) {
+      if (epoch === workspaceEpoch) throw error
+      return
+    }
+    if (workspaceId !== workspace.value?.id) return
+    if (epoch === workspaceEpoch && thread.id === threadId.value) newResearch()
     await refreshThreads()
   })
 }

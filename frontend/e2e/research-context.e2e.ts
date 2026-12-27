@@ -229,3 +229,108 @@ test('research examples respect the selected scope at all three widths', async (
     await page.evaluate(()=>scrollTo(0,0))
   }
 })
+
+test('membership loss clears the previous draft and refreshes the selected workspace', async ({ page }) => {
+  await workspace(page)
+  await page.getByLabel('研究主题').fill('原空间草稿')
+  await page.route('**/api/workspaces', route => route.fulfill({
+    json: [{ id: 'second', name: '架构组', role: 'researcher' }],
+  }))
+  await page.route('**/api/threads?*', route => route.fulfill({
+    json: [{ id: 'new', title: route.request().headers()['x-workspace-id'] + '研究' }],
+  }))
+  await page.getByRole('button', { name: '工作台设置' }).click()
+  await expect(page.getByLabel('切换工作空间')).toHaveValue('second')
+  await expect(page.getByRole('button', { name: 'second研究' })).toBeVisible()
+  await expect(page.getByLabel('研究主题')).toHaveValue('')
+})
+
+test('a delayed delete cannot clear a new draft', async ({ page }) => {
+  await workspace(page, 'admin')
+  let release!: () => void
+  const paused = new Promise<void>(resolve => { release = resolve })
+  let deleted = false
+  await page.route('**/api/threads?*', route => route.fulfill({
+    json: deleted ? [] : [{ id: 'old', title: '旧会话' }],
+  }))
+  await page.route('**/api/threads/old', async route => {
+    await paused
+    deleted = true
+    await route.fulfill({ json: {} })
+  })
+  await page.getByLabel('切换工作空间').selectOption('second')
+  await page.getByRole('button', { name: '旧会话', exact: true }).click()
+  page.once('dialog', dialog => dialog.accept())
+  const pending = page.waitForRequest('**/api/threads/old')
+  await page.getByRole('button', { name: '删除研究 旧会话' }).click()
+  await pending
+  await page.getByRole('button', { name: '新建研究' }).click()
+  await page.getByLabel('研究主题').fill('待提交的新问题')
+  release()
+  await expect(page.getByRole('button', { name: '旧会话', exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('研究主题')).toHaveValue('待提交的新问题')
+})
+
+test('returning to a workspace ignores an older thread page', async ({ page }) => {
+  await workspace(page)
+  let release!: () => void
+  const paused = new Promise<void>(resolve => { release = resolve })
+  let requests = 0
+  await page.route('**/api/threads?*', async route => {
+    const index = ++requests
+    const stale = index === 1
+    if (stale) await paused
+    await route.fulfill({ json: [{ id: 'item', title: stale ? '过时列表' : '当前列表' + index }] })
+  })
+  const pending = page.waitForRequest('**/api/threads?*')
+  const selector = page.getByLabel('切换工作空间')
+  await selector.selectOption('second')
+  await pending
+  await selector.selectOption('first')
+  await expect(page.getByRole('button', { name: '当前列表2' })).toBeVisible()
+  await selector.selectOption('second')
+  await expect(page.getByRole('button', { name: '当前列表3' })).toBeVisible()
+  const stale = page.waitForResponse('**/api/threads?*')
+  release()
+  await stale
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  expect(await page.getByRole('button', { name: '当前列表3' }).count()).toBe(1)
+})
+
+test('a completed delete refreshes the revisited workspace without using an obsolete cursor', async ({ page }) => {
+  await workspace(page, 'admin')
+  let deleted = false
+  let releaseDelete!: () => void, releaseList!: () => void
+  const deleting = new Promise<void>(resolve => { releaseDelete = resolve })
+  const listing = new Promise<void>(resolve => { releaseList = resolve })
+  await page.route('**/api/threads?*', async route => {
+    if (route.request().headers()['x-workspace-id'] === 'first') return route.fulfill({ json: [] })
+    if (deleted) {
+      await listing
+      return route.fulfill({ json: [] })
+    }
+    await route.fulfill({ json: [{ id: 'old', title: '将删除的会话' }], headers: { 'X-Next-Cursor': 'stale' } })
+  })
+  await page.route('**/api/threads/old', async route => {
+    await deleting
+    deleted = true
+    await route.fulfill({ json: {} })
+  })
+  const selector = page.getByLabel('切换工作空间')
+  await selector.selectOption('second')
+  const pending = page.waitForRequest('**/api/threads/old')
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByRole('button', { name: '删除研究 将删除的会话' }).click()
+  await pending
+  await selector.selectOption('first')
+  await selector.selectOption('second')
+  await expect(page.getByRole('button', { name: '加载更多研究' })).toBeVisible()
+  await page.getByLabel('研究主题').fill('新草稿')
+  const refreshed = page.waitForRequest('**/api/threads?*')
+  releaseDelete()
+  expect(new URL((await refreshed).url()).searchParams.has('cursor')).toBe(false)
+  await expect(page.getByRole('button', { name: '加载更多研究' })).toHaveCount(0)
+  releaseList()
+  await expect(page.getByRole('button', { name: '将删除的会话', exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('研究主题')).toHaveValue('新草稿')
+})

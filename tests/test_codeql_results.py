@@ -975,7 +975,7 @@ def test_official_runtime_review_keeps_exact_prior_findings_and_reviewed_sources
         before_map, after_map = before["evidence_sha256"], after["evidence_sha256"]
         assert before_map.keys() <= after_map.keys()
         for name, digest in after_map.items():
-            if name in GRYPE_REVIEW_CHANGES | SCOPE_REVIEW_CHANGES:
+            if name in GRYPE_REVIEW_CHANGES | SCOPE_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES:
                 content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
             else:
                 content = (root / name).read_bytes()
@@ -1036,6 +1036,20 @@ def test_search_profile_binds_active_sources_and_preserves_all_previous_findings
         "research-scope", "search-stop", "search_stop_continuation_20261227", SEARCH_REVIEW_CHANGES,
         {"backend/infrastructure/providers.py", "deployment/security/agent-20261227-search-stop-evidence.json",
          "deployment/security/agent-20261227-search-stop-profile.json"},
+        revision="1f673683e3a85bb2d00ae3b926c2b3d0afc3cccf",
+    )
+
+
+WORKSPACE_REVIEW_CHANGES = {
+    ".github/workflows/security.yml", "scripts/run_history_aware_quality.py", "tests/test_fs_workflow_gate.py",
+    "tests/test_codeql_results.py", "frontend/src/App.vue",
+}
+
+
+def test_workspace_review_binds_active_sources_and_preserves_all_previous_findings():
+    check_exact_continuation(
+        "search-stop", "workspace", "workspace_continuation_20261227", WORKSPACE_REVIEW_CHANGES,
+        {"frontend/e2e/research-context.e2e.ts"},
     )
 
 
@@ -1043,14 +1057,18 @@ def check_exact_continuation(previous_name, current_name, review_key, expected_c
     root = Path(__file__).resolve().parents[1]
     if revision:
         trees = {
+            "1f673683e3a85bb2d00ae3b926c2b3d0afc3cccf": "305b2e008a4714864eb24f0eed58bc5b337a044d",
             "65010fcb09926bda0a0260660227902854262875": "12e5de3f744b0dccf02845bc83b7bbe3c3c45aee",
             "5e7549fad41bfb00e3224c08fa1043196caf6832": "8bb3e639697268307e15b8cd5636256b7a026766",
         }
         assert subprocess.check_output(["git", "rev-parse", revision + "^{tree}"], cwd=root).decode().strip() == trees[revision]
         subprocess.run(["git", "merge-base", "--is-ancestor", revision, "HEAD"], cwd=root, check=True)
-    previous_path = root / f"deployment/security/codeql-reviewed-findings-20261226-{previous_name}-current.json"
-    date = "20261227" if current_name == "search-stop" else "20261226"
-    current_path = root / f"deployment/security/codeql-reviewed-findings-{date}-{current_name}-current.json"
+    def review_path(name):
+        date = "20261227" if name in {"search-stop", "workspace"} else "20261226"
+        return root / f"deployment/security/codeql-reviewed-findings-{date}-{name}-current.json"
+
+    previous_path = review_path(previous_name)
+    current_path = review_path(current_name)
     previous = json.loads(previous_path.read_bytes())
     current = json.loads(current_path.read_bytes())
     continuation = current[review_key]
@@ -1068,7 +1086,7 @@ def check_exact_continuation(previous_name, current_name, review_key, expected_c
         prior, active = before["evidence_sha256"], after["evidence_sha256"]
         assert prior.keys() <= active.keys()
         for name, digest in active.items():
-            if revision and name in SCOPE_REVIEW_CHANGES | SEARCH_REVIEW_CHANGES:
+            if revision and name in SCOPE_REVIEW_CHANGES | SEARCH_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES:
                 content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
             else:
                 content = (root / name).read_bytes()
