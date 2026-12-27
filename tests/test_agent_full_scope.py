@@ -110,6 +110,8 @@ def prior_scanner_sources(monkeypatch, retained_scanner_root):
 
 @pytest.fixture(params=[name for name in gate.PROFILE_NAMES if name != gate.PREVIOUS_SOUP_PROFILE_NAME])
 def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
+    if request.param == gate.RESEARCH_SCOPE_PROFILE_NAME:
+        monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_scope_root"))
     if request.param == gate.SOUP_PROFILE_NAME:
         monkeypatch.setattr(gate, 'ROOT', retained_agent_record_root)
     elif request.param == gate.NATIVE_BACKPORT_PROFILE_NAME:
@@ -267,6 +269,7 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME: 121,
         gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME: 121,
         gate.RESEARCH_SCOPE_PROFILE_NAME: 121,
+        gate.SEARCH_STOP_PROFILE_NAME: 121,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -1120,7 +1123,7 @@ def test_sqlite_verified_source_metadata_fixture_keeps_raw_observations(reviewed
 @pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME,
                                              gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME,
                                              gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME,
-                                             gate.RESEARCH_SCOPE_PROFILE_NAME], indirect=True)
+                                             gate.RESEARCH_SCOPE_PROFILE_NAME, gate.SEARCH_STOP_PROFILE_NAME], indirect=True)
 @pytest.mark.parametrize("changed", ["missing", "unknown", "changed-metadata", "old-package", "sqlite", "native", "python", "locale"])
 def test_sqlite_verified_source_exact_metadata_and_runtime_contract_rejects_changes(reviewed_inputs, changed):
     report, _, runtime, _, _, _ = reviewed_inputs
@@ -1234,7 +1237,7 @@ def test_sqlite_scanner_severity_continuation_changes_only_nine_exact_reviewed_t
 
 
 @pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME,
-                                             gate.RESEARCH_SCOPE_PROFILE_NAME], indirect=True)
+                                             gate.RESEARCH_SCOPE_PROFILE_NAME, gate.SEARCH_STOP_PROFILE_NAME], indirect=True)
 def test_sqlite_scanner_severity_retains_actual_medium_and_old_unknown_no_longer_matches(reviewed_inputs):
     verdict = decide(reviewed_inputs)
     assert verdict["passed"] and verdict["raw_findings"] == 121
@@ -1249,7 +1252,59 @@ def test_sqlite_scanner_severity_retains_actual_medium_and_old_unknown_no_longer
         decide(reviewed_inputs)
 
 
-def test_research_scope_preserves_all_reviewed_components_and_binds_the_current_graph(retained_scanner_root):
+@pytest.fixture(scope="session")
+def retained_scope_root(tmp_path_factory):
+    return retained_review(tmp_path_factory, gate.RESEARCH_SCOPE_PROFILE_NAME,
+                           "5e7549fad41bfb00e3224c08fa1043196caf6832")
+
+
+def test_search_stop_review_changes_only_the_provider_and_measured_python_closure():
+    import hashlib
+
+    current = gate.load_profile(gate.SEARCH_STOP_PROFILE_NAME)
+    previous = json.loads(gate.RESEARCH_SCOPE_PROFILE_PATH.read_bytes())
+    for key in previous.keys() - {"name", "source_review_evidence", "review_scope", "python_source_closure"}:
+        assert current[key] == previous[key]
+    before = json.loads((gate.ROOT / previous["source_review_evidence"]["path"]).read_bytes())
+    after = json.loads((gate.ROOT / current["source_review_evidence"]["path"]).read_bytes())
+    source = after["prior_exact_review"]
+    assert source["revision"] == "5e7549fad41bfb00e3224c08fa1043196caf6832"
+    assert source["evidence"] == previous["source_review_evidence"]
+    assert source["profile"] == {
+        "path": gate.RESEARCH_SCOPE_PROFILE_PATH.relative_to(gate.ROOT).as_posix(),
+        "sha256": hashlib.sha256(gate.RESEARCH_SCOPE_PROFILE_PATH.read_bytes()).hexdigest(),
+    }
+    provider = "backend/infrastructure/providers.py"
+    files = {item["path"]: item["sha256"] for item in before["additional_evidence_files"]}
+    delta = after["source_delta"]
+    assert set(delta) == {provider}
+    assert files[provider] == delta[provider]["before"] != delta[provider]["after"]
+    files[provider] = hashlib.sha256((gate.ROOT / provider).read_bytes()).hexdigest()
+    assert files[provider] == delta[provider]["after"]
+    assert files == {item["path"]: item["sha256"] for item in after["additional_evidence_files"]}
+    assert current["native_elf_closure"] == after["verification"]["native_elf_closure"]
+    assert len(current["packages"]) == after["verification"]["packages"]
+    assert len(current["findings"]) == after["verification"]["findings"]
+    assert current["python_source_closure"] == after["verification"]["python_source_closure"]
+    assert current["python_source_closure"] != previous["python_source_closure"]
+    with pytest.raises(ValueError, match="Reviewed supporting source evidence changed"):
+        gate.load_profile(gate.RESEARCH_SCOPE_PROFILE_NAME)
+
+
+@pytest.mark.parametrize("reviewed_inputs", [gate.SEARCH_STOP_PROFILE_NAME,
+                                             gate.RESEARCH_SCOPE_PROFILE_NAME], indirect=True)
+def test_search_stop_and_research_images_are_not_interchangeable(reviewed_inputs):
+    _, _, runtime, profile, _, _ = reviewed_inputs
+    alternate = (gate.RESEARCH_SCOPE_PROFILE_PATH if profile["name"] == gate.SEARCH_STOP_PROFILE_NAME
+                 else gate.SEARCH_STOP_PROFILE_PATH)
+    runtime["python_source_closure"] = json.loads(alternate.read_bytes())["python_source_closure"]
+    with pytest.raises(ValueError, match="Reviewed application/Python source closure changed"):
+        decide(reviewed_inputs)
+
+
+def test_research_scope_preserves_all_reviewed_components_and_binds_the_current_graph(
+        retained_scanner_root, retained_scope_root, monkeypatch):
+    monkeypatch.setattr(gate, "ROOT", retained_scope_root)
     import hashlib
 
     current = gate.load_profile(gate.RESEARCH_SCOPE_PROFILE_NAME)
