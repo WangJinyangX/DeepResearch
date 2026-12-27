@@ -92,7 +92,7 @@
         "deployment/security/agent-native-evidence/supplement-20261107/sqlite-release-3_54_1.html": "69bf98f8cb8730c88b01414cdc4436fb3c65443dae405957b40efab9976f1e12",
         "deployment/security/agent-native-fixed-code-supplement-20261107.json": "f0960cbc117072656b5038706634e11f79281fe876f84642fa234953f25338df",
         "scripts/check_agent_native_packages.py": "f58993e9d958b39e8dad90883cd1af2ece225fcc2ee6f0f5d60ed8df92a04ac7",
-        "compose.yaml": "91f380c155b0baadf10deb3ba73132f5d1890f0763a555787c2c3153a7fed521",
+        "compose.yaml": "d386ed531da3e30796ae9d17d0677d7d9f1c57bfbd72ecbdaecbd6610d7d4fbd",
         "frontend/Dockerfile": "92593e06333af997774f0a9ecba8196d69f8741ef22f6397e6f4fda11df12431",
         "frontend/nginx.conf": "9dfa67b7fe4d3159b2dabf772c51a82e625b3757de35ca37bd36db297c15ccb2",
         "backend/Dockerfile": "7ae748631e04eb4abf28fa712112d01063db163c2a35c61d712c785cbfa8e6b4",
@@ -234,7 +234,7 @@
         "deployment/security/minio-os-source-20261113-profile.json": "91eb135d5d78dfa9e32b5a0a65a6a4b0c1e015d61d92699d5ec2fbc8316383b1",
         "scripts/check_minio_os_20261113.py": "6423f6ed690c964d3c19bdbfd38d9c4d4e11b3d6ac545f0b9f8fdcb7323e1113",
         "uv.lock": "748ba068d66422afbfe70b4579b38ef798fc1402e496d32ccb3c359ef4009842",
-        "deployment/docker/Dockerfile.keycloak": "19fdac7bbc43d868d2feeeeb1597ac51705ac9924c8d8d75e2d9c1c292ddae48",
+        "deployment/docker/Dockerfile.keycloak": "04f1890573b39b96d353e7b74565413b4d060ebaa061a6eab566547dae9b8bf2",
         "deployment/security/minio-os-20261113-evidence/orchestration-amendment-20261113.json": "0352d7934fcf35923b8aacea5a38aa6d3f0664a79eea8adf70e76bfbc74e3ca4",
         "backend/core/security.py": "a3e78789f9a7daf40c4414e0cf02cb8ffebee6b57a2704713459a1e953a65acf",
         "deployment/vendors/keycloak/zlib/fixed-library-evidence.json": "dc7b8a948ae0ba54a186ebf19b0cd076a2fd04491dba5665f61d07385b7dc459",
@@ -1009,38 +1009,5 @@
     "new_findings_exempted": false,
     "new_real_codeql_scan_required": true,
     "final_codeql_gate_claimed": false
-  },
-  "keycloak_dependency_maintenance_continuation_20261228": {
-    "prior_exact_review": {
-      "path": "deployment/security/codeql-reviewed-findings-20261227-build-entries-current.json",
-      "sha256": "40cf2871281db39fa7bf641ae3d9889215391e46371a0ec41a84a5138d966d9a",
-      "revision": "42c3f80ada54b96bb341d5eaffece789df905460"
-    },
-    "severity_threshold": 7.0,
-    "risk_acceptance": false,
-    "new_findings_exempted": false,
-    "final_codeql_gate_claimed": false,
-    "new_real_codeql_scan_required": true,
-    "scope": "Independently reviewed Keycloak 26.8.4 dependency maintenance only: the Compose Keycloak image entry and Keycloak Dockerfile fixed upstream input, package verification and release labels changed. The four existing reviewed source identities and technical judgments remain unchanged; the independently verified original historical evidence and current frontend context, routing, source and workflows are unchanged. Require both current CodeQL runs and all original security checks. No new finding or risk is accepted.",
-    "current_source_binding_changes": {
-      "3": {
-        "compose.yaml": {
-          "before_sha256": "d386ed531da3e30796ae9d17d0677d7d9f1c57bfbd72ecbdaecbd6610d7d4fbd",
-          "after_sha256": "91f380c155b0baadf10deb3ba73132f5d1890f0763a555787c2c3153a7fed521"
-        },
-        "deployment/docker/Dockerfile.keycloak": {
-          "before_sha256": "04f1890573b39b96d353e7b74565413b4d060ebaa061a6eab566547dae9b8bf2",
-          "after_sha256": "19fdac7bbc43d868d2feeeeb1597ac51705ac9924c8d8d75e2d9c1c292ddae48"
-        }
-      }
-    },
-    "first_current_guard_failure": {
-      "quality_run": 52183062543,
-      "quality_job": 161364845878,
-      "security_run": 52183062594,
-      "source_analysis_job": 161364845708,
-      "source_analysis_bootstrap_job": 161364845777,
-      "scope": "Exact source-evidence binding correctly rejected a changed file in the first PR attempt; these real failed checks remain historical, not superseded by a claimed pass."
-    }
   }
 }
