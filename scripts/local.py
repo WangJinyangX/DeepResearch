@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import uuid
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -72,9 +72,32 @@ def preflight(command: list[str], env_file: Path) -> None:
     subprocess.run([*command, "config", "--quiet"], check=True)
 
 
+def prepare_dependencies(*, observability: bool, verify_only: bool) -> None:
+    # Full image exports are only needed until the builder has verified the
+    # payload. Never reuse or clean an explicitly retained CI output directory.
+    cache = ROOT / '.cache'
+    cache.mkdir(exist_ok=True)
+    if cache.resolve() != cache:
+        raise ValueError('Build scratch directory must stay in this checkout')
+    scripts = ROOT / 'scripts'
+    mode = ['--no-build'] if verify_only else []
+    with TemporaryDirectory(dir=cache, prefix='prepare-') as work:
+        scratch = Path(work)
+        subprocess.run([sys.executable, str(scripts / 'build_minio_alpine_20261121.py'),
+                        '--output-dir', str(scratch / 'minio'), *mode], check=True)
+        if not verify_only:
+            subprocess.run([sys.executable, str(scripts / 'build_milvus_legacy.py')], check=True)
+        if observability:
+            if not verify_only:
+                subprocess.run([sys.executable, str(scripts / 'ci_reviewed_image_cache.py'),
+                                'run', '--artifact', 'grafana', '--output-dir', str(scratch / 'donor')], check=True)
+            subprocess.run([sys.executable, str(scripts / 'build_grafana_20261211.py'),
+                            '--output-dir', str(scratch / 'grafana'), *mode], check=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("init", "check", "start", "stop"))
+    parser.add_argument("action", choices=("init", "check", "prepare", "start", "stop"))
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--project-name", default="deepresearch")
     parser.add_argument("--compose-file", type=Path, action="append", default=[],
@@ -99,20 +122,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.action == "check":
         print("Local configuration and Compose validated; no provider request sent.")
         return 0
-    builders = [[sys.executable, str(ROOT / 'scripts/build_minio_alpine_20261121.py')]]
-    if not args.no_build:
-        builders.append([sys.executable, str(ROOT / 'scripts/build_milvus_legacy.py')])
-    if args.observability:
-        if not args.no_build:
-            # The original builder needs a historical Grafana base with retired download inputs.
-            output = ROOT / '.cache' / 'local-grafana' / uuid.uuid4().hex
-            builders.append([sys.executable, str(ROOT / 'scripts/ci_reviewed_image_cache.py'),
-                             'run', '--artifact', 'grafana', '--output-dir', str(output)])
-        builders.append([sys.executable, str(ROOT / 'scripts/build_grafana_20261211.py')])
-    for candidate in builders:
-        if args.no_build:
-            candidate.append('--no-build')
-        subprocess.run(candidate, check=True)
+    prepare_dependencies(observability=args.observability, verify_only=args.no_build)
+    if args.action == "prepare":
+        print("Dependency images verified. No application services started.")
+        return 0
     build = ["--no-build", "--pull", "never"] if args.no_build else ["--build"]
     subprocess.run([*command, "up", "-d", *build, "--wait", "--wait-timeout", str(args.wait_timeout)], check=True)
     print("Local stack started. Run the same command with action 'stop' to pause it.")

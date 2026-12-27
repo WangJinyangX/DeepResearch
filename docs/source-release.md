@@ -56,6 +56,8 @@ python scripts/local.py stop
 
 当前锁定 Psycopg 3.3.11，沿用官方 binary 与 pool 安装方式，以保留 Windows/Linux 源码安装及企业检查点接口。该 wheel 随附独立的原生客户端库；系统 OpenSSL 回补不会自动修改 wheel 内部 OpenSSL。正式交付需按实际镜像分别核对系统与 wheel 内组件的来源、许可、扫描及运行依赖。默认项目使用 PostgreSQL 检查点；不把默认业务连接的验证范围扩大为所有外部配置或可选 LDAP/GSS 连接模式的安全结论。对仍待官方维护发布的组件限制应如实记录，不以版本升级或模拟结果替代实际验收。
 
+使用预构建应用镜像时，`scripts/local.py prepare` 会检查私有配置与编排，准备本地依赖，不启动应用。与源码启动共用同一套配方。MinIO、Grafana 和中间镜像的校验导出只在本次命令的独立临时目录内使用。正常结束、子进程失败或键盘中断时清理该目录。Milvus 使用固定的源码和包缓存。需要留存完整诊断时，单独运行相应构建脚本，用 `--output-dir` 指定新的私有目录。强制终止后请先核对进程与目录归属，再清理遗留的 `.cache/prepare-*`。
+
 ## 安装 v1.0.0
 
 以下兼容步骤仅用于新检出的 [v1.0.0](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0)。该标签发布后仓库所有者更名，镜像名称空间需要更新。

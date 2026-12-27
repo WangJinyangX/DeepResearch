@@ -200,7 +200,7 @@
         "scripts/build_minio_os_20261113.py": "28700eed440f39872674c80dfb55b7bbe298375be628ecd9c2eb2401a6178b54",
         "scripts/check_production_config.py": "ebb9ded3fd2e616d0fb85abff9d8400b628306fd19596cecce0e5eb6273a9e27",
         "scripts/collect_minio_os_native_20261113.py": "1adfa20b2ca496dc19117808cfbb136051ec99e5aa74cb03e69da4bb0bad8076",
-        "scripts/local.py": "d2f1ce96d7c18cb2150ed87d8a0d6af2117813bfed1dfa49104cc7c0b91bda57",
+        "scripts/local.py": "6bd722b6e672ebeca495d4de9fc12e92bb7304b46bad4d3b55d428207e8a6145",
         "scripts/minio_rpm_facts_20261113.py": "23e7fd3ef3666e212bc1f3eb49704e9d6ee6b260e90b3b82e55d45162e293d3e",
         "scripts/prefetch_go_security_modules_20261112.py": "2b6864129c0f8e1d2b555cd135eef9f1aba90a0146af06f22bd7d21b15bad391",
         "scripts/prefetch_minio_os_inputs_20261113.py": "2cb68b0a148f496c37aa42cd066d9e62702ebfff1d5d3a4daad33c6e6d6fac34",
@@ -494,7 +494,7 @@
         "tests/test_web_wolfi_build.py": "9351d2f174a311d23e269b017f5541e6e48cc08782971fc4b244ea51ccce9e04",
         "tests/test_web_wolfi_scope.py": "b0fade99c3e88d68db8066ab3c17b85a7532035f5dd56d40bbcd8167d6b3e5df",
         "tests/test_application_package_publication.py": "02312881a52ca4fef883a80ec75cd14be813d9f200a8a6daf743f97501d5bb07",
-        "tests/test_codeql_results.py": "8c507fa1ce56c69390262e264f33add98f15256aed6de47fd0ad89c4dadc2123",
+        "tests/test_codeql_results.py": "7bb9c013561f387412cc1689499de7919632649313df4936cdc6dc2b932ac0e6",
         "tests/test_web_runtime_source_contract.py": "46be7303b7a739cae2bfa26a9fa58359e4f733bf2c84c644460125f0825ae58e",
         "frontend/.dockerignore": "30fc8514f197660adce37724c73a2eea81e11d72c8936f6e896524978fb5bbb4",
         "frontend/docker/web_health_probe.go": "600fdd1289603f2065f3dd0f2dbf45c4ec4e07bdea277ef5a9a9c066b2a8301a",
@@ -539,7 +539,9 @@
         "tests/test_tempo_app_exact1.py": "63e9c27b45330f253d8c56d7eedeafccb9d39afaf9cd134942f25055d3065b2c",
         "tests/test_source_gate_cli_20261115.py": "eba88938174982c91d795edbd25c78723c69257f92645c19e7d53a52542f8beb",
         "tests/test_grafana_source_candidate4.py": "28561e937a097719cc4ed29d1d215c74e98425699c779eddd5c87e8d3237c913",
-        "scripts/build_grafana_20261211.py": "42ccb2bcab0cfa89a002363a3423ffe8cdc1593970e0d8d2e2072c597af3bddf"
+        "scripts/build_grafana_20261211.py": "42ccb2bcab0cfa89a002363a3423ffe8cdc1593970e0d8d2e2072c597af3bddf",
+        "tests/test_local_delivery.py": "5d32a15bfaa4b7f14f8cbc736dadfd676711f48a297fa2eff8982bd054a19559",
+        "tests/test_package_version_defaults.py": "5cfeef266067358967e717e51d7331821e8cef609ac74a9073a9183b1e628405"
       },
       "historical_evidence_paths": [
         "deployment/security/agent-gap-coverage-20261115-evidence/scan-scan-receipt.json",

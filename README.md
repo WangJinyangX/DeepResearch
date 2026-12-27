@@ -110,9 +110,7 @@ Spring Boot 校验身份和空间权限，管理业务事务、研究命令和�
    ```powershell
    $env:DEEPRESEARCH_PACKAGE_VERSION = 'v1.0.2'
    $composeFiles = @('-f', 'compose.yaml', '-f', 'deployment/compose/compose.core.yaml', '-f', 'deployment/compose/compose.packages.yaml')
-   python scripts/local.py check --compose-file deployment/compose/compose.packages.yaml
-   uv run --frozen --no-dev python scripts/build_minio_alpine_20261121.py
-   python scripts/build_milvus_legacy.py
+   uv run --frozen --no-dev python scripts/local.py prepare --compose-file deployment/compose/compose.packages.yaml
    docker compose --parallel 1 @composeFiles build postgres keycloak-postgres etcd milvus keycloak redis storage-init clamav alert-token-init
    docker compose @composeFiles pull agent backend web
    docker compose @composeFiles up -d --no-build --wait --wait-timeout 600
