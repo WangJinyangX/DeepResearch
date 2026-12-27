@@ -1,12 +1,12 @@
 # DeepResearch 研究工作台
 
-DeepResearch 把公开网页或经授权的内部资料整理成带原文引用的中文研究报告。你可以逐条核对结论、只补查未回答的问题，再把报告交给另一位空间管理员审核。
+DeepResearch 帮助团队把公开网页或经授权的内部文档整理成中文研究报告。研究者可以沿引用核对原文，单独补查未回答的问题，再由另一位空间管理员审核结论。
 
 **选定资料范围**　公开研究可以联网查找资料。内部研究按空间权限检索已上传的文档，结合关键词和向量召回。启用外部模型、嵌入或重排前，请先确认资料处理权限。
 
 **核对报告**　点击引用查看原文，在「答题覆盖」里检查证据缺口。补查会保留旧版报告。审核通过后，系统冻结正文、证据和批准范围。
 
-[快速上手](#v101-快速上手) · [真实界面](#从问题到报告) · [两个研究示例](#两个研究示例) · [研究流程与架构](#研究流程) · [开发与测试](#开发测试与排错) · [运维与恢复](docs/deployment-security-operations.md) · [边界与历史验收](docs/delivery-history.md)
+[快速上手](#v102-快速上手) · [真实界面](#从问题到报告) · [两个研究示例](#两个研究示例) · [研究流程与架构](#研究流程) · [开发与测试](#开发测试与排错) · [运维与恢复](docs/deployment-security-operations.md) · [边界与历史验收](docs/delivery-history.md)
 
 ## 从问题到报告
 
@@ -16,7 +16,7 @@ DeepResearch 把公开网页或经授权的内部资料整理成带原文引用�
 
 ![v1.0.1 的 PostgreSQL 研究报告。四条候选网页被排除，保留官方文档，三个子问题都能点开查看依据](docs/images/v101-postgres-coverage.png)
 
-上图在 v1.0.1 正式前端中回放这次联网研究保留的结果。点「查看依据」可逐项核对答案。三个问题都得到回答，仍有一句草稿未通过核验，所以报告保留了局限说明。[截图来源与回放范围](docs/images/README.md)
+点击「查看依据」可逐项核对答案。上图使用 v1.0.1 正式前端回放真实联网结果。[截图来源与回放范围](docs/images/README.md)
 
 **如何核对与送审**　下面换用另一组 v1.0.0 界面实拍，使用测试账号和预置报告演示人工审核。
 
@@ -73,7 +73,7 @@ flowchart LR
 
 Spring Boot 校验身份和空间权限，管理业务事务、研究命令和报告审核。Python Worker 执行研究任务并保存检查点。断线重连后，工作台按事件游标继续显示进度。身份库与业务库独立持久化。
 
-[三个应用镜像](docs/container-packages.md#v101-启动入口)覆盖九个角色。Backend 使用 Wolfi OpenJDK 21 无头运行时，Web 使用 Wolfi 与 Nginx。Agent 镜像也供 Worker、初始化和迁移作业使用。
+[三个应用镜像](docs/container-packages.md#v102-启动入口)覆盖九个角色。Backend 使用 Wolfi OpenJDK 21 无头运行时，Web 使用 Wolfi 与 Nginx。Agent 镜像也供 Worker、初始化和迁移作业使用。
 
 完整调用路径与本机文件边界见[源码导航](docs/project-structure.md)。云接入、多副本 Compose 和 Kubernetes 是部署入口。目标环境的 IAM、TLS、MFA／SMTP、告警和恢复仍需[部署后验收](docs/production-readiness.md#部署与发布验收)。
 
@@ -83,26 +83,22 @@ Spring Boot 校验身份和空间权限，管理业务事务、研究命令和�
 
 | 目的 | 来源与入口 | 需要的工具 |
 | --- | --- | --- |
-| 获取预构建应用镜像 | [v1.0.1 快速上手](#v101-快速上手) · [正式版与镜像摘要](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1) | Git、Python 3.11.5 至 3.13、uv、Docker Linux/amd64、Compose v2、[原生编译工具](docs/source-release.md#原生依赖) |
+| 获取预构建应用镜像 | [v1.0.2 快速上手](#v102-快速上手) · [正式版与镜像摘要](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) | Git、Python 3.11.5 至 3.13、uv、Docker Linux/amd64、Compose v2、[原生编译工具](docs/source-release.md#原生依赖) |
 | 从固定源码构建 | [源码启动](docs/source-release.md#克隆后启动) | 同上，Java 和 Node 由 Docker 构建 |
 | 修改当前开发源码 | [开发指南](CONTRIBUTING.md#开发环境) | 完整开发检查另需 Python／uv、JDK 21／Maven、Node.js 22／npm |
 
 即使使用预构建应用镜像，首次安装仍需联网构建 MinIO 与 Milvus。完整观测栈另需准备 Grafana。依赖的固定输入和构建方式见[依赖获取说明](docs/source-release.md#运行依赖如何获取)。
 
-### v1.0.0 快速上手
+## v1.0.2 快速上手
 
-新检出 [v1.0.0](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0) 时，按[旧标签安装说明](docs/source-release.md#安装-v100)更新 GHCR 路径。已有部署请保留项目名、原配置和数据卷，先核对[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
-
-## v1.0.1 快速上手
-
-先在 [v1.0.1 发布页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1) 核对源码标签和三个 Linux/amd64 镜像摘要。已有部署请先阅读[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
+先在 [v1.0.2 发布页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 核对源码标签和三个 Linux/amd64 镜像摘要。已有部署请先阅读[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。
 
 以下命令用于 Windows PowerShell 和 Docker Desktop 的 Linux/amd64 引擎。准备 Git、Python 3.11.5 至 3.13、uv、Compose v2，以及编译 meteorjson 和 Pillow 所需的 [Rust 1.95 或更高版本、Cargo 和 C 工具链](docs/source-release.md#原生依赖)。首次安装还会构建 Milvus 的 C++ 依赖和 GCC 14.4.0 运行库，需要能访问固定上游源码和 Go 模块代理。
 
 1. **初始化。** 在空白父目录执行。先排除同名 Compose 项目、端口和卷冲突。以下命令逐条执行，失败时先排查。
 
    ```powershell
-   git clone --config core.autocrlf=false --branch v1.0.1 https://github.com/WangJinyangX/DeepResearch.git
+   git clone --config core.autocrlf=false --branch v1.0.2 https://github.com/WangJinyangX/DeepResearch.git
    cd DeepResearch
    python scripts/local.py init
    ```
@@ -112,7 +108,7 @@ Spring Boot 校验身份和空间权限，管理业务事务、研究命令和�
 3. **启动。** 在同一 PowerShell 会话逐条执行以下命令，每条成功后再执行下一条。首次启动时 ClamAV 还会下载病毒特征库。
 
    ```powershell
-   $env:DEEPRESEARCH_PACKAGE_VERSION = 'v1.0.1'
+   $env:DEEPRESEARCH_PACKAGE_VERSION = 'v1.0.2'
    $composeFiles = @('-f', 'compose.yaml', '-f', 'deployment/compose/compose.core.yaml', '-f', 'deployment/compose/compose.packages.yaml')
    python scripts/local.py check --compose-file deployment/compose/compose.packages.yaml
    uv run --frozen --no-dev python scripts/build_minio_alpine_20261121.py
@@ -155,6 +151,8 @@ Spring Boot 校验身份和空间权限，管理业务事务、研究命令和�
 ## 版本、镜像与安全状态
 
 在 [Releases](https://github.com/WangJinyangX/DeepResearch/releases) 获取对应源码、验证记录和镜像摘要。应用镜像分为 [Agent](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-agent)、[Backend](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-backend) 和 [Web](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-web)。
+
+v1.0.2 修复了切换工作空间后旧请求覆盖会话列表的问题。自动搜索检测到执行权丢失、权限撤销或预算耗尽时，会停止尝试下一家供应商。
 
 [v1.0.1 的隔离验收](docs/delivery-history.md#2026-12-26-v101)包含真实联网研究、资料权限与报告修订。不同版本的评测、失败和用量见[交付历史](docs/delivery-history.md)，线上部署还需完成[生产验收](docs/production-readiness.md)。
 

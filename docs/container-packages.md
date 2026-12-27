@@ -2,9 +2,9 @@
 
 应用制品分成三个 Linux/amd64 包。Agent 包还用于 Worker、资料 Worker、迁移、数据库初始化、容量指标和告警中继；角色命令由原 Compose 服务配置决定。
 
-## v1.0.1 启动入口
+## v1.0.2 启动入口
 
-[快速上手](../README.md#v101-快速上手)和 [Compose 镜像覆盖](../deployment/compose/compose.packages.yaml)均指向 `v1.0.1`。在[版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1)核对源码、三个 Linux/amd64 镜像摘要和验收范围。镜像尚未发布齐全时，请使用 [v1.0.0](#v100-启动入口)。
+[快速上手](../README.md#v102-快速上手)和 [Compose 镜像覆盖](../deployment/compose/compose.packages.yaml)均指向 `v1.0.2`。在[版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2)核对源码、三个 Linux/amd64 镜像摘要和验收范围。若发布页尚未列齐三项摘要，请按 [v1.0.1 的安装说明](https://github.com/WangJinyangX/DeepResearch/blob/v1.0.1/README.md#v101-快速上手)使用上一正式版。
 
 | 应用镜像 | 核心角色 | 完整观测栈追加角色 |
 | --- | --- | --- |
@@ -16,7 +16,7 @@
 
 ### v1.0.0 启动入口
 
-按 [v1.0.0 快速上手](../README.md#v100-快速上手)启动。三个公开 Linux/amd64 应用镜像、不可变摘要与验收状态见 [v1.0.0 发布页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0)。该版本的 Compose 默认值和快速上手的显式设置均为 v1.0.0。
+按 [v1.0.0 快速上手](https://github.com/WangJinyangX/DeepResearch/blob/v1.0.0/README.md#v100-快速上手)启动。三个公开 Linux/amd64 应用镜像、不可变摘要与验收状态见 [v1.0.0 发布页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.0)。该版本的 Compose 默认值和快速上手的显式设置均为 v1.0.0。
 
 ## 历史 v0.1.13
 
@@ -44,7 +44,7 @@
 | [Backend](https://github.com/users/WangJinyangX/packages/container/package/deepresearch-backend) | `ghcr.io/wangjinyangx/deepresearch-backend@sha256:b91f22243572d997d86edce553a344d02c69a0234a8c4b5db0b2ce2c2248c7c4` |
 | [Web](https://github.com/users/WangJinyangX/packages/container/package/deepresearch-web) | `ghcr.io/wangjinyangx/deepresearch-web@sha256:28dcaf46e8cb3c50f35e7f458267855c1b2c49a86b5b52e60bcf0eef507f9557` |
 
-新安装请使用 [v1.0.1 启动入口](#v101-启动入口)。本节的 `v0.1.7` 制品身份、对应源码和验收范围见 [发布清单](https://github.com/WangJinyangX/DeepResearch/releases/download/v0.1.7/publication-manifest.json)、[源码收据](https://github.com/WangJinyangX/DeepResearch/releases/download/v0.1.7/source-receipt.json)和[验收记录](https://github.com/WangJinyangX/DeepResearch/releases/download/v0.1.7/acceptance-v017.json)。
+新安装请使用 [v1.0.2 启动入口](#v102-启动入口)。本节的 `v0.1.7` 制品身份、对应源码和验收范围见 [发布清单](https://github.com/WangJinyangX/DeepResearch/releases/download/v0.1.7/publication-manifest.json)、[源码收据](https://github.com/WangJinyangX/DeepResearch/releases/download/v0.1.7/source-receipt.json)和[验收记录](https://github.com/WangJinyangX/DeepResearch/releases/download/v0.1.7/acceptance-v017.json)。
 
 ## 正式 v0.1.6
 
@@ -80,11 +80,11 @@ Agent／Backend 版本 Tag 是 OCI index，完整 Tag digest 分别为 `sha256:f
 
 真实复杂资料案例的 26 条结论获支持、0 删除、回答标记 true，仍为 `partial` 并保留向量不可用后的关键词回退；联网整份比较报告未完成。详见[项目示例及边界](delivery-history.md#纸桥历史案例)。Agent 原始扫描 94 条保留，精确已审查范围中适用未解决为 0，SoupSieve 库仍受影响；Backend／Web 本轮 Trivy 原始发现为 0。完整原始扫描与精确适用性见版本附件，不把有限审查说成所有依赖无漏洞。
 
-MinIO／Silo 使用 `scripts/build_minio_os_20261113.py` 的固定原生依赖／Go 修复入口，可选 Grafana 使用 `scripts/build_go_stdlib_security_20261112.py --artifact grafana`；这些本地第三方依赖没有新增公开二进制 Packages。具体方法见[运行依赖](source-release.md#运行依赖如何获取)。已发布 `v0.1.4` Compose overlay 的旧缺省值不可更改；检出该 Tag 时仍必须显式设置 `DEEPRESEARCH_PACKAGE_VERSION=v0.1.4`。当前版本的启动说明见 [v1.0.1 启动入口](#v101-启动入口)。
+MinIO／Silo 使用 `scripts/build_minio_os_20261113.py` 的固定原生依赖／Go 修复入口，可选 Grafana 使用 `scripts/build_go_stdlib_security_20261112.py --artifact grafana`；这些本地第三方依赖没有新增公开二进制 Packages。具体方法见[运行依赖](source-release.md#运行依赖如何获取)。已发布 `v0.1.4` Compose overlay 的旧缺省值不可更改；检出该 Tag 时仍必须显式设置 `DEEPRESEARCH_PACKAGE_VERSION=v0.1.4`。当前版本的启动说明见 [v1.0.2 启动入口](#v102-启动入口)。
 
 ## 正式 v0.1.3
 
-本节记录历史版本。当前启动说明见 [v1.0.1 启动入口](#v101-启动入口)。
+本节记录历史版本。当前启动说明见 [v1.0.2 启动入口](#v102-启动入口)。
 
 正式 [v0.1.3](https://github.com/WangJinyangX/DeepResearch/releases/tag/v0.1.3) 的源码与分发提交为 `78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8`，[CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/42968387539)全部 4 项、[Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/42968387608)全部 22 项成功。[Packages 工作流](https://github.com/WangJinyangX/DeepResearch/actions/runs/42977626649)实际发布成功，三个原有 GHCR 目标保持公开，版本名和不可变 digest 均已实际匿名获取、拉取及运行核验。
 
@@ -128,7 +128,7 @@ Manifest digest 用于 `docker pull ghcr.io/wangjinyangx/deepresearch-<service>@
 
 ## 获取与启动
 
-首次安装按 [v1.0.1 快速上手](../README.md#v101-快速上手)执行。检出对应标签后，在同一终端显式设置 `DEEPRESEARCH_PACKAGE_VERSION=v1.0.1`。MinIO、Milvus 等依赖按[源码与运行依赖指引](source-release.md#运行依赖如何获取)准备。
+首次安装按 [v1.0.2 快速上手](../README.md#v102-快速上手)执行。检出对应标签后，在同一终端显式设置 `DEEPRESEARCH_PACKAGE_VERSION=v1.0.2`。MinIO、Milvus 等依赖按[源码与运行依赖指引](source-release.md#运行依赖如何获取)准备。
 
 已有部署应保留项目名、私密配置、端口和网络覆盖、账号以及业务卷。升级前核对[现有数据升级与恢复条件](deployment-security-operations.md#现有数据升级)。需要固定镜像时，在最后加载的私有覆盖文件中将上表各角色的 `image` 指向该版本页列出的 `ghcr.io/wangjinyangx/deepresearch-<包名>@sha256:<平台摘要>`。拉取后核对实际镜像，查看状态、日志或暂停时沿用启动时的 Compose 参数。
 
