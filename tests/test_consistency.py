@@ -94,18 +94,21 @@ async def test_daily_usage_is_accounting_only_and_per_run_limit_is_atomic(runtim
 
 async def test_delete_during_index_cannot_revive(runtime, monkeypatch):
     document = await runtime.documents.add("alice", "race.txt", b"Research evidence for a deletion race.")
-    entered, release = asyncio.Event(), asyncio.Event()
     original = runtime.providers.embed
-    async def pause(texts):
-        entered.set()
-        await release.wait()
-        return await original(texts)
-    monkeypatch.setattr(runtime.providers, "embed", pause)
-    task = asyncio.create_task(runtime.documents.ingest(document["id"]))
-    await asyncio.wait_for(entered.wait(), 10)
-    await runtime.documents.delete(document["id"], "alice")
-    release.set()
-    await task
+    embedded_after_deletion = False
+
+    async def delete_before_embedding_returns(texts):
+        nonlocal embedded_after_deletion
+        # The race starts at embedding. Parsing in a separate process has its own deadline.
+        deletion = asyncio.create_task(runtime.documents.delete(document["id"], "alice"))
+        await asyncio.wait_for(deletion, timeout=10)
+        vectors = await original(texts)
+        embedded_after_deletion = True
+        return vectors
+
+    monkeypatch.setattr(runtime.providers, "embed", delete_before_embedding_returns)
+    await runtime.documents.ingest(document["id"])
+    assert embedded_after_deletion
     assert (await runtime.db.one("SELECT status FROM documents WHERE id=?", (document["id"],)))["status"] == "deleted"
     assert not await runtime.documents.search("alice", ["Research"])
 
