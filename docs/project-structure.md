@@ -154,6 +154,10 @@ docker compose --project-directory . -f deployment/compose/compose.verify.yaml -
 
 Vue 和 TypeScript 使用两空格缩进，Java 和 Python 使用四空格缩进；根目录的 [.editorconfig](../.editorconfig) 将设置限定在应用源码路径。Python 格式试点为 `backend/api/`，从仓库根目录运行 `uv run --frozen ruff format --check backend/api`；这是本地格式检查，CI 当前执行 Ruff lint。固定语料、安全证据和上游快照按 [.gitattributes](../.gitattributes) 保留原始字节。
 
+## 历史评测材料
+
+[2026-10-26 优化交接原件](https://github.com/WangJinyangX/DeepResearch/tree/b4bd48e0c98536f142c0c15243b377991700c2f5/docs/evidence/optimization-20261026)保留在 v1.0.1 对应提交。复核当时的报告、清单和生成器时使用该提交的完整目录，避免以当前部署文件改写旧结论。现行代码继续使用冻结用例、调用策略和盲评装包工具，并保留审核投影和 Grafana 引用的原始记录。
+
 ## 整理与验证
 
 历史记录从 [交付索引](delivery-history.md) 查询。报告与截图只证明各自提交和场景下的结果，不能仅因日期较早就删除。

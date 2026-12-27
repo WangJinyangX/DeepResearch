@@ -1,6 +1,6 @@
 # 人工盲评交接包
 
-当前状态：`human_review=not_performed`。两条冻结合成问题的真实供应商报告及引用已经生成并保留，两份结果均为 `partial`，详见[实际调用记录](../real-provider.json)。它们绑定生成时的候选源码指纹，不是后续最终提交重新生成的证据。最终交接装包等待确定的交付 SHA；这里没有真人评分。示例清单故意保留无效占位符，脚本遇到占位符、哈希不符、未确认敏感信息检查或空输出时拒绝装包。
+当前状态：`human_review=not_performed`。两条冻结合成问题的真实供应商报告及引用已经生成并保留，两份结果均为 `partial`，详见[实际调用记录](https://github.com/WangJinyangX/DeepResearch/blob/b4bd48e0c98536f142c0c15243b377991700c2f5/docs/evidence/optimization-20261026/real-provider.json)。它们绑定生成时的候选源码指纹，不是后续最终提交重新生成的证据。最终交接装包等待确定的交付 SHA；这里没有真人评分。示例清单故意保留无效占位符，脚本遇到占位符、哈希不符、未确认敏感信息检查或空输出时拒绝装包。
 
 ## 装包前准备
 
