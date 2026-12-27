@@ -1112,6 +1112,7 @@ BUILD_RELOCATIONS = {
 BUILD_REVIEW_CHANGES = {
     ".dockerignore", ".gitattributes", ".github/actions/milvus-native/action.yml",
     ".github/workflows/ci.yml", ".github/workflows/rag-quality.yml", ".github/workflows/security.yml",
+    "frontend/docker/wolfi_build.py", "tests/test_web_wolfi_build.py",
     "compose.yaml", "scripts/check_agent_full_scope.py", "scripts/check_ci_evaluation_budget.py",
     "scripts/check_grafana_source_scan_20261121.py",
     "scripts/run_history_aware_quality.py",
