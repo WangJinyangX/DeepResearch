@@ -474,7 +474,7 @@
         "backend/research/evidence_policy.py": "f5e53c73c17744986fe89fe28df8a6162f0885e3b80482af9f105cdbed0e3e62",
         "backend/core/provider_keys.py": "68fae2ecf1e4e65fbd4ba345dd2f9965b9dfa8b2a5097497e3a756d8e19989ac",
         "deployment/security/codeql-reviewed-findings-20261205-collector-crypto.json": "14d44b22f1be10e6d52369aea6779f868c391954f244baa01d360b9ee5a9656c",
-        ".github/actions/milvus-native/action.yml": "5a425eb3edafdb1a265bedee21b6466287ade44cfe50c57bd6722ee80efcca0f",
+        ".github/actions/milvus-native/action.yml": "0f3588bb50da0c270f51c725d1fb43658e21aa63ca2d869740e5e72d8478c854",
         "deployment/docker/Dockerfile.postgres": "ae064b7cbe01605a2d29a57dba8bf2fbc9cffa7b4db758f4d0c39a7c5a4d83d0",
         "deployment/compose/compose.production.yaml": "19bd47fbd4cade3c1e9a7d24172848f8d3132a6144301d50351dd4c44518c704",
         "business-backend/runtime/HealthProbe.java": "0ef2c7e52f4d66a14617f328aee2fef001c9bbcd8fae1dca2584bbc86035dbd7",
@@ -1087,7 +1087,7 @@
       "3": {
         ".github/actions/milvus-native/action.yml": {
           "before_sha256": "590b7b9505fcfc6f8a3fc37b89ebf435aa34bac519a41061de43aa5ea4c54f4e",
-          "after_sha256": "5a425eb3edafdb1a265bedee21b6466287ade44cfe50c57bd6722ee80efcca0f"
+          "after_sha256": "0f3588bb50da0c270f51c725d1fb43658e21aa63ca2d869740e5e72d8478c854"
         },
         ".github/workflows/security.yml": {
           "before_sha256": "78565a534406a729fb2e06b592957857486176e14b1106fa7012864effff16a7",
@@ -1135,6 +1135,16 @@
       "only_modified_tracked_native_input": "scripts/build_milvus_legacy.py",
       "previous_exact_archive_sha256": "aec2b7fb2350e95b0056e7ca42559f5e014e5ac96eca64b071f117ba3066d3be",
       "scope": "build_native, prepare_source, archive_matches and main AST unchanged; other ten input blobs unchanged. Only exact reviewed input fingerprint may read original archive key, verified by existing actual digest gate; cache miss retains original compile."
+    },
+    "first_full_quality_failure": {
+      "workflow_run": 52409646192,
+      "quality_job": 162118207447,
+      "failed_test": "tests/test_milvus_packaging.py::test_ci_and_security_share_verified_native_builds",
+      "passed": 5098,
+      "failed": 1,
+      "skipped": 9,
+      "passed_subtests": 29,
+      "scope": "The original test correctly identifies the native build step by its actual command flag. A new explanatory comment contained that flag and was selected instead. Only the misleading comment was reworded; cache key, actual commands, test and all security checks remain unchanged. The first full failure is retained and a real current CI is still required."
     }
   }
 }
