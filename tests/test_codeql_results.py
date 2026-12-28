@@ -975,7 +975,7 @@ def test_official_runtime_review_keeps_exact_prior_findings_and_reviewed_sources
         before_map, after_map = before["evidence_sha256"], after["evidence_sha256"]
         assert before_map.keys() <= after_map.keys()
         for name, digest in after_map.items():
-            if name in GRYPE_REVIEW_CHANGES | SCOPE_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES | BUILD_REVIEW_CHANGES | BUILD_RELOCATIONS.keys():
+            if name in GRYPE_REVIEW_CHANGES | SCOPE_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES | BUILD_REVIEW_CHANGES | KEYCLOAK_REVIEW_CHANGES | BUILD_RELOCATIONS.keys():
                 content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
             else:
                 content = (root / name).read_bytes()
@@ -1088,7 +1088,7 @@ def check_exact_continuation(previous_name, current_name, review_key, expected_c
         prior, active = before["evidence_sha256"], after["evidence_sha256"]
         assert prior.keys() <= active.keys()
         for name, digest in active.items():
-            if revision and name in SCOPE_REVIEW_CHANGES | SEARCH_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES | BUILD_REVIEW_CHANGES | BUILD_RELOCATIONS.keys():
+            if revision and name in SCOPE_REVIEW_CHANGES | SEARCH_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES | BUILD_REVIEW_CHANGES | KEYCLOAK_REVIEW_CHANGES | BUILD_RELOCATIONS.keys():
                 content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
             else:
                 content = (root / name).read_bytes()
@@ -1135,6 +1135,27 @@ BUILD_SUPPORT = {
 }
 
 
+KEYCLOAK_REVIEW_CHANGES = {
+    "compose.yaml", "deployment/docker/Dockerfile.keycloak",
+    ".github/workflows/security.yml", "scripts/run_history_aware_quality.py",
+    "tests/test_codeql_results.py", "tests/test_fs_workflow_gate.py",
+}
+KEYCLOAK_PREVIOUS_REVIEW = Path("deployment/security/codeql-reviewed-findings-20261227-build-entries-current.json")
+KEYCLOAK_CURRENT_REVIEW = Path("deployment/security/codeql-reviewed-findings-20261228-keycloak-current.json")
+KEYCLOAK_PREVIOUS_SOURCE = "ff5744ddaa7c6a49a07ad37a011f00314cbead8e"
+KEYCLOAK_PREVIOUS_TREE = "e55a3e9634082f17321bfdac392fa92c50f5d12e"
+
+
+def assert_keycloak_previous_source(root):
+    assert subprocess.check_output(
+        ["git", "rev-parse", KEYCLOAK_PREVIOUS_SOURCE + "^{tree}"], cwd=root,
+    ).decode().strip() == KEYCLOAK_PREVIOUS_TREE
+    subprocess.run(
+        ["git", "merge-base", "--is-ancestor", KEYCLOAK_PREVIOUS_SOURCE, "HEAD"],
+        cwd=root, check=True,
+    )
+
+
 def test_current_build_review_preserves_exact_identities_and_all_previous_inputs():
     root = Path(__file__).resolve().parents[1]
     prior = "deployment/security/codeql-reviewed-findings-20261227-workspace-current.json"
@@ -1157,8 +1178,113 @@ def test_current_build_review_preserves_exact_identities_and_all_previous_inputs
     assert actual.keys() == expected.keys() | BUILD_SUPPORT
     assert {key for key in expected if actual[key] != expected[key]} == BUILD_REVIEW_CHANGES
     assert not set(previous["findings"][3]["historical_evidence_paths"]) & (BUILD_REVIEW_CHANGES | BUILD_SUPPORT)
+    assert_keycloak_previous_source(root)
+    assert (root / active).read_bytes() == subprocess.check_output(
+        ["git", "show", KEYCLOAK_PREVIOUS_SOURCE + ":" + active], cwd=root,
+    )
     for name, digest in actual.items():
-        assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+        if name in KEYCLOAK_REVIEW_CHANGES:
+            content = subprocess.check_output(
+                ["git", "show", KEYCLOAK_PREVIOUS_SOURCE + ":" + name], cwd=root,
+            )
+        else:
+            content = (root / name).read_bytes()
+        assert hashlib.sha256(content).hexdigest() == digest
+
+
+
+def keycloak_actual_review_context(proof_root):
+    from scripts.current_historical_profiles import _QUALITY_PROOF
+    from scripts.historical_evidence import project_history
+
+    context = _QUALITY_PROOF.get()
+    if context is None:
+        actual = proof_root.resolve()
+        history = project_history(actual)
+    else:
+        assert context.proof_root == proof_root.resolve()
+        actual, history = context.source_root, context.history
+    assert history.root == actual
+    return actual, history
+
+
+def test_keycloak_current_review_preserves_exact_history_and_all_current_bindings(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    assert_keycloak_previous_source(root)
+    prior_bytes = (root / KEYCLOAK_PREVIOUS_REVIEW).read_bytes()
+    assert prior_bytes == subprocess.check_output(
+        ["git", "show", KEYCLOAK_PREVIOUS_SOURCE + ":" + KEYCLOAK_PREVIOUS_REVIEW.as_posix()],
+        cwd=root,
+    )
+    previous = json.loads(prior_bytes)
+    current = json.loads((root / KEYCLOAK_CURRENT_REVIEW).read_bytes())
+    continuation = current.pop("keycloak_dependency_maintenance_continuation_20261228")
+    assert continuation["prior_exact_review"] == {
+        "path": KEYCLOAK_PREVIOUS_REVIEW.as_posix(),
+        "sha256": hashlib.sha256(prior_bytes).hexdigest(),
+        "revision": KEYCLOAK_PREVIOUS_SOURCE,
+        "tree": KEYCLOAK_PREVIOUS_TREE,
+    }
+    assert continuation["severity_threshold"] == 7.0
+    assert continuation["risk_acceptance"] is continuation["new_findings_exempted"] is False
+    assert continuation["final_codeql_gate_claimed"] is False
+    assert continuation["new_real_codeql_scan_required"] is True
+    assert {k: v for k, v in current.items() if k != "findings"} == {
+        k: v for k, v in previous.items() if k != "findings"
+    }
+    assert len(previous["findings"]) == len(current["findings"]) == 4
+    changed = {}
+    for index, (before, after) in enumerate(zip(previous["findings"], current["findings"], strict=True)):
+        assert {k: v for k, v in before.items() if k != "evidence_sha256"} == {
+            k: v for k, v in after.items() if k != "evidence_sha256"
+        }
+        prior, active = before["evidence_sha256"], after["evidence_sha256"]
+        assert prior.keys() == active.keys()
+        for name, digest in active.items():
+            if prior[name] != digest:
+                assert name not in after["historical_evidence_paths"]
+                changed.setdefault(str(index), {})[name] = {
+                    "before_sha256": prior[name], "after_sha256": digest,
+                }
+                historic = subprocess.check_output(
+                    ["git", "show", KEYCLOAK_PREVIOUS_SOURCE + ":" + name], cwd=root,
+                )
+                assert hashlib.sha256(historic).hexdigest() == prior[name]
+                assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+    assert changed == continuation["current_source_binding_changes"]
+    assert set(changed) == {"3"} and set(changed["3"]) == KEYCLOAK_REVIEW_CHANGES
+    actual, history = keycloak_actual_review_context(root)
+    # The actual production guard must use the actual checked source and its real
+    # historical projection, not the recovered historical-only test view.
+    findings, _, _ = reviewed_example(tmp_path)
+    assert reviewed_findings(
+        findings, actual / KEYCLOAK_CURRENT_REVIEW, actual, history=history,
+    ) == ([], findings)
+
+
+def test_keycloak_current_review_rejects_actual_current_and_historical_digest_drift(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    actual, history = keycloak_actual_review_context(root)
+    current = json.loads((actual / KEYCLOAK_CURRENT_REVIEW).read_bytes())
+    previous = json.loads((actual / KEYCLOAK_PREVIOUS_REVIEW).read_bytes())
+    assert reviewed_findings([], actual / KEYCLOAK_CURRENT_REVIEW, actual, history=history) == ([], [])
+    for index, name in enumerate(("compose.yaml", ".github/workflows/security.yml")):
+        changed = deepcopy(current)
+        changed["findings"][3]["evidence_sha256"][name] = previous["findings"][3]["evidence_sha256"][name]
+        path = tmp_path / f"changed-current-{index}.json"
+        path.write_text(json.dumps(changed), encoding="utf-8")
+        with pytest.raises(ValueError, match="reviewed source or proof changed"):
+            reviewed_findings([], path, actual, history=history)
+    changed = deepcopy(current)
+    index, historical = next(
+        (i, row["historical_evidence_paths"][0])
+        for i, row in enumerate(changed["findings"]) if row.get("historical_evidence_paths")
+    )
+    changed["findings"][index]["evidence_sha256"][historical] = "0" * 64
+    path = tmp_path / "changed-historical.json"
+    path.write_text(json.dumps(changed), encoding="utf-8")
+    with pytest.raises(ValueError):
+        reviewed_findings([], path, actual, history=history)
 
 
 def test_postgres_metadata_tool_uses_exact_licensed_immutable_source_bytes():

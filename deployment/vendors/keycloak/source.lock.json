@@ -1,6 +1,6 @@
 {
-  "keycloak": "26.8.1",
-  "original_index": "sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b",
+  "keycloak": "26.8.4",
+  "original_index": "sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165",
   "jre": {
     "state": "publisher_SHA_and_GitHub_asset_digest_verified",
     "release": "https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13%2B9",
@@ -87,17 +87,46 @@
     "OpenJDK21U-jre_x64_linux_hotspot_21.0.13_9.tar.gz.sig": "1d20879968151b2467ad93770019b25dfc80131d31f63f4bf28864ffeb11cd4f",
     "OpenJDK21U-sbom_x64_linux_hotspot_21.0.13_9.json": "5431b6d3ad286a41d9e20b9b0d37355f430046e333b4954c0814a8c3014bd4f4",
     "OpenJDK21U-sbom_x64_linux_hotspot_21.0.13_9.json.sig": "e14515a5105911d8e53f12039329eb7615673aad9c06251264df66003e2be925",
-    "h2-verified.cdx.json": "6c5499c9258c8e817d8be36ee162ee9f359dfd992b03a662a900113d49d130a2",
-    "h2-official-fingerprint.json": "08ffd4c316339bfdd55bf3d46063381b199eec642b7f034d1d35fdf79eaf571d",
-    "h2-manifest.diff": "f3d8cf4e9878e21a1746a1ee19bd5a067d3b12aa9ba3543f3ebedeb000a77990"
+    "h2-verified.cdx.json": "3d70ee917444de8c313636e7c209c967fb57db8451fcff2b3ebfd77c3ac24657",
+    "h2-official-fingerprint.json": "65fd8e0389508e746c52121120c00a14faa1e6c9d8b4731804fec88179d5a897",
+    "h2-manifest.diff": "43a0a4d51db3b5f2ca7307b7a36c4c084e964ef500481fa82a133ed80b9fa07e"
   },
   "supplemental_coverage": {
-    "native_JVM": "Syft1.55.0 java-jvm-cataloger actual21.0.13+9-LTS declaredCPE; Grype0.121.0 frozenDB1d0367b7e969624d3c6a66f9f39118a99b5dbd99622a85a97f3c928c31e588a4 no matches; synthetic21.0.1 control53 findings",
-    "no_pom_GAV": "77 artifacts:73 exactSHA1 JavaDB mappings;1H2 actual1066classes officialMaven identity plusSBOM scan0;3 upstreamgenerated/launcher exactofficialimage inherited bytes",
+    "native_JVM": "The 26.8.1 historical scan used Syft1.55.0, Grype0.121.0 and a frozenDB; the exact signed Temurin21.0.13+9 inputs and JRE manifest are unchanged. A new full-image and native-JVM scan and positive control on 26.8.4 are required.",
+    "no_pom_GAV": "Historical 26.8.1 JavaDB/GAV and launcher coverage receipts remain historical. The 26.8.4 upstream actual H2 2.5.252 fingerprint verifies all1068 executable classes; scan the actual updated image and verify all generated artifacts on the current candidate.",
     "coverage_receipts": [
       ".cache/optimization-20261026/vendor-candidates/keycloak-jre/rpm-removal-coverage.json",
       ".cache/optimization-20261026/vendor-candidates/keycloak-jre/no-gav-fingerprint-coverage.json",
       ".cache/optimization-20261026/vendor-candidates/keycloak-jre/generated-artifact-inheritance.json"
-    ]
+    ],
+    "coverage_receipts_scope": "Historical 26.8.1; not the current candidate."
+  },
+  "original_platform_manifest": "sha256:0e7db0ed311b10b5e379c6a6315a6c107b05e58e4b2eeb3ee551a9d2c8400f4f",
+  "original_portable_config": "sha256:a9a9f9809a5131a7c115ef7edbdbe94adda9ecf268c3585d605d7eeab03b47c0",
+  "official_release_source": "https://github.com/keycloak/keycloak/releases/tag/26.8.4",
+  "fixture_receipts_scope": "Historical 26.8.1 fixture evidence; no new image or runtime acceptance implied.",
+  "current_upstream_inventory": {
+    "source": "Official linux/amd64 image pinned above; Syft1.55.0 on the actual official image",
+    "syft_sha256": "91ff5c86e58020589e93dae5faeae7176aea558a14638c7a86fcc265df59c34e",
+    "upstream_rpm_count": 44,
+    "removed_jdk_and_nss_rpm_count": 8,
+    "expected_rpm_count_after_verified_replacement_and_key_import": 38,
+    "historical_built_java_archive_count": 520,
+    "upstream_java_archive_count": 517,
+    "expected_java_archive_count_after_verified_jre_replacement": 517,
+    "upstream_removed_java_archives": [
+      "brotli4j",
+      "native-linux-x86_64",
+      "service"
+    ],
+    "jdk_archive_replacement": "one upstream jrt-fs.jar is removed and the same locked Temurin jrt-fs.jar installed; archive count remains one",
+    "actual_upstream_component_versions": {
+      "libgcc": "11.5.0-17.el9_9",
+      "mariadb-java-client": "3.5.11",
+      "guava": "33.7.2-jre",
+      "h2": "2.5.252",
+      "opentelemetry-api": "1.62.0"
+    },
+    "acceptance": "Exact final RPM inventory, complete actual Java coverage, JRE physical manifest and all original security and OIDC/enterprise gates remain required; upstream inspection alone is not a final-image pass."
   }
 }

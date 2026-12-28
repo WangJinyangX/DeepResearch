@@ -1,4 +1,4 @@
-# Same Keycloak26.8.1 rootfs; legally remove the old JDK RPM and install verified Temurin JRE.
+# Official Keycloak26.8.4 rootfs; legally remove the old JDK RPM and install verified Temurin JRE.
 # JVM CPE inventory is verified separately; Trivy Java scanning alone cannot cover tarball JREs.
 FROM golang@sha256:b8c9b82affbbb82a020bbcf998dad2ba9516944ac7e883524642a481a9505e9c AS extract
 # Exact Temurin21.0.13+9 Linux JRE asset; retain the independent SHA check below.
@@ -22,7 +22,7 @@ RUN set -eu; \
         echo "Guava download or SHA-256 verification failed at $repo" >&2; \
     done; \
     exit 1
-FROM quay.io/keycloak/keycloak@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b AS original
+FROM quay.io/keycloak/keycloak@sha256:0e7db0ed311b10b5e379c6a6315a6c107b05e58e4b2eeb3ee551a9d2c8400f4f AS original
 FROM registry.access.redhat.com/ubi9/ubi@sha256:3c3fa194551e503333f03a017bf418fc1f658545db1e2df1e58ccc67e203c324 AS zlib-fixed
 RUN dnf install -y gcc make rpm-build binutils && mkdir -p /build/rpmbuild/{SOURCES,SPECS} /out
 ADD --checksum=sha256:02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584 --chmod=0644 https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz /build/rpmbuild/SOURCES/zlib-1.4.tar.gz
@@ -51,8 +51,8 @@ RUN rpm --root /rootfs --dbpath /var/lib/rpm -e --noscripts \
     && test ! -e /rootfs/usr/lib64/libfreeblpriv3.so
 COPY --from=extract /out/ /rootfs/opt/temurin-jre/
 RUN for f in /rootfs/opt/temurin-jre/bin/*; do ln -sfn /opt/temurin-jre/bin/$(basename "$f") /rootfs/usr/bin/$(basename "$f"); done
-COPY --from=extract --chown=1000:0 /tmp/guava-33.7.2-jre.jar /rootfs/opt/keycloak/lib/lib/main/com.google.guava.guava-33.6.0-jre.jar
-RUN echo 'b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c  /rootfs/opt/keycloak/lib/lib/main/com.google.guava.guava-33.6.0-jre.jar' | sha256sum -c -
+COPY --from=extract --chown=1000:0 /tmp/guava-33.7.2-jre.jar /rootfs/opt/keycloak/lib/lib/main/com.google.guava.guava-33.7.2-jre.jar
+RUN echo 'b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c  /rootfs/opt/keycloak/lib/lib/main/com.google.guava.guava-33.7.2-jre.jar' | sha256sum -c -
 COPY --from=zlib-fixed /out/zlib.rpm /tmp/zlib.rpm
 RUN rpm --root /rootfs --dbpath /var/lib/rpm -U --noscripts /tmp/zlib.rpm \
     && test "$(rpm --root /rootfs --dbpath /var/lib/rpm -q --qf '%{VERSION}-%{RELEASE}' zlib)" = '1.4-1.deepresearch.el9'
@@ -67,7 +67,7 @@ RUN rpm --dbpath /rootfs/var/lib/rpm --import /rootfs/etc/pki/rpm-gpg/RPM-GPG-KE
          rpmkeys --dbpath /rootfs/var/lib/rpm --checksig --verbose "$package" > /tmp/ubi-rpm-signature \
              && grep -Eq 'Signature.*: OK' /tmp/ubi-rpm-signature || exit 1; \
        done \
-    && rpm --root /rootfs --dbpath /var/lib/rpm -U --noscripts /tmp/ubi-glibc/*.rpm \
+    && rpm --root /rootfs --dbpath /var/lib/rpm -U --replacepkgs --noscripts /tmp/ubi-glibc/*.rpm \
     && test "$(rpm --root /rootfs --dbpath /var/lib/rpm -q --qf '%{VERSION}-%{RELEASE}\n' glibc glibc-common glibc-langpack-en | sort -u)" = '2.34-290.el9_9.3' \
     && chroot /rootfs /usr/sbin/ldconfig
 FROM scratch
@@ -78,7 +78,7 @@ WORKDIR /
 EXPOSE 8080 8443 9000
 ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
 LABEL architecture="x86_64"
-LABEL build-date="2026-10-13T12:43:35Z"
+LABEL build-date="2026-12-16T08:28:16Z"
 LABEL com.redhat.build-host=""
 LABEL com.redhat.component=""
 LABEL com.redhat.license_terms=""
@@ -92,7 +92,7 @@ LABEL io.openshift.expose-services=""
 LABEL io.openshift.tags="keycloak security identity"
 LABEL maintainer="https://www.keycloak.org/"
 LABEL name="keycloak"
-LABEL org.opencontainers.image.created="2026-10-23T09:43:53.044Z"
+LABEL org.opencontainers.image.created="2026-12-23T12:00:11.624Z"
 LABEL org.opencontainers.image.description=""
 LABEL org.opencontainers.image.documentation="https://www.keycloak.org/documentation"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
@@ -100,11 +100,11 @@ LABEL org.opencontainers.image.revision="26018f2a4c6155cfe2c28f078996390bf519194
 LABEL org.opencontainers.image.source="https://github.com/keycloak-rel/keycloak-rel"
 LABEL org.opencontainers.image.title="keycloak-rel"
 LABEL org.opencontainers.image.url="https://github.com/keycloak-rel/keycloak-rel"
-LABEL org.opencontainers.image.version="26.8.1"
+LABEL org.opencontainers.image.version="26.8.4"
 LABEL release=""
 LABEL summary="Keycloak Server Image"
 LABEL url="https://www.keycloak.org/"
 LABEL vcs-ref=""
 LABEL vcs-type="git"
 LABEL vendor="https://www.keycloak.org/"
-LABEL version="26.8.1"
+LABEL version="26.8.4"

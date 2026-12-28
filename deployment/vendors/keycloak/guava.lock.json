@@ -14,17 +14,17 @@
     "version": "33.7.2-jre"
   },
   "license_entry": "META-INF/LICENSE",
-  "runtime_path": "/opt/keycloak/lib/lib/main/com.google.guava.guava-33.6.0-jre.jar",
-  "runtime_path_reason": "The existing Quarkus bootstrap records this exact path. Keep its compatibility basename while replacing the complete JAR; never edit the embedded version metadata.",
+  "runtime_path": "/opt/keycloak/lib/lib/main/com.google.guava.guava-33.7.2-jre.jar",
+  "runtime_path_reason": "Keycloak 26.8.4 already contains the byte-identical publisher artifact at this exact Quarkus classpath. The same checksum-bound full JAR is retained; never edit embedded version metadata.",
   "runtime_owner": "1000:0",
   "runtime_mode": "0644",
   "preserved": [
-    "official Keycloak 26.8.1 base image digest",
+    "official Keycloak 26.8.4 platform manifest digest",
     "Temurin 21.0.13+9 JRE and its independent file manifest",
-    "H2 2.4.240 JAR",
-    "Quarkus bootstrap bytes and classpath entries",
-    "Keycloak application code and database schema",
-    "non-JDK RPM inventory",
+    "official H2 2.5.252 JAR and verified class fingerprint",
+    "Quarkus bootstrap bytes and classpath entries of the official 26.8.4 image",
+    "Keycloak 26.8.4 application code and database schema",
+    "reviewed non-JDK RPM inventory of the updated image",
     "runtime UID, ports and entrypoint"
   ],
   "validation_boundary": "Publisher checksum and embedded metadata were verified. Fresh runtime security scans and enterprise startup/OIDC CI are required for the resulting image."

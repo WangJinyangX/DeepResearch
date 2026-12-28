@@ -1,9 +1,9 @@
 {
-  "source": "https://repo.maven.apache.org/maven2/com/h2database/h2/2.4.240/h2-2.4.240.jar",
-  "source_pom": "https://raw.githubusercontent.com/keycloak/keycloak/26.8.1/pom.xml#L72",
-  "official_jar_sha256": "29b70e427cc1c40cdc376283adbb0cc62853073797bb5fe5761f81fe73d57ce0",
-  "actual_image_jar_sha256": "b5226b45e9a457b648986e1b248ded80e0a2d13dea63eb250901a287f30ab91f",
-  "classes_byte_identical": 1066,
+  "source": "https://repo.maven.apache.org/maven2/com/h2database/h2/2.5.252/h2-2.5.252.jar",
+  "source_pom": "https://github.com/keycloak/keycloak/blob/26.8.4/pom.xml#L83",
+  "official_jar_sha256": "90b11dc413da82070ef15fc943282c1408e6ffd34fa68998335fea8603b5ff20",
+  "actual_image_jar_sha256": "c2c3aac5a653d9ccdc5484791c6729a226bc4538ccb610d2d72d60722f2c58f2",
+  "classes_byte_identical": 1068,
   "extra_entries": [],
   "removed_entries": [
     "META-INF/native-image/reflect-config.json"
@@ -12,6 +12,8 @@
     "META-INF/MANIFEST.MF"
   ],
   "manifest_diff": "h2-manifest.diff",
-  "coordinates": "pkg:maven/com.h2database/h2@2.4.240",
-  "identity_basis": "all1066 executable class files byte-identical to official MavenCentral artifact; actual manifest Implementation-Version+official Keycloak26.8.1 h2.version agree; Quarkus repackaging changes manifest/removes native reflection config, not classes. No filename inference."
+  "coordinates": "pkg:maven/com.h2database/h2@2.5.252",
+  "identity_basis": "All 1068 executable class files are byte-identical to the official Maven Central artifact; actual manifest Implementation-Version and official Keycloak 26.8.4 h2.version agree. Quarkus repackaging changes only the manifest and removes native reflection config, not classes. No filename inference.",
+  "publisher_sha1": "993ba74eafa574df15f4809f8082a12f67cad34b",
+  "source_pom_git_blob": "f0e066c0893e59b35dfa7a711af5fffea061fa07"
 }
