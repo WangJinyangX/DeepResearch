@@ -31,7 +31,15 @@ LEGACY_APT = 'make libsasl2-dev=2.1.27+dfsg2-3ubuntu1.2 libzstd-dev'
 LEGACY_PERL = 'perl-base=5.34.0-3ubuntu1.10'
 JAMMY_PERL = 'perl-base=5.34.0-3ubuntu1.13'
 LEGACY_CURL = 'curl=7.81.0-1ubuntu1.30 libcurl4=7.81.0-1ubuntu1.30'
-JAMMY_CURL = 'curl=7.81.0-1ubuntu1.32 libcurl4=7.81.0-1ubuntu1.32'
+# USN-9929-1 superseded the prior Jammy pair. Exact Ubuntu-signed inputs:
+# deployment/vendors/milvus/jammy-curl-20261228/source.lock.json
+JAMMY_CURL_VERSION = '7.81.0-1ubuntu1.33'
+JAMMY_CURL_PACKAGES = {
+    'curl': 'bb238df83a7ce3a57e3754a39ec71da172e5676ec520ecfbd08d6d6fecfb8f86',
+    'libcurl4': '74a259e6765be6ddf6b56b81b2850000ede99dcbae346a59ccc625d636c6edd0',
+}
+JAMMY_CURL_SNAPSHOT = 'https://snapshot.ubuntu.com/ubuntu/20261228T160000Z/pool/main/c/curl'
+JAMMY_CURL_SECURITY = 'https://security.ubuntu.com/ubuntu/pool/main/c/curl'
 JAMMY_GLIBC_VERSION = '2.35-0ubuntu3.18'
 JAMMY_GLIBC_PACKAGES = {
     'libc-bin': '85373cd2c5a73ff603b115cf35b4f48bcffe61077dae062934bc846b4663959b',
@@ -62,20 +70,33 @@ def snapshot_recipe(source):
     packages = ' '.join(f'/tmp/{name}.deb' for name in PACKAGES)
     # The signed Jammy archive superseded Perl 1.10. The Noble image copies only the Milvus payload.
     after = after.replace(LEGACY_APT, f'make libzstd-dev {packages}', 1).replace(LEGACY_PERL, JAMMY_PERL, 1)
-    after = after.replace(LEGACY_CURL, JAMMY_CURL, 1)
+    # Both pairs come from individually hash-checked archives, not mutable
+    # APT indexes that can supersede the fixed security versions.
+    curl_paths = ' '.join(f'/tmp/{name}.deb' for name in JAMMY_CURL_PACKAGES)
+    after = after.replace(LEGACY_CURL, curl_paths, 1)
     # Jammy no longer indexes the exact glibc pair in this recipe.
     runtime_stage = 'FROM runtime-base AS runtime-security\nUSER root\n'
     apt_cleanup = ' && rm -rf /var/lib/apt/lists/*\nFROM runtime-security AS runtime-package\n'
     legacy_glibc = ' '.join(f'{name}={JAMMY_GLIBC_VERSION}' for name in JAMMY_GLIBC_PACKAGES)
     if after.count(runtime_stage) != 1 or after.count(legacy_glibc) != 1 or after.count(apt_cleanup) != 1:
         raise ValueError('The exact Jammy glibc installation changed')
-    glibc_archives = ' '.join(f'/{name}.deb' for name in JAMMY_GLIBC_PACKAGES)
-    glibc_checksums = ' '.join(f"'{digest}  /tmp/{name}.deb'" for name, digest in JAMMY_GLIBC_PACKAGES.items())
-    paths = ' '.join(f'/tmp/{name}.deb' for name in JAMMY_GLIBC_PACKAGES)
+    runtime_packages = JAMMY_GLIBC_PACKAGES | JAMMY_CURL_PACKAGES
+    runtime_archives = ' '.join(f'/{name}.deb' for name in runtime_packages)
+    runtime_checksums = ' '.join(f"'{digest}  /tmp/{name}.deb'" for name, digest in runtime_packages.items())
+    glibc_paths = ' '.join(f'/tmp/{name}.deb' for name in JAMMY_GLIBC_PACKAGES)
+    paths = ' '.join(f'/tmp/{name}.deb' for name in runtime_packages)
     after = after.replace(runtime_stage, runtime_stage
-                          + f'COPY --from=milvus-legacy-packages {glibc_archives} /tmp/\n'
-                          + f"RUN printf '%s\\n' {glibc_checksums} | sha256sum -c -\n", 1)
-    after = after.replace(legacy_glibc, paths, 1).replace(apt_cleanup, f' && rm -f {paths} \\\n' + apt_cleanup, 1)
+                          + f'COPY --from=milvus-legacy-packages {runtime_archives} /tmp/\n'
+                          + f"RUN printf '%s\\n' {runtime_checksums} | sha256sum -c -\n", 1)
+    version_format = '${Version}'
+    continuation = ' ' + chr(92) + '\n'
+    versions = ''.join(
+        f' && test "$(dpkg-query -W -f=\'{version_format}\' {name})" = {JAMMY_CURL_VERSION}' + continuation
+        for name in JAMMY_CURL_PACKAGES
+    )
+    after = after.replace(legacy_glibc, glibc_paths, 1).replace(
+        apt_cleanup, versions + f' && rm -f {paths}' + continuation + apt_cleanup, 1,
+    )
     return (sasl_stage + 'FROM build AS rdkafka-build\n' + before
             + f'COPY --from=milvus-legacy-packages {filenames} /tmp/\n'
             + f"RUN printf '%s\\n' {checksums} | sha256sum -c -\n"
@@ -106,7 +127,7 @@ def prepare_source(directory, source):
 
 def prepare_packages(directory):
     directory.mkdir(parents=True, exist_ok=True)
-    for name, digest in (PACKAGES | JAMMY_GLIBC_PACKAGES).items():
+    for name, digest in (PACKAGES | JAMMY_GLIBC_PACKAGES | JAMMY_CURL_PACKAGES).items():
         package = directory / f'{name}.deb'
         if package.is_file() and hashlib.sha256(package.read_bytes()).hexdigest() == digest:
             continue
@@ -116,6 +137,9 @@ def prepare_packages(directory):
                 '--silent', '--show-error', '--output', str(pending)]
         if name in JAMMY_GLIBC_PACKAGES:
             urls = [f'{UBUNTU_PUBLISHER_ARCHIVE}/{name}_{JAMMY_GLIBC_VERSION}_amd64.deb']
+        elif name in JAMMY_CURL_PACKAGES:
+            filename = f'{name}_{JAMMY_CURL_VERSION}_amd64.deb'
+            urls = [f'{JAMMY_CURL_SNAPSHOT}/{filename}', f'{JAMMY_CURL_SECURITY}/{filename}']
         else:
             urls = [f'{UBUNTU_PUBLISHER_ARCHIVE}/{name}_{VERSION}_amd64.deb']
             urls.extend(
