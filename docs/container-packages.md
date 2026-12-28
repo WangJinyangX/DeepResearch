@@ -4,7 +4,15 @@
 
 ## v1.0.2 启动入口
 
-[快速上手](../README.md#v102-快速上手)和 [Compose 镜像覆盖](../deployment/compose/compose.packages.yaml)均指向 `v1.0.2`。在[版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2)核对源码、三个 Linux/amd64 镜像摘要和验收范围。若发布页尚未列齐三项摘要，请按 [v1.0.1 的安装说明](https://github.com/WangJinyangX/DeepResearch/blob/v1.0.1/README.md#v101-快速上手)使用上一正式版。
+[快速上手](../README.md#v102-快速上手)和 [Compose 镜像覆盖](../deployment/compose/compose.packages.yaml)均指向 `v1.0.2`。当前[正式版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2)包含三个 Linux/amd64 镜像摘要、44 个分发附件（33 个对应源码分片、1 份源码收据、9 个应用归档分片和 1 份发布清单）。原推广作业从公开入口实际核验全部附件，三个镜像完成匿名拉取及隔离新装；现态仍不是 Latest，已有环境日常升级验收待完成。
+
+| 应用 | 固定拉取引用（Linux/amd64 平台 manifest） | Portable config digest |
+| --- | --- | --- |
+| Agent | `ghcr.io/wangjinyangx/deepresearch-agent@sha256:97745ee85762ffeb1521e7366ca6c33a1b6e0d43019f55c0e59bf6085940c8d9` | `sha256:e3fafc4c4b5cfaa5dce29abb2c3aa558e5cc3a1c0abaf8d3f6a9e0e35e575dab` |
+| Backend | `ghcr.io/wangjinyangx/deepresearch-backend@sha256:2d8da6a4f979490d16a5cfe7fd29c779a4ec2200cebb9d89b3abc21671e3cc29` | `sha256:058cfd6856cee32707824cac64dc28284d8a0fa888641b8e4fbcc1b0987f47e7` |
+| Web | `ghcr.io/wangjinyangx/deepresearch-web@sha256:71beef917daed5e186b05b91d70e88b898727d1b96c54ee0d0c52fc3ea0b64d0` | `sha256:819d9cc3e05ff64f9a9cc716b46c8641e05a216919374e9a5cd66f3340d3625b` |
+
+实际有序解压镜像层分别为 22 / 9 / 11 层，与验收制品一致。平台 manifest 用于不可变拉取，config digest 用于内容核对，不作为拉取地址。正式[发布清单](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.2/publication-manifest.json)和[源码收据](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.2/source-receipt.json)给出归档分片、长度和 SHA-256；GitHub 自动生成的项目源码归档不包含所有第三方对应源码及许可材料。
 
 | 应用镜像 | 核心角色 | 完整观测栈追加角色 |
 | --- | --- | --- |
@@ -12,7 +20,7 @@
 | Backend | `backend` | 无 |
 | Web | `web` | 无 |
 
-同一行使用同一镜像摘要，保留各自的命令、权限、配置和挂载。检查 `docker compose @composeFiles ps -a`，确认数据库初始化和迁移均以 0 退出，常驻服务按预期运行。不要把一次性作业退出当成服务故障。
+同一行使用同一镜像摘要，保留各自的命令、权限、配置和挂载。默认核心栈为 17 个角色（13 常驻、4 一次性），完整观测栈为 25 个角色（21 常驻、4 一次性）；测试专用辅助服务不属于日常编排。检查 `docker compose @composeFiles ps -a`，确认四个一次性作业以 0 退出，常驻服务按各自探针或实际状态运行。不要把一次性作业退出当成服务故障。[真实匿名安装及隔离恢复证据](delivery-history.md#v102-交付与验收)与仍待完成的日常升级分别记录。
 
 ### v1.0.0 启动入口
 

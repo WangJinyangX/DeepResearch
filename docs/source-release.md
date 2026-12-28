@@ -1,6 +1,6 @@
 # 源码发布与本地运行
 
-本页以 [`v1.0.2`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 为目标版本。请先确认版本页已公开并核对标签指向的提交。标签未发布时，可按 [v1.0.1 原版安装说明](https://github.com/WangJinyangX/DeepResearch/blob/v1.0.1/README.md#v101-快速上手)使用上一正式版。各版本的 Dockerfile、Compose 和构建脚本应配套使用。
+本页以已公开的 [`v1.0.2`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 为版本入口，对应[固定源码提交 82a6f2a](https://github.com/WangJinyangX/DeepResearch/commit/82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37)。三个应用镜像及 44 个分发附件已经正式发布并核验，既有部署的本地日常升级验收仍待完成，Latest 保持 v1.0.1。[v1.0.1 原版安装说明](https://github.com/WangJinyangX/DeepResearch/blob/v1.0.1/README.md#v101-快速上手)继续保留。各版本的 Dockerfile、Compose 和构建脚本应配套使用。
 
 ## 克隆后启动
 
@@ -11,6 +11,8 @@ git clone --config core.autocrlf=false --branch v1.0.2 https://github.com/WangJi
 cd DeepResearch
 python scripts/local.py init
 ```
+
+本版实际匿名安装验收改用[固定提交源码归档](https://github.com/WangJinyangX/DeepResearch/archive/82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37.zip)（两次 Git 克隆未成功），核对归档的源码文件身份后，使用已核验的运行依赖完成核心栈。归档不包含完整 Git 历史；需要冷构建或历史构建输入的路线仍须完整 Git 检出。真实安装范围和失败记录见[交付与验收](delivery-history.md#v102-交付与验收)。源码归档也不是全部第三方对应源码，后者按[分发清单](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.2/publication-manifest.json)获取。
 
 初始化只在 `.env` 不存在时创建配置，生成独立的数据库、存储和管理端密码，不输出其值。已有 `.env` 原样保留；生成器的原配置副本 `.env.before-service-roles` 也只留在本机。填写 `LLM_API_KEY`、`EMBEDDING_API_KEY`；新配置的 GPT 重排复用 `LLM_API_KEY`。仅启用 HTTP 重排时需要独立的 `RERANKER_API_KEY`，关闭重排时设置 `RERANKER_ENABLED=false`。
 
