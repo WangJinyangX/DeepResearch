@@ -72,31 +72,34 @@ python scripts/recovery.py restore --path .cache/pre-upgrade-backup --project dr
 
 ### 更新应用与复验
 
+v1.0.2 到 v1.0.3 的维护范围为本地 Milvus legacy 中间构建软件包锁及正式分发入口；不更改原业务或身份库的迁移与权限规则。[新的固定包和对应源](../deployment/vendors/milvus/jammy-curl-20261228/source.lock.json)仍用原构建/扫描门验证，不能复用与新配方不匹配的本地 Milvus 镜像。旧 v1.0.2 正式应用的真实验收保作历史，不代替新版本的实际启动及正常已有部署升级。
+
 从 v1.0.1 升级到 v1.0.2 时，沿用原 Compose 项目名、私有环境文件和业务卷。在目标版本的配置中，将原有 `keycloak/` 和 `observability/` 公共配置挂载分别指向 `deployment/keycloak/` 和 `deployment/observability/`。保留私有覆盖内容，核对最终挂载的来源、文件摘要和容器内目标。原有恢复点仍按旧路径重放。Agent 源码构建以仓库根为上下文并使用 `backend/Dockerfile`。
 
-从 v1.0.0 跨版本升级时，还需准备好[首次安装](../README.md)所用的工具和依赖构建输入。除三个应用镜像外，核心部署需要核对五个本地依赖。完整观测栈还要核对 Grafana。保留原有数据卷和挂载路径。
+从 v1.0.0 跨版本升级时，还需准备好[首次安装](../README.md)所用的工具和依赖构建输入。除三个应用镜像外，核心部署需要核对本地构建的数据库、身份服务、对象存储、向量索引、扫描与初始化角色等依赖。完整观测栈还要核对 Grafana。保留原有数据卷和挂载路径。本版已独立验证隔离恢复与匿名新装，现役环境的日常升级验收仍待完成。不能将隔离副本中的恢复结果当作原环境已处理。
 
 | 依赖 | 核对项 |
 | --- | --- |
 | MinIO 和 Redis | 沿用了原标签。MinIO 更新了 Silo 的 Go 依赖和 BusyBox r35 构建，Redis 的 BusyBox、busybox-binsh 和 ssl_client 更新至 1.37.0-r24。仅当实际镜像与本版构建记录和运行包清单一致时才可复用。 |
-| etcd、Milvus 和 Keycloak | 两个 Go 服务更新了共用的网关依赖，身份服务更新了系统库。检查原覆盖文件没有把新标签改回旧镜像。 |
+| etcd、Milvus 和 Keycloak | 两个 Go 服务更新了共用的网关依赖，身份服务升级到 Keycloak 26.8.4。保持独立身份库和原账号/权限，检查原覆盖文件没有把新标签改回旧镜像。 |
+| PostgreSQL（业务与身份库）、storage-init、ClamAV、alert-token-init | 按目标版本构建记录核对本地配方与软件包清单；同名旧标签不是复用依据。保留独立数据卷、挂载和原告警配置。 |
 | Grafana（完整观测栈） | 使用本地构建的 `deepresearch-grafana-source:20261222`，在 13.2.8 上重建 CSV 模块。保留原镜像和 `grafana-data` 卷的恢复点。 |
 
-1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。若使用[生产覆盖](#配置档与资源边界)，将本次启动路径改为 `deployment/compose/compose.production.yaml`，不要修改已冻结的回退配置。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v102-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
+1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。若使用[生产覆盖](#配置档与资源边界)，将本次启动路径改为 `deployment/compose/compose.production.yaml`，不要修改已冻结的回退配置。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v103-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
 2. 根据升级前各容器的实际镜像 ID 为旧镜像保留独立的本机回退标签，保存旧标签与 ID 的对照。尤其要在构建前保护 MinIO 和 Redis 同名标签指向的旧内容。核实 MinIO 的业务挂载和镜像声明的 `/data` 卷，记录并保留原匿名卷的实际名称。依赖没有匹配的构建记录时，先准备 MinIO，再构建 Milvus。新版本要求两个镜像使用同一份 curl 8.24.0。旧镜像即使标签相同，也要核对[二进制摘要](../deployment/security/milvus-noble-20261225-shared-curl-identity.json)。
 
    在目标版本的完整 Git 检出中，先设置 PowerShell 数组 `$prepareArgs`。将上述项目名和环境文件分别传给 `--project-name` 和 `--env-file`，其余覆盖文件按顺序逐一传给 `--compose-file`。省略启动器已包含的根编排和核心栈文件。启用完整观测时追加 `--observability`，一次准备 Grafana 和核心依赖。分别核对启动器与原编排参数解析出的服务。
 
    ```powershell
    uv run --frozen --no-dev python scripts/local.py prepare @prepareArgs
-   docker compose --parallel 1 @deployment build redis etcd milvus keycloak
+   docker compose --parallel 1 @deployment build postgres keycloak-postgres etcd milvus keycloak redis storage-init clamav alert-token-init
    ```
 
    准备完成后，核对实际镜像和挂载。启用 [Grafana](container-packages.md#完整观测栈) 时确认有效配置没有指回旧标签。
 
 3. 在隔离副本上确认 Redis 持久数据、队列、对象存储、etcd 键空间、Milvus 集合和索引、Keycloak 身份库和原有角色映射，验证旧镜像能读取演练后的数据。单独核对过期键与服务运行产生的元数据。
 4. 确认依赖镜像就绪，执行 `docker compose @deployment config --quiet` 和 `docker compose @deployment pull agent backend web`，核对拉取的镜像与目标摘要。执行 `docker compose @deployment up -d --no-build --pull never --wait --wait-timeout 600`，再以 `docker compose @deployment ps -a` 检查一次性作业和常驻服务。启用 Grafana 时，对照构建收据检查实际运行的镜像 ID，打开原有仪表板并验证 CSV 导出。
-5. 对照升级前的业务库与身份库，核实研究任务及状态、报告和引用、成员关系、授权、资料与向量索引、身份账号及角色映射。区分迁移、会话、审计及新业务引起的变化。无法解释的差异先保留证据并暂停开放写入。
+5. 对照升级前的业务库与身份库，核实研究任务及状态、报告和引用、成员关系、授权、资料与向量索引、身份账号及角色映射。区分迁移、会话、审计及新业务引起的变化。无法解释的差异先保留证据并暂停开放写入。已有身份域需要合法的管理入口完成身份与权限复验，不以隔离新账号或另一个环境的登录结果替代。
 6. 使用隔离合成数据检查登录、权限、索引、检索、研究与报告。真实服务调用另按授权验证，分别记录调用、缓存、降级、费用和回答质量。`partial` 只计为部分回答。保留维护窗口需要的恢复材料，清理后复核服务可以独立启动，恢复约定的启停状态。
 
 ### 旧版服务凭据迁移

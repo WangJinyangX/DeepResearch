@@ -2,6 +2,42 @@
 
 这些记录描述对应日期的验收，不代表当前版本的自动验证结果。当前使用方法见 [README](../README.md)。
 
+## v1.0.3 维护与发布边界
+
+本版本的维护原因是 Ubuntu 官方软件源提供的旧固定包发生变化：原 [文档 PR #66](https://github.com/WangJinyangX/DeepResearch/pull/66) 的两项真实检查在 Jammy legacy 构建中因 curl/libcurl4 7.81.0-1ubuntu1.32 不可获取而失败，非文档内容导致。[Ubuntu USN-9929-1](https://ubuntu.com/security/notices/USN-9929-1)公布适用后续维护版本。按[原源配方修复 #67](https://github.com/WangJinyangX/DeepResearch/pull/67)，两个同版 .33 官方 amd64 软件包的签名发布索引、长度、SHA-256、固定快照和对应源码及版权依据已核验，使用原安全门的准确包输入与版本检查。
+
+维护仅涉及本地 Milvus 的 legacy 中间镜像和对应构建依赖；保留原 Noble 运行时的独立健康客户端及应用业务输入。第一轮维护的[完整质量检查](https://github.com/WangJinyangX/DeepResearch/actions/runs/52409646192)保留 1 项失败（工作流注释与实际命令选择条件重名），5098 项通过；原[安全构建](https://github.com/WangJinyangX/DeepResearch/actions/runs/52409646277)实际复用经核验 native 缓存，原失败的 Milvus legacy 构建步骤（job 162118429094，第 7 步）实际成功，未把该轮剩余未完成的检查说成通过。等义修正注释后，维护 PR 最终头的[CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/52412738633) 7/7、[Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/52412738600) 22/22 全部真实通过：完整质量 5099 项通过、9 项跳过、29 个子测试通过；真实组件测试 6 项通过，实际恢复中 Redis 只读及 Milvus 就绪恢复通过；两份 .33 包实际通过各自 SHA-256 和安装版本检查，Noble 最终镜像全级别扫描与原精确技术处置门通过（56 项技术处置，未解决 0，原报告未改，不等同零原始发现）。该独立维护已合入主线；上述结果不替代新正式发行源码的适用检查。对应新提交的实际全门、正式 Release/镜像身份（若复用原编译内容，保留原源码/制品身份）、新装与已有环境正常升级的结果按实际完成后记录；不把之前 v1.0.2 的完整业务、真实调用、恢复或历史数据专项写成本次新增结果。不覆盖历史公开 Tag、附件或镜像。
+
+<a id="v102-delivery"></a>
+
+## v1.0.2 交付与验收
+
+[正式版](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2)于 2026-12-29（北京时间）公开，固定源码 [82a6f2a](https://github.com/WangJinyangX/DeepResearch/commit/82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37)。[CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/52197721045) 7/7、[Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/52197721055) 22/22、同提交手动运行的[观测规则](https://github.com/WangJinyangX/DeepResearch/actions/runs/52198040342) 1/1 实际通过。原[候选构建 R4](https://github.com/WangJinyangX/DeepResearch/actions/runs/52207396919)生成对应源码、许可证与三个应用制品，已核其实际归档内容；发布不再重新构建应用。
+
+先交付对应源码，再交付应用归档。[原推广作业](https://github.com/WangJinyangX/DeepResearch/actions/runs/52374267464)从公开入口真实获取并核验 44 个附件，总计约 1.36 GB 的长度、SHA-256 和完整归档；三应用镜像匿名 Registry 身份与候选一致。[固定镜像和许可材料](container-packages.md#v102-启动入口)列出不可变 Linux/amd64 引用。[实际发布清单](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.2/publication-manifest.json)和[源码收据](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.2/source-receipt.json)随正式版保留。Agent 原始扫描 121 处匹配（89 个不同标识；HIGH 10、MEDIUM 62、LOW 27、UNKNOWN 22），按对应制品和准确技术适用性处置，原报告保留；Backend/Web 原始匹配为 0，已核验的制品秘密扫描为 0。发布前平台快照仍有 Dependabot 1、Code scanning 9、Secret scanning 0（包括 Pillow 相关告警；回移与适用性见[原生依赖](source-release.md#原生依赖)），工作流通过不表示告警已全部关闭，也不表示零风险。
+
+### 业务和质量验收
+
+19 个原定业务选择器均取得实际证据：14 个原严格业务标准通过；4 个原测试失败但另有符合产品设计的限定行为验证；1 个原包装检查失败而独立实际等效 30 分钟负载通过。按 17 项需求归并为 12 / 4 / 1。没有将人工按照原标准执行的用例记为自动化 consumer 已通过；历史失败、原未执行断言与限定判定分别保留。
+
+| 范围 | 实际结果及边界 |
+| --- | --- |
+| 普通联网与内部研究 | 实际核心及观测环境验证，含真实 PostgreSQL、Redis、OIDC 和内部资料研究；Redis、OIDC 的原完整质量断言未通过，报告如实保留部分结果和未答项。 |
+| 定向补查与资料生命周期 | 正常补查和故意缺证题均按原标准运行；任务终态与完整性分开，证据只支持部分内容时保留 `partial`。版本、原报告及独立审核验证通过。原缺证状态断言失败，随后 UI 禁用断言未执行，限定行为仅计实际有证部分。 |
+| Worker、Redis、Milvus 与修订 | 实际同研究任务恢复并复用检查点；原 Compose 操作意外重新执行四个一次性作业，失败记录保留。Redis 故障中的实际写入请求返回 503，未接纳新任务、未增加调用；不宣称当时实际测得读取成功。Milvus 故障期间保留本地来源关键词回退并恢复向量服务。重复文档更新被拒，修改后同文档新版本成功，原待审核报告的陈旧版本批准被拒，原状态保留；不称该混合原用例全过。 |
+| 候选及留出验证 | 两个固定原候选/holdout 受控用例均通过。同一实际隔离环境完成完整 1812.697 秒等效稳定性负载，82 项研究全部完成，98 个索引版本就绪，86 次实际任务重叠；无错误、取消或新外部调用。原准备失败及独立包装器的路径格式失败仍保留，未重写成原自动测试通过。 |
+| 优化与产品 | 实际验证故障降级与恢复、来源和修订快照、角色及检索范围、取消与重试；两个固定真实优化题均完成并经独立受控审核发布到隔离环境，每题 3/3 已核陈述受支持，但原问题仍有未答项。公共研究聚焦补查与失败边界、内部资料版本和独立审核及撤权两个原产品用例通过。受控用例未触发额外外部请求。 |
+
+本轮实际真实供应商 HTTP 200 共 101 次，应用账本均已知并结算：原四个真实研究题 71 次（输入 516,756 / 输出 30,068 Token），两个补查题 14 次模型（16,927 / 1,668），两个固定真实优化题共 16 次（12 次模型及 4 次嵌入，合计 17,261 / 2,251，其中模型 16,980 / 2,251、嵌入 281 / 0）。另有 2 次本地嵌入夹具请求，单独列计，不计入真实供应商次数。预留 Token、工作台任务内模型响应计数与供应商账单不是同一概念；实际供应商发票未知。个别嵌入的供应商输出字段原为空，应用按既有规则记作 0，不据此推断费用。没有为使 `partial` 变成 `complete` 重复真实请求。
+
+### 恢复、公开新装与后续边界
+
+完整 17 项原冷数据材料通过物理核验；在隔离恢复副本验证 25 角色、同身份重启、代表性旧报告与引用、身份/资料权限、检索和撤权。两项对象早于本轮迁移已缺失，仅在隔离副本按原登记摘要的唯一同字节来源条件恢复，未覆盖对象、未更改原 SQL 或 ACL。其余原数据及原账本按实际证据核对；etcd 历史修订压缩的原比较限制与启动/会话等技术性元数据变化保留，不能宣称全部原始字节相等。正式非 Latest 的 12 项隔离兼容资格经独立验收通过；并非现役环境已升级。
+
+正式三镜像从公开 GHCR 入口实际匿名拉取，核对 manifest、配置及 22 / 9 / 11 层。两次 Git 克隆失败后，使用[固定提交归档](https://github.com/WangJinyangX/DeepResearch/archive/82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37.zip)核对源码身份，在已核验运行依赖下安装。首次观测与原通用浏览器自动验收失败保留，原因未确定；同一个真实隔离核心栈的独立普通业务等效验收最终通过。17 角色中四个一次性作业只执行一次，13 个常驻角色同 ID 重启后已观察到工作空间保留；完成后隔离栈安全停止，无新增外部调用/通知。这不是从零编译全部依赖、Git 克隆通过或原自动验收全绿的证明。
+
+在上述 v1.0.2 交付记录时，该正式版为非预发行版、非 Latest；现役环境的日常升级、清理后复验与 Latest 推广尚未完成，原日常未因这次隔离安装而更改。生产部署须按[独立生产验收清单](production-readiness.md)逐环境核实。
+
 ## 2026-12-26 v1.0.1
 
 [正式版](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.1)对应提交 [b4bd48e](https://github.com/WangJinyangX/DeepResearch/commit/b4bd48e0c98536f142c0c15243b377991700c2f5)。[CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/51925790708)、[Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/51925790657) 和[镜像发布](https://github.com/WangJinyangX/DeepResearch/actions/runs/51940685621)完成。按摘要核对了 46 个附件并匿名拉取三个应用镜像。默认栈从空卷启动，只验证初始化、就绪和未登录访问限制。以下真实调用来自另一套隔离环境，使用合成身份。
