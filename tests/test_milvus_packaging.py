@@ -25,13 +25,68 @@ def test_legacy_recipe_uses_host_archive_and_keeps_frozen_checksum():
     assert 'COPY --from=milvus-source /source.tar.gz /source/source.tar.gz' in recipe
     assert source['url'] not in recipe
     assert f"'{source['sha256']}  source.tar.gz' | sha256sum -c -" in recipe
-    assert 'COPY --from=milvus-legacy-packages /libc-bin.deb /libc6.deb /tmp/' in recipe
+    assert 'COPY --from=milvus-legacy-packages /libc-bin.deb /libc6.deb /curl.deb /libcurl4.deb /tmp/' in recipe
     for name, digest in legacy.JAMMY_GLIBC_PACKAGES.items():
         assert f"'{digest}  /tmp/{name}.deb'" in recipe
         assert f'{name}={legacy.JAMMY_GLIBC_VERSION}' not in recipe
-    assert ' && rm -f /tmp/libc-bin.deb /tmp/libc6.deb \\' in recipe
+    version_format = '${Version}'
+    for name, digest in legacy.JAMMY_CURL_PACKAGES.items():
+        assert f"'{digest}  /tmp/{name}.deb'" in recipe
+        assert f'{name}={legacy.JAMMY_CURL_VERSION}' not in recipe
+        assert f"dpkg-query -W -f='{version_format}' {name}" in recipe
+    assert 'curl=7.81.0-1ubuntu1.32' not in recipe
+    assert ' && rm -f /tmp/libc-bin.deb /tmp/libc6.deb /tmp/curl.deb /tmp/libcurl4.deb ' in recipe
     with pytest.raises(ValueError, match='must match the frozen recipe'):
         legacy.snapshot_recipe({**source, 'sha256': '0' * 64})
+
+
+
+def test_jammy_curl_package_lock_matches_signed_provenance():
+    lock = json.loads((ROOT / 'deployment/vendors/milvus/jammy-curl-20261228/source.lock.json').read_bytes())
+    assert lock['version'] == legacy.JAMMY_CURL_VERSION == '7.81.0-1ubuntu1.33'
+    assert lock['architecture'] == 'amd64'
+    assert {name: item['sha256'] for name, item in lock['packages'].items()} == legacy.JAMMY_CURL_PACKAGES
+    for name, item in lock['packages'].items():
+        filename = f'{name}_{legacy.JAMMY_CURL_VERSION}_amd64.deb'
+        assert item['snapshot_url'] == f'{legacy.JAMMY_CURL_SNAPSHOT}/{filename}'
+        assert item['publisher_security_url'] == f'{legacy.JAMMY_CURL_SECURITY}/{filename}'
+    assert 'libcurl4 (= 7.81.0-1ubuntu1.33)' in lock['packages']['curl']['depends']
+
+
+@pytest.mark.parametrize('valid', [True, False])
+def test_jammy_curl_packages_use_locked_https_snapshot_and_digest(tmp_path, monkeypatch, valid):
+    from subprocess import CompletedProcess
+
+    bodies = {'curl': b'exact curl', 'libcurl4': b'exact libcurl4'}
+    monkeypatch.setattr(legacy, 'PACKAGES', {})
+    monkeypatch.setattr(legacy, 'JAMMY_GLIBC_PACKAGES', {})
+    monkeypatch.setattr(legacy, 'JAMMY_CURL_PACKAGES', {
+        name: hashlib.sha256(body).hexdigest() for name, body in bodies.items()
+    })
+    calls = []
+
+    def download(command):
+        url = command[-1]
+        assert command[command.index('--proto') + 1] == '=https'
+        assert command[command.index('--proto-redir') + 1] == '=https'
+        basename = url.rsplit('/', 1)[1]
+        name = basename.split('_', 1)[0]
+        assert url == f'{legacy.JAMMY_CURL_SNAPSHOT}/{name}_{legacy.JAMMY_CURL_VERSION}_amd64.deb'
+        Path(command[command.index('--output') + 1]).write_bytes(bodies[name] if valid else b'wrong')
+        calls.append(url)
+        return CompletedProcess(command, 0)
+
+    monkeypatch.setattr(legacy.subprocess, 'run', download)
+    if not valid:
+        with pytest.raises(ValueError, match='Ubuntu publisher package checksum differs'):
+            legacy.prepare_packages(tmp_path)
+        assert not (tmp_path / 'curl.deb').exists()
+        assert len(calls) == 1
+        return
+    legacy.prepare_packages(tmp_path)
+    legacy.prepare_packages(tmp_path)
+    assert len(calls) == 2
+    assert all((tmp_path / f'{name}.deb').read_bytes() == body for name, body in bodies.items())
 
 
 @pytest.mark.parametrize('valid', [True, False])
@@ -267,10 +322,13 @@ def test_native_cache_rejects_wrong_inputs_or_changed_archive(tmp_path):
     moved = 'milvus-native-v1-linux-amd64-f9708002020e9a34607d3cd7e57b524e23d9bc658f50750b823bfb5b8265f371-'
     assert run('verify', PREFIX=first, MATCH=restored, PREVIOUS=restored) != 0
     assert run('verify', PREFIX=moved, MATCH=restored, PREVIOUS=restored) == 0
+    curl_maintained = 'milvus-native-v1-linux-amd64-06035509f6ebc024a4ff40de4afa04b01533a4660564e01638e36ecd1219e6f2-'
+    assert run('verify', PREFIX=curl_maintained, MATCH=restored, PREVIOUS=restored) == 0
     handoff = dict(line.split('=', 1) for line in output.read_text().splitlines())
     assert handoff['cache_key'] == restored
     assert handoff['sha256'] == hashlib.sha256(b'original').hexdigest()
     assert run('verify', PREFIX=moved, MATCH=previous, PREVIOUS=previous) != 0
+    assert run('verify', PREFIX=curl_maintained, MATCH=previous, PREVIOUS=previous) != 0
     assert run('verify', PREFIX=first, MATCH=key, PREVIOUS=key) != 0
     archive.write_bytes(b'changed')
     assert run('verify', PREFIX=moved, MATCH=restored, PREVIOUS=restored) != 0
