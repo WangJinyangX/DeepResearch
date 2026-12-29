@@ -1,0 +1,69 @@
+{
+  "schema": "ubuntu-jammy-milvus-legacy-curl-inputs-v1",
+  "scope": "Only the Jammy legacy Milvus intermediate runtime-security stage. The final Noble Milvus runtime uses its own fixed health client and copies the Milvus payload, tini and rdkafka evidence from the legacy image. No change to any published application image or historical tag.",
+  "advisory": "https://ubuntu.com/security/notices/USN-9929-1",
+  "source_package": "curl",
+  "version": "7.81.0-1ubuntu1.33",
+  "architecture": "amd64",
+  "ubuntu_archive_verification": {
+    "archive_signing_key_fingerprint": "F6ECB3762474EDA9D21B7022871920D1991BC93C",
+    "inrelease_url": "https://security.ubuntu.com/ubuntu/dists/jammy-security/InRelease",
+    "inrelease_sha256": "0d0f5e869813e15409cfbc2b2ea30d6c40f69a8fea4b1fdb6fe34e7aaa55d2b4",
+    "inrelease_signed_date": "2026-12-28T15:25:11+00:00",
+    "valid_until": null,
+    "binary_index_url": "https://security.ubuntu.com/ubuntu/dists/jammy-security/main/binary-amd64/by-hash/SHA256/1e28770844c51396b71b0c1dd8f1d0cf16998c7079ada5dd9981f6ce8c498521",
+    "binary_index_path": "main/binary-amd64/Packages.xz",
+    "binary_index_sha256": "1e28770844c51396b71b0c1dd8f1d0cf16998c7079ada5dd9981f6ce8c498521",
+    "binary_index_bytes": 3871700
+  },
+  "corresponding_source_index": {
+    "signed_index_url": "https://security.ubuntu.com/ubuntu/dists/jammy-security/main/source/by-hash/SHA256/47d78aa833f43a6cb6f4555b8ed28f958544ea1aaf9c66710140ac22ef8309d0",
+    "signed_index_sha256": "47d78aa833f43a6cb6f4555b8ed28f958544ea1aaf9c66710140ac22ef8309d0",
+    "signed_index_bytes": 396848
+  },
+  "packages": {
+    "curl": {
+      "filename": "pool/main/c/curl/curl_7.81.0-1ubuntu1.33_amd64.deb",
+      "bytes": 194088,
+      "sha256": "bb238df83a7ce3a57e3754a39ec71da172e5676ec520ecfbd08d6d6fecfb8f86",
+      "snapshot_url": "https://snapshot.ubuntu.com/ubuntu/20261228T160000Z/pool/main/c/curl/curl_7.81.0-1ubuntu1.33_amd64.deb",
+      "publisher_security_url": "https://security.ubuntu.com/ubuntu/pool/main/c/curl/curl_7.81.0-1ubuntu1.33_amd64.deb",
+      "depends": "libc6 (>= 2.34), libcurl4 (= 7.81.0-1ubuntu1.33), zlib1g (>= 1:1.1.4)"
+    },
+    "libcurl4": {
+      "filename": "pool/main/c/curl/libcurl4_7.81.0-1ubuntu1.33_amd64.deb",
+      "bytes": 293778,
+      "sha256": "74a259e6765be6ddf6b56b81b2850000ede99dcbae346a59ccc625d636c6edd0",
+      "snapshot_url": "https://snapshot.ubuntu.com/ubuntu/20261228T160000Z/pool/main/c/curl/libcurl4_7.81.0-1ubuntu1.33_amd64.deb",
+      "publisher_security_url": "https://security.ubuntu.com/ubuntu/pool/main/c/curl/libcurl4_7.81.0-1ubuntu1.33_amd64.deb",
+      "depends": "libbrotli1 (>= 0.6.0), libc6 (>= 2.34), libgssapi-krb5-2 (>= 1.17), libidn2-0 (>= 0.6), libldap-2.5-0 (>= 2.5.4), libnghttp2-14 (>= 1.12.0), libpsl5 (>= 0.16.0), librtmp1 (>= 2.4+20131018.git79459a2-3~), libssh-4 (>= 0.9.0), libssl3 (>= 3.0.0~~alpha1), libzstd1 (>= 1.4.0), zlib1g (>= 1:1.1.4)"
+    }
+  },
+  "corresponding_source": {
+    "curl_7.81.0.orig.tar.gz": {
+      "sha256": "ac8e1087711084548d788ef18b9b732c8de887457b81f616fc681d1044b32f98",
+      "bytes": 4188040,
+      "publisher_security_url": "https://security.ubuntu.com/ubuntu/pool/main/c/curl/curl_7.81.0.orig.tar.gz"
+    },
+    "curl_7.81.0.orig.tar.gz.asc": {
+      "sha256": "e0f0053bef0afd5c8bed7973f94f92a731c91b9152d64ce9c55fd3bb633aa735",
+      "bytes": 488,
+      "publisher_security_url": "https://security.ubuntu.com/ubuntu/pool/main/c/curl/curl_7.81.0.orig.tar.gz.asc"
+    },
+    "curl_7.81.0-1ubuntu1.33.debian.tar.xz": {
+      "sha256": "d0c370b054adb1e0f2d4d519608a662fb5ffc334321cc7230ef8d4246c612080",
+      "bytes": 119548,
+      "publisher_security_url": "https://security.ubuntu.com/ubuntu/pool/main/c/curl/curl_7.81.0-1ubuntu1.33.debian.tar.xz"
+    },
+    "curl_7.81.0-1ubuntu1.33.dsc": {
+      "sha256": "061dcdde66e2a09bacde8252d167827c07ce967251c7c54c065403e4d4096706",
+      "bytes": 3172,
+      "publisher_security_url": "https://security.ubuntu.com/ubuntu/pool/main/c/curl/curl_7.81.0-1ubuntu1.33.dsc"
+    }
+  },
+  "license": {
+    "member": "debian/copyright",
+    "sha256": "d8fef27baefaf797112424a88959cfc1122b884cdfe215e84e4c07df49a35189",
+    "bytes": 11400
+  }
+}
