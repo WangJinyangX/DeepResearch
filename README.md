@@ -91,7 +91,7 @@ Spring Boot 校验身份和空间权限，管理业务事务、研究命令和�
 
 ## v1.0.3 快速上手
 
-以下命令对应 [v1.0.3 版本入口](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.3)。先确认正式发布页已公开、标签和三个 Linux/amd64 镜像摘要齐备，再使用该版本的镜像命令。已有部署请先阅读[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。历史 [v1.0.2 正式版](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 的镜像和附件保留，但其冷构建的旧 Jammy 包固定版本已被 Ubuntu 软件源替换；不要把旧版实际匿名安装证据当作新版本验收。
+以下命令对应 [v1.0.3 版本入口](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.3)。v1.0.3 已正式公开，源码 Tag、三个 Linux/amd64 应用镜像摘要及 44 份附件均已实际核验；启动前请以版本页上的不可变摘要为准。已有部署请先阅读[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。历史 [v1.0.2 正式版](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 的镜像和附件保留，但其冷构建的旧 Jammy 包固定版本已被 Ubuntu 软件源替换；不要把旧版实际匿名安装证据当作新版本验收。
 
 以下命令用于 Windows PowerShell 和 Docker Desktop 的 Linux/amd64 引擎。准备 Git、Python 3.11.5 至 3.13、uv、Compose v2，以及编译 meteorjson 和 Pillow 所需的 [Rust 1.95 或更高版本、Cargo 和 C 工具链](docs/source-release.md#原生依赖)。首次安装还会构建 Milvus 的 C++ 依赖和 GCC 14.4.0 运行库，需要能访问固定上游源码和 Go 模块代理。
 

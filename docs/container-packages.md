@@ -4,9 +4,15 @@
 
 ## v1.0.3 启动入口
 
-[快速上手](../README.md#v103-快速上手)和[应用镜像覆盖](../deployment/compose/compose.packages.yaml)对应 `v1.0.3`。使用前在[版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.3)核对实际正式源码、三个 Linux/amd64 平台 manifest 摘要、对应源和许可材料；尚未公开或摘要未齐时，不要将历史制品或候选名冒充正式镜像。新发行最终附件与不可变摘要以该版本实际发布记录为准。
+[快速上手](../README.md#v103-快速上手)和[应用镜像覆盖](../deployment/compose/compose.packages.yaml)对应已正式公开的 [v1.0.3](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.3)，源码 Tag 指向 `db559e5c5725ff45d9c991ba1eab84e770506e73`。44 份正式附件、[发布清单](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.3/publication-manifest.json)和[对应源码收据](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.3/source-receipt.json)均已核验。三套 Linux/amd64 公开应用镜像的不可变引用如下：
 
-本次维护的是 Milvus 的本地 legacy 中间构建依赖，见[固定 Ubuntu 来源](../deployment/vendors/milvus/jammy-curl-20261228/source.lock.json)。三应用镜像若精确复用原编译内容，必须保留真实原构建身份并在新发布清单重新绑定发行来源、核验实际制品，不能把旧资料说成新编译。角色映射见下文历史表（同一 Agent 包覆盖相同角色），核心仍为 17 角色，观测为 25 角色。
+- Agent：`ghcr.io/wangjinyangx/deepresearch-agent@sha256:97745ee85762ffeb1521e7366ca6c33a1b6e0d43019f55c0e59bf6085940c8d9`
+- Backend：`ghcr.io/wangjinyangx/deepresearch-backend@sha256:2d8da6a4f979490d16a5cfe7fd29c779a4ec2200cebb9d89b3abc21671e3cc29`
+- Web：`ghcr.io/wangjinyangx/deepresearch-web@sha256:71beef917daed5e186b05b91d70e88b898727d1b96c54ee0d0c52fc3ea0b64d0`
+
+上述 v1.0.3 标签已实际公开，匿名 registry manifest、原始 config 和 22/9/11 个有序 DiffID 均与 v1.0.2 对应制品完全一致。
+
+本次维护的是 Milvus 的本地 legacy 中间构建依赖，见[固定 Ubuntu 来源](../deployment/vendors/milvus/jammy-curl-20261228/source.lock.json)。三应用镜像精确复用原 v1.0.2 已验收的实际编译内容（原构建提交 `82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37`、原 OCI 构建版本及镜像内许可材料保持不变），在新发布清单重新绑定 v1.0.3 发行来源，并从真实发布物重新扫描与核验，不是新编译的三应用镜像。角色映射见下文历史表（同一 Agent 包覆盖相同角色），核心仍为 17 角色，观测为 25 角色；Milvus 仍按正式源码中的固定配方准备，不是第四个公开应用包。
 
 ## v1.0.2 启动入口
 
