@@ -1,18 +1,18 @@
 # 源码发布与本地运行
 
-本页以已公开的 [`v1.0.2`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 为版本入口，对应[固定源码提交 82a6f2a](https://github.com/WangJinyangX/DeepResearch/commit/82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37)。三个应用镜像及 44 个分发附件已经正式发布并核验，既有部署的本地日常升级验收仍待完成，Latest 保持 v1.0.1。[v1.0.1 原版安装说明](https://github.com/WangJinyangX/DeepResearch/blob/v1.0.1/README.md#v101-快速上手)继续保留。各版本的 Dockerfile、Compose 和构建脚本应配套使用。
+本页以 [`v1.0.3`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.3) 为维护版本入口，正式发布及三个镜像摘要以实际版本页为准；尚未发布时不要执行该版本的镜像拉取。历史 [`v1.0.2`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 的 44 个附件与三个已验镜像保留，旧源码冷构建固定包缺失的事实见[维护记录](delivery-history.md#v103-维护与发布边界)。各版本的 Dockerfile、Compose 和构建脚本应配套使用。
 
 ## 克隆后启动
 
 需要 Git、Python 3.11.5 至 3.13、uv 和 Linux/amd64 Docker Engine（含 Compose v2）。Windows 使用 Docker Desktop 的 Linux 容器。Java、Node.js 和容器内的应用依赖由 Docker 构建。首次构建需要联网下载上游镜像、源码和依赖。宿主机还会运行 `uv run`，请先检查[原生依赖](#原生依赖)。
 
 ```powershell
-git clone --config core.autocrlf=false --branch v1.0.2 https://github.com/WangJinyangX/DeepResearch.git
+git clone --config core.autocrlf=false --branch v1.0.3 https://github.com/WangJinyangX/DeepResearch.git
 cd DeepResearch
 python scripts/local.py init
 ```
 
-本版实际匿名安装验收改用[固定提交源码归档](https://github.com/WangJinyangX/DeepResearch/archive/82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37.zip)（两次 Git 克隆未成功），核对归档的源码文件身份后，使用已核验的运行依赖完成核心栈。归档不包含完整 Git 历史；需要冷构建或历史构建输入的路线仍须完整 Git 检出。真实安装范围和失败记录见[交付与验收](delivery-history.md#v102-交付与验收)。源码归档也不是全部第三方对应源码，后者按[分发清单](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.2/publication-manifest.json)获取。
+历史 v1.0.2 实际匿名新装改用[固定提交源码归档](https://github.com/WangJinyangX/DeepResearch/archive/82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37.zip)（两次 Git 克隆未成功），核对源码身份后使用已核验的运行依赖完成核心栈。归档不含完整 Git 历史，不能替代冷构建及历史输入的完整检出。该历史结果不是 v1.0.3 新装；[原交付记录](delivery-history.md#v102-交付与验收)与[对应源码分发清单](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.2/publication-manifest.json)保留。
 
 初始化只在 `.env` 不存在时创建配置，生成独立的数据库、存储和管理端密码，不输出其值。已有 `.env` 原样保留；生成器的原配置副本 `.env.before-service-roles` 也只留在本机。填写 `LLM_API_KEY`、`EMBEDDING_API_KEY`；新配置的 GPT 重排复用 `LLM_API_KEY`。仅启用 HTTP 重排时需要独立的 `RERANKER_API_KEY`，关闭重排时设置 `RERANKER_ENABLED=false`。
 
@@ -31,7 +31,7 @@ python scripts/local.py init
 
 数据库、存储和管理端凭据自动生成。需要平台治理时将身份服务的账号 `sub` 填入 `PLATFORM_OPERATOR_SUBJECTS`，多个值用逗号分隔。已有索引需保留原嵌入配置，变更前先做[影子索引迁移](production-readiness.md#历史索引迁移与回退)。
 
-联网搜索有两层等待配置：`WEB_SEARCH_TIMEOUT_SECONDS` 限制一次完整搜索，`REQUEST_TIMEOUT_SECONDS` 限制其中一次供应商 HTTP 请求。`v1.0.2` 的新安装模板和 Compose 缺省值均为 120 秒；已有 `.env` 不会自动重写，显式配置的较短等待仍会生效，需维护者按实际需要同时调整两者。较短的外层等待会先取消仍在执行的请求；2026-11-13 的隔离测试保留了外层 20 秒、请求级 120 秒的超时失败，不能只提高请求级等待就认为搜索可等待 120 秒。取消后若未收到响应，供应商执行和费用仍未知，保留预留并核实后再决定是否发起新请求；增加等待时间不改变引用、事实或质量门槛，也不保证供应商会在时限内成功。
+联网搜索有两层等待配置：`WEB_SEARCH_TIMEOUT_SECONDS` 限制一次完整搜索，`REQUEST_TIMEOUT_SECONDS` 限制其中一次供应商 HTTP 请求。从 `v1.0.2` 起的新安装模板和 Compose 缺省值均为 120 秒；已有 `.env` 不会自动重写，显式配置的较短等待仍会生效，需维护者按实际需要同时调整两者。较短的外层等待会先取消仍在执行的请求；2026-11-13 的隔离测试保留了外层 20 秒、请求级 120 秒的超时失败，不能只提高请求级等待就认为搜索可等待 120 秒。取消后若未收到响应，供应商执行和费用仍未知，保留预留并核实后再决定是否发起新请求；增加等待时间不改变引用、事实或质量门槛，也不保证供应商会在时限内成功。
 
 补齐服务凭据时支持 Windows UTF-8 BOM 配置；重复键按 Compose 的最后一次赋值判断，只补齐最终为空的值，不轮换最终已填写的密码。首次修改前的副本按原始字节保留，再次运行不会覆盖它。
 
@@ -44,7 +44,7 @@ python scripts/local.py stop
 
 工作台默认 `http://localhost:8080`，Keycloak 管理台 `http://localhost:8180/admin`，管理员为 `admin`，密码从私密 `.env` 的 `KEYCLOAK_ADMIN_PASSWORD` 读取。工作台使用本地 IdP 注册的业务账号，不能拿 Keycloak 管理台账号直接当业务账号。
 
-完整观测栈使用 `start --observability`，停止时同样加 `--observability`。`v1.0.2` 会先准备 MinIO 和 Milvus，观测模式再准备 Grafana，具体入口见下文。`--project-name`、`--env-file` 和重复的 `--compose-file` 用于明确指定项目与覆盖配置，启动和停止须使用同一套参数。已有日常部署应沿用原项目名、端口覆盖和 Compose 文件。
+完整观测栈使用 `start --observability`，停止时同样加 `--observability`。`v1.0.3` 会先准备 MinIO 和 Milvus，观测模式再准备 Grafana，具体入口见下文。`--project-name`、`--env-file` 和重复的 `--compose-file` 用于明确指定项目与覆盖配置，启动和停止须使用同一套参数。已有日常部署应沿用原项目名、端口覆盖和 Compose 文件。
 
 `check` 只核对必需配置、Docker 平台、Compose 解析及所选 profile，不验证 API Key 是否有效，也不发出模型请求或构建镜像。`start` 默认构建；`--no-build` 仅用于已有匹配镜像的环境，不代表本次重新构建过。完整观测栈的 `--no-build` 还会检查固定依赖的实际镜像和构建收据，缺失或不符时启动失败。
 
@@ -79,7 +79,7 @@ python scripts/local.py init
 
 ## 运行依赖如何获取
 
-`v1.0.2` 的源码启动器使用 `scripts/build_minio_alpine_20261121.py` 准备 `deepresearch-minio-alpine:20261121`，用 `scripts/build_milvus_legacy.py` 从固定 Ubuntu 快照取得三个原版 Jammy SASL 构建包并构建 `deepresearch-milvus-legacy:20261122`，并从固定的 Milvus 与 GCC 源码构建 `deepresearch-milvus-native:20261205`。Compose 使用两份本地输入组装 Milvus。编译器签名、补丁和依赖归档摘要见[原生构建锁定清单](../deployment/vendors/milvus/runtime-20261205/source.lock.json)。启用观测并构建时，启动器先通过 `scripts/ci_reviewed_image_cache.py run --artifact grafana` 在独立目录准备和核验历史构建输入，再运行 `scripts/build_grafana_20261211.py` 构建 Grafana 13.2.8。请保留完整 Git 历史，冷构建需要读取历史提交及按摘要固定的上游镜像。`--no-build` 跳过这条构建链，仍会核验现有运行镜像。使用公开应用镜像时，按 [v1.0.2 核心栈快速上手](../README.md#v102-快速上手)准备运行依赖。
+`v1.0.3` 的源码启动器使用 `scripts/build_minio_alpine_20261121.py` 准备 `deepresearch-minio-alpine:20261121`，用 `scripts/build_milvus_legacy.py` 从固定 Ubuntu 来源取得三个原版 Jammy SASL 构建包及[固定 curl/libcurl4 7.81.0-1ubuntu1.33 输入](../deployment/vendors/milvus/jammy-curl-20261228/source.lock.json)，逐包核对 SHA-256，在 legacy 镜像中检查两个 curl 包的准确版本，并构建 `deepresearch-milvus-legacy:20261122`，并从固定的 Milvus 与 GCC 源码构建 `deepresearch-milvus-native:20261205`。Compose 使用两份本地输入组装 Milvus。编译器签名、补丁和依赖归档摘要见[原生构建锁定清单](../deployment/vendors/milvus/runtime-20261205/source.lock.json)。启用观测并构建时，启动器先通过 `scripts/ci_reviewed_image_cache.py run --artifact grafana` 在独立目录准备和核验历史构建输入，再运行 `scripts/build_grafana_20261211.py` 构建 Grafana 13.2.8。请保留完整 Git 历史，冷构建需要读取历史提交及按摘要固定的上游镜像。`--no-build` 跳过这条构建链，仍会核验现有运行镜像。使用公开应用镜像时，按 [v1.0.3 核心栈快速上手](../README.md#v103-快速上手)准备运行依赖。
 
 ### v0.1.4 及更早版本的依赖记录
 
@@ -126,7 +126,7 @@ Temurin JRE、签名／SBOM 和 Prometheus／Alertmanager UI 从固定官方 Rel
 2. 提交并推送；等待该提交的 CI、Security 和适用的观测规则检查完成。CI 的源码归档检查不等同于镜像许可检查。
 3. 从最终提交的干净副本执行 `init`、`check`、构建启动和核心回归，记录复用的 Docker 缓存、外部镜像和未运行项目。停止隔离测试栈；不要操作既有业务卷。
 4. 对最终提交运行 `python scripts/verify_source_release.py --ref HEAD --output .cache/source-release`。它核对 Git 归档内的必要文件、私密路径和符号链接，并输出源码逐文件摘要。仓库根目录的 `AGENTS.md` 与 `.env.example` 随源码交付，其他目录下的同名文件和私有环境配置会被拒绝。另行检查内容中的真实凭据，路径检查不能代替秘密扫描。
-5. 为应用发布准备目标版本时，在最终提交执行 `python scripts/check_release_startup.py <版本标签>`，例如 `python scripts/check_release_startup.py v1.0.2`。检查通过后打 Tag 并准备 Release 草稿。该命令核对 README 的检出标签和显式镜像版本，并核对文档列出的 Compose 文件在默认和显式设置下都解析出该版本的应用镜像。不为同一版本的重测或文档更新新建标签，也不覆盖历史标签。源码归档使用 GitHub 自动生成入口；镜像、许可和对应源码按实际制品另行交付，`.cache/source-release` 只作本地核对材料。
+5. 为应用发布准备目标版本时，在最终提交执行 `python scripts/check_release_startup.py <版本标签>`，例如 `python scripts/check_release_startup.py v1.0.3`。检查通过后打 Tag 并准备 Release 草稿。该命令核对 README 的检出标签和显式镜像版本，并核对文档列出的 Compose 文件在默认和显式设置下都解析出该版本的应用镜像。不为同一版本的重测或文档更新新建标签，也不覆盖历史标签。源码归档使用 GitHub 自动生成入口；镜像、许可和对应源码按实际制品另行交付，`.cache/source-release` 只作本地核对材料。
 
 现有常规 CI 只构建和验证，不因应用标签或 Release 自动推送镜像或部署生产。应用容器由[显式 Packages 工作流](../.github/workflows/publish-application-packages.yml)校验已验收制品后推送；Grafana 也保留独立手动工作流。Maven 用于源码编译与测试，不发布 Maven 应用包。纯文档或测试变更不要求重建镜像；构建输入改变时重新验证受影响制品，不能把旧镜像的来源标签改成新提交。
 

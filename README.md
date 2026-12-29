@@ -6,7 +6,7 @@ DeepResearch 帮助团队把公开网页或经授权的内部文档整理成中�
 
 **核对报告**　点击引用查看原文，在「答题覆盖」里检查证据缺口。补查会保留旧版报告。审核通过后，系统冻结正文、证据和批准范围。
 
-[快速上手](#v102-快速上手) · [真实界面](#从问题到报告) · [两个研究示例](#两个研究示例) · [研究流程与架构](#研究流程) · [开发与测试](#开发测试与排错) · [运维与恢复](docs/deployment-security-operations.md) · [边界与历史验收](docs/delivery-history.md)
+[快速上手](#v103-快速上手) · [真实界面](#从问题到报告) · [两个研究示例](#两个研究示例) · [研究流程与架构](#研究流程) · [开发与测试](#开发测试与排错) · [运维与恢复](docs/deployment-security-operations.md) · [边界与历史验收](docs/delivery-history.md)
 
 ## 从问题到报告
 
@@ -73,7 +73,7 @@ flowchart LR
 
 Spring Boot 校验身份和空间权限，管理业务事务、研究命令和报告审核。Python Worker 执行研究任务并保存检查点。断线重连后，工作台按事件游标继续显示进度。身份库与业务库独立持久化。
 
-[三个应用镜像](docs/container-packages.md#v102-启动入口)覆盖九个角色。Backend 使用 Wolfi OpenJDK 21 无头运行时，Web 使用 Wolfi 与 Nginx。Agent 镜像也供 Worker、初始化和迁移作业使用。
+[三个应用镜像](docs/container-packages.md#v103-启动入口)覆盖九个角色。Backend 使用 Wolfi OpenJDK 21 无头运行时，Web 使用 Wolfi 与 Nginx。Agent 镜像也供 Worker、初始化和迁移作业使用。
 
 完整调用路径与本机文件边界见[源码导航](docs/project-structure.md)。云接入、多副本 Compose 和 Kubernetes 是部署入口。目标环境的 IAM、TLS、MFA／SMTP、告警和恢复仍需[部署后验收](docs/production-readiness.md#部署与发布验收)。
 
@@ -83,34 +83,34 @@ Spring Boot 校验身份和空间权限，管理业务事务、研究命令和�
 
 | 目的 | 来源与入口 | 需要的工具 |
 | --- | --- | --- |
-| 获取预构建应用镜像 | [v1.0.2 快速上手](#v102-快速上手) · [正式版与镜像摘要](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) | Git、Python 3.11.5 至 3.13、uv、Docker Linux/amd64、Compose v2、[原生编译工具](docs/source-release.md#原生依赖) |
+| 获取预构建应用镜像 | [v1.0.3 快速上手](#v103-快速上手) · [正式版与镜像摘要](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.3) | Git、Python 3.11.5 至 3.13、uv、Docker Linux/amd64、Compose v2、[原生编译工具](docs/source-release.md#原生依赖) |
 | 从固定源码构建 | [源码启动](docs/source-release.md#克隆后启动) | 同上，Java 和 Node 由 Docker 构建 |
 | 修改当前开发源码 | [开发指南](CONTRIBUTING.md#开发环境) | 完整开发检查另需 Python／uv、JDK 21／Maven、Node.js 22／npm |
 
 即使使用预构建应用镜像，首次安装仍需联网构建 MinIO 与 Milvus。完整观测栈另需准备 Grafana。依赖的固定输入和构建方式见[依赖获取说明](docs/source-release.md#运行依赖如何获取)。
 
-## v1.0.2 快速上手
+## v1.0.3 快速上手
 
-先在 [v1.0.2 正式发布页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 核对源码标签和三个 Linux/amd64 镜像摘要。三个镜像已匿名拉取并在独立核心栈运行验收；本版仍未设为 Latest，已有部署请先阅读[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)，不要把隔离验收当作已有环境已完成升级。
+以下命令对应 [v1.0.3 版本入口](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.3)。先确认正式发布页已公开、标签和三个 Linux/amd64 镜像摘要齐备，再使用该版本的镜像命令。已有部署请先阅读[升级与恢复条件](docs/deployment-security-operations.md#现有数据升级)。历史 [v1.0.2 正式版](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 的镜像和附件保留，但其冷构建的旧 Jammy 包固定版本已被 Ubuntu 软件源替换；不要把旧版实际匿名安装证据当作新版本验收。
 
 以下命令用于 Windows PowerShell 和 Docker Desktop 的 Linux/amd64 引擎。准备 Git、Python 3.11.5 至 3.13、uv、Compose v2，以及编译 meteorjson 和 Pillow 所需的 [Rust 1.95 或更高版本、Cargo 和 C 工具链](docs/source-release.md#原生依赖)。首次安装还会构建 Milvus 的 C++ 依赖和 GCC 14.4.0 运行库，需要能访问固定上游源码和 Go 模块代理。
 
 1. **初始化。** 在空白父目录执行。先排除同名 Compose 项目、端口和卷冲突。以下命令逐条执行，失败时先排查。
 
    ```powershell
-   git clone --config core.autocrlf=false --branch v1.0.2 https://github.com/WangJinyangX/DeepResearch.git
+   git clone --config core.autocrlf=false --branch v1.0.3 https://github.com/WangJinyangX/DeepResearch.git
    cd DeepResearch
    python scripts/local.py init
    ```
 
-   本轮匿名验收在两次 Git 克隆未成功后，改用[固定提交源码归档](https://github.com/WangJinyangX/DeepResearch/archive/82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37.zip)并核对源码身份，使用已核验的运行依赖完成安装。冷构建仍需完整 Git 历史；归档入口不能代替该依赖链，也不代表 Git 克隆已复验成功。
+   v1.0.2 历史匿名验收曾在两次 Git 克隆失败后使用[固定提交源码归档](https://github.com/WangJinyangX/DeepResearch/archive/82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37.zip)，配合已核验运行依赖安装。该历史结果不证明 v1.0.3 新装或 Git 克隆已通过；冷构建仍需完整 Git 历史。
 
 2. **配置模型与资料权限。** 在初始化生成的私密 `.env` 中填写 `LLM_API_KEY`、`EMBEDDING_API_KEY`。默认 OpenAI 联网搜索，内部资料处理默认关闭。启用内部资料、独立重排或其他搜索服务前，按[模型、搜索及内部资料授权](docs/source-release.md#模型搜索及内部资料授权)确认配置和供应商处理范围。不要提交密钥或覆盖已有私有配置。真实模型、嵌入及搜索可能产生费用。
 
 3. **启动。** 在同一 PowerShell 会话逐条执行以下命令，每条成功后再执行下一条。首次启动时 ClamAV 还会下载病毒特征库。
 
    ```powershell
-   $env:DEEPRESEARCH_PACKAGE_VERSION = 'v1.0.2'
+   $env:DEEPRESEARCH_PACKAGE_VERSION = 'v1.0.3'
    $composeFiles = @('-f', 'compose.yaml', '-f', 'deployment/compose/compose.core.yaml', '-f', 'deployment/compose/compose.packages.yaml')
    uv run --frozen --no-dev python scripts/local.py prepare --compose-file deployment/compose/compose.packages.yaml
    docker compose --parallel 1 @composeFiles build postgres keycloak-postgres etcd milvus keycloak redis storage-init clamav alert-token-init
@@ -152,9 +152,13 @@ Spring Boot 校验身份和空间权限，管理业务事务、研究命令和�
 
 在 [Releases](https://github.com/WangJinyangX/DeepResearch/releases) 获取对应源码、验证记录和镜像摘要。应用镜像分为 [Agent](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-agent)、[Backend](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-backend) 和 [Web](https://github.com/WangJinyangX/DeepResearch/pkgs/container/deepresearch-web)。
 
-v1.0.2 修复了切换工作空间后旧请求覆盖会话列表的问题，更新 Keycloak 26.8.4。自动搜索检测到执行权丢失、权限撤销或预算耗尽时，会停止尝试下一家供应商。任务完成不等于完整回答：证据不足时保留 `partial` 和未答项。
+v1.0.3 的维护范围是 Milvus 本地中间构建依赖：固定 Ubuntu Jammy curl/libcurl4 官方后续安全版本及对应源码校验，Noble 最终健康客户端入口不变。v1.0.2 修复了切换工作空间后旧请求覆盖会话列表的问题，更新 Keycloak 26.8.4。自动搜索检测到执行权丢失、权限撤销或预算耗尽时，会停止尝试下一家供应商。任务完成不等于完整回答：证据不足时保留 `partial` 和未答项。
 
-[v1.0.2 的交付与验收](docs/delivery-history.md#v102-交付与验收)记录正式制品、实际隔离业务、原失败与限定结果、真实调用、安全告警和恢复边界。[v1.0.1 的隔离验收](docs/delivery-history.md#2026-12-26-v101)及其示例仍保留；线上部署还需完成[生产验收](docs/production-readiness.md)。
+[v1.0.3 维护与发布边界](docs/delivery-history.md#v103-维护与发布边界)区分本次维护检查与新制品验收；[v1.0.2 的交付与验收](docs/delivery-history.md#v102-交付与验收)保留正式制品、实际隔离业务、原失败与限定结果、真实调用、安全告警和恢复边界。[v1.0.1 的隔离验收](docs/delivery-history.md#2026-12-26-v101)及其示例仍保留；线上部署还需完成[生产验收](docs/production-readiness.md)。
+
+<a id="v102-快速上手"></a>
+
+**历史安装入口：** [v1.0.2 原版快速上手](https://github.com/WangJinyangX/DeepResearch/blob/v1.0.2/README.md#v102-快速上手)（原冷构建依赖限制见[维护记录](docs/delivery-history.md#v103-维护与发布边界)）。
 
 ## 开发、测试与排错
 

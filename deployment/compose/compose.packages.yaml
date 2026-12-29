@@ -2,20 +2,20 @@
 # services and all existing environment, volumes and service commands intact.
 services:
   agent:
-    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.2}
+    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.3}
   worker:
-    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.2}
+    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.3}
   document-worker:
-    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.2}
+    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.3}
   migrate:
-    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.2}
+    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.3}
   bootstrap-db:
-    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.2}
+    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.3}
   ops-exporter:
-    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.2}
+    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.3}
   alert-relay:
-    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.2}
+    image: ghcr.io/wangjinyangx/deepresearch-agent:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.3}
   backend:
-    image: ghcr.io/wangjinyangx/deepresearch-backend:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.2}
+    image: ghcr.io/wangjinyangx/deepresearch-backend:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.3}
   web:
-    image: ghcr.io/wangjinyangx/deepresearch-web:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.2}
+    image: ghcr.io/wangjinyangx/deepresearch-web:${DEEPRESEARCH_PACKAGE_VERSION:-v1.0.3}

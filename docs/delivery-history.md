@@ -2,6 +2,12 @@
 
 这些记录描述对应日期的验收，不代表当前版本的自动验证结果。当前使用方法见 [README](../README.md)。
 
+## v1.0.3 维护与发布边界
+
+本版本的维护原因是 Ubuntu 官方软件源提供的旧固定包发生变化：原 [文档 PR #66](https://github.com/WangJinyangX/DeepResearch/pull/66) 的两项真实检查在 Jammy legacy 构建中因 curl/libcurl4 7.81.0-1ubuntu1.32 不可获取而失败，非文档内容导致。[Ubuntu USN-9929-1](https://ubuntu.com/security/notices/USN-9929-1)公布适用后续维护版本。按[原源配方修复 #67](https://github.com/WangJinyangX/DeepResearch/pull/67)，两个同版 .33 官方 amd64 软件包的签名发布索引、长度、SHA-256、固定快照和对应源码及版权依据已核验，使用原安全门的准确包输入与版本检查。
+
+维护仅涉及本地 Milvus 的 legacy 中间镜像和对应构建依赖；保留原 Noble 运行时的独立健康客户端及应用业务输入。第一轮维护的[完整质量检查](https://github.com/WangJinyangX/DeepResearch/actions/runs/52409646192)保留 1 项失败（工作流注释与实际命令选择条件重名），5098 项通过；原[安全构建](https://github.com/WangJinyangX/DeepResearch/actions/runs/52409646277)实际复用经核验 native 缓存，原失败的 Milvus legacy 构建步骤（job 162118429094，第 7 步）实际成功，未把该轮剩余未完成的检查说成通过。等义修正注释后，维护 PR 最终头的[CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/52412738633) 7/7、[Security](https://github.com/WangJinyangX/DeepResearch/actions/runs/52412738600) 22/22 全部真实通过：完整质量 5099 项通过、9 项跳过、29 个子测试通过；真实组件测试 6 项通过，实际恢复中 Redis 只读及 Milvus 就绪恢复通过；两份 .33 包实际通过各自 SHA-256 和安装版本检查，Noble 最终镜像全级别扫描与原精确技术处置门通过（56 项技术处置，未解决 0，原报告未改，不等同零原始发现）。该独立维护已合入主线；上述结果不替代新正式发行源码的适用检查。对应新提交的实际全门、正式 Release/镜像身份（若复用原编译内容，保留原源码/制品身份）、新装与已有环境正常升级的结果按实际完成后记录；不把之前 v1.0.2 的完整业务、真实调用、恢复或历史数据专项写成本次新增结果。不覆盖历史公开 Tag、附件或镜像。
+
 <a id="v102-delivery"></a>
 
 ## v1.0.2 交付与验收
@@ -30,7 +36,7 @@
 
 正式三镜像从公开 GHCR 入口实际匿名拉取，核对 manifest、配置及 22 / 9 / 11 层。两次 Git 克隆失败后，使用[固定提交归档](https://github.com/WangJinyangX/DeepResearch/archive/82a6f2a08b36bf5c6ccb0d6b49cea2a0d7d80a37.zip)核对源码身份，在已核验运行依赖下安装。首次观测与原通用浏览器自动验收失败保留，原因未确定；同一个真实隔离核心栈的独立普通业务等效验收最终通过。17 角色中四个一次性作业只执行一次，13 个常驻角色同 ID 重启后已观察到工作空间保留；完成后隔离栈安全停止，无新增外部调用/通知。这不是从零编译全部依赖、Git 克隆通过或原自动验收全绿的证明。
 
-当前正式 v1.0.2 为非预发行版、非 Latest；现役环境的完整日常升级、清理后复验与 Latest 推广仍待完成，原日常未因这次隔离安装而更改。生产部署须按[独立生产验收清单](production-readiness.md)逐环境核实。
+在上述 v1.0.2 交付记录时，该正式版为非预发行版、非 Latest；现役环境的日常升级、清理后复验与 Latest 推广尚未完成，原日常未因这次隔离安装而更改。生产部署须按[独立生产验收清单](production-readiness.md)逐环境核实。
 
 ## 2026-12-26 v1.0.1
 
