@@ -1,6 +1,6 @@
 # 源码发布与本地运行
 
-本页以 [`v1.0.3`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.3) 为维护版本入口，正式发布及三个镜像摘要以实际版本页为准；尚未发布时不要执行该版本的镜像拉取。历史 [`v1.0.2`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 的 44 个附件与三个已验镜像保留，旧源码冷构建固定包缺失的事实见[维护记录](delivery-history.md#v103-维护与发布边界)。各版本的 Dockerfile、Compose 和构建脚本应配套使用。
+本页以已正式公开的 [`v1.0.3`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.3) 为维护版本入口（源码 Tag `db559e5c5725ff45d9c991ba1eab84e770506e73`）。三个镜像的公开不可变引用见[版本页](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.3)，归档 SHA-256 与原制品标识见[发布清单](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.3/publication-manifest.json)；[对应源码收据](https://github.com/WangJinyangX/DeepResearch/releases/download/v1.0.3/source-receipt.json)实际记录本次源码归档及其与原应用构建身份的映射。历史 [`v1.0.2`](https://github.com/WangJinyangX/DeepResearch/releases/tag/v1.0.2) 的 44 个附件与三个已验镜像保留，旧源码冷构建固定包缺失的事实见[维护记录](delivery-history.md#v103-维护与发布边界)。各版本的 Dockerfile、Compose 和构建脚本应配套使用。
 
 ## 克隆后启动
 
