@@ -1,5 +1,4 @@
 import io
-import os
 from unittest.mock import Mock, patch
 
 import boto3
@@ -96,14 +95,16 @@ def test_storage_rejects_incomplete_credentials_and_invalid_endpoint(values):
         Settings(_env_file=None, object_store_backend='s3', **values)
 
 
-def test_managed_milvus_passes_authentication_database_and_private_ca(settings):
+def test_managed_milvus_passes_authentication_database_and_private_ca(settings, monkeypatch):
     from pydantic import SecretStr
     settings.milvus_uri = 'https://milvus.company.test'
     settings.milvus_token = SecretStr('fixture-token')
     settings.milvus_db_name = 'research'
     settings.milvus_server_pem_path = '/run/certs/milvus.pem'
-    # pymilvus imports environs, which may load a developer .env on first import.
-    with patch.dict(os.environ), patch('pymilvus.MilvusClient') as client:
+    # Disable dotenv before importing pymilvus. Restoring the entire environment
+    # on Windows drops empty values inherited by subsequent subprocesses.
+    monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
+    with patch('pymilvus.MilvusClient') as client:
         index = VectorIndex(settings, Mock())
         index.client()
         index.client()
