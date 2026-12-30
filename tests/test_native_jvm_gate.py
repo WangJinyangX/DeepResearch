@@ -138,6 +138,9 @@ def test_current_keycloak_source_and_inventory_contract():
     assert profile["minimum_packages"]["java-archive"] == inventory["expected_java_archive_count_after_verified_jre_replacement"] == 517
     assert len(profile["rpm_packages"]) == inventory["expected_rpm_count_after_verified_replacement_and_key_import"] == 38
     assert ["libgcc", inventory["actual_upstream_component_versions"]["libgcc"], "x86_64"] in profile["rpm_packages"]
+    zlib = json.loads((vendor / "zlib/source.lock.json").read_bytes())
+    assert f"FROM {zlib['build_base']} AS zlib-fixed" in dockerfile.splitlines()
+    assert f"ADD --checksum=sha256:{zlib['source']['sha256']} " in dockerfile
     guava = json.loads((vendor / "guava.lock.json").read_bytes())
     assert guava["runtime_path"] in dockerfile and guava["sha256"] in dockerfile
     h2 = json.loads((vendor / "h2-official-fingerprint.json").read_bytes())
