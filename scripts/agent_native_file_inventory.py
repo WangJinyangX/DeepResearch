@@ -15,7 +15,7 @@ BASELINE_NATIVE_SHA256 = "250250f448b3e6d4a1f156960a18239c103f8c3fee936241562da8
 # official wheel ELF member locations. The real selected set must still match precisely.
 EXPECTED_FILES = 513
 EXPECTED_PATH_SET_SHA256 = "8e6316a21cc2a29351b411f7bf2576aa026fb115907f40f44663963d0fb8eb2b"
-EXPECTED_LOCK_SHA256 = "748ba068d66422afbfe70b4579b38ef798fc1402e496d32ccb3c359ef4009842"
+EXPECTED_LOCK_SHA256 = "182df8292c628407a002d62464fcb8d758c40a54fd5c2e5483907867972b6876"
 LOCK = Path("uv.lock")
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 OUTPUT = Path(".cache/eval/agent-native-file-inventory.json")

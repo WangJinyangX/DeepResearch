@@ -18,6 +18,11 @@ def retained_review(tmp_path_factory, name, revision):
     evidence = profile["source_review_evidence"]["path"]
     review = json.loads((gate.ROOT / evidence).read_bytes())
     names = [evidence, *(item["path"] for item in review["additional_evidence_files"])]
+    if name == gate.SEARCH_STOP_PROFILE_NAME:
+        # The recipe moved after the original review. Replay the shipped layout and
+        # let the same production validator check its two exact COPY changes.
+        names[names.index("Dockerfile")] = "backend/Dockerfile"
+        names.append(review["prior_exact_review"]["evidence"]["path"])
     raw = subprocess.check_output(["git", "archive", revision, "--", *names], cwd=gate.ROOT)
     with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
         for name in names:
@@ -110,7 +115,9 @@ def prior_scanner_sources(monkeypatch, retained_scanner_root):
 
 @pytest.fixture(params=[name for name in gate.PROFILE_NAMES if name != gate.PREVIOUS_SOUP_PROFILE_NAME])
 def reviewed_inputs(request, monkeypatch, retained_agent_record_root):
-    if request.param == gate.RESEARCH_SCOPE_PROFILE_NAME:
+    if request.param == gate.SEARCH_STOP_PROFILE_NAME:
+        request.getfixturevalue("search_stop_sources")
+    elif request.param == gate.RESEARCH_SCOPE_PROFILE_NAME:
         monkeypatch.setattr(gate, "ROOT", request.getfixturevalue("retained_scope_root"))
     if request.param == gate.SOUP_PROFILE_NAME:
         monkeypatch.setattr(gate, 'ROOT', retained_agent_record_root)
@@ -1258,8 +1265,24 @@ def retained_scope_root(tmp_path_factory):
                            "5e7549fad41bfb00e3224c08fa1043196caf6832")
 
 
+@pytest.fixture(scope="session")
+def retained_search_stop_root(tmp_path_factory):
+    return retained_review(tmp_path_factory, gate.SEARCH_STOP_PROFILE_NAME,
+                           "6b1592de8842275e91b3f9d6f3cde84c0e3b5567")
+
+
+@pytest.fixture
+def search_stop_sources(monkeypatch, retained_search_stop_root):
+    monkeypatch.setattr(gate, "ROOT", retained_search_stop_root)
+
+
+def test_previous_search_stop_review_rejects_the_current_build():
+    with pytest.raises(ValueError, match="Reviewed supporting source evidence changed"):
+        gate.load_profile(gate.SEARCH_STOP_PROFILE_NAME)
+
+
 @pytest.mark.parametrize("change", ["missing", "duplicate", "missing_filter", "wide_filter", "unrelated"])
-def test_search_stop_rejects_unreviewed_recipe_changes(monkeypatch, change):
+def test_search_stop_rejects_unreviewed_recipe_changes(search_stop_sources, monkeypatch, change):
     path = gate.ROOT / "backend/Dockerfile"
     original = path.read_bytes()
     copy = b"COPY --from=runtime-package /agent-source/ ./backend\n"
@@ -1277,7 +1300,7 @@ def test_search_stop_rejects_unreviewed_recipe_changes(monkeypatch, change):
         gate.load_profile(gate.SEARCH_STOP_PROFILE_NAME)
 
 
-def test_search_stop_review_changes_only_the_provider_and_measured_python_closure():
+def test_search_stop_review_changes_only_the_provider_and_measured_python_closure(search_stop_sources):
     import hashlib
 
     current = gate.load_profile(gate.SEARCH_STOP_PROFILE_NAME)
@@ -1290,7 +1313,7 @@ def test_search_stop_review_changes_only_the_provider_and_measured_python_closur
     assert source["revision"] == "5e7549fad41bfb00e3224c08fa1043196caf6832"
     assert source["evidence"] == previous["source_review_evidence"]
     assert source["profile"] == {
-        "path": gate.RESEARCH_SCOPE_PROFILE_PATH.relative_to(gate.ROOT).as_posix(),
+        "path": gate.RESEARCH_SCOPE_PROFILE_PATH.relative_to(Path(__file__).resolve().parents[1]).as_posix(),
         "sha256": hashlib.sha256(gate.RESEARCH_SCOPE_PROFILE_PATH.read_bytes()).hexdigest(),
     }
     provider = "backend/infrastructure/providers.py"

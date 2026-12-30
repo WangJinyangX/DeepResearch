@@ -123,12 +123,12 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
     # Both local distributions keep their upstream name and version. Include every
     # marker-specific version, development package and bundled Cargo component.
     python_inventories = verify_source_inventory(root, scan)
-    current.require(current.digest(prior_build.checked(root, 'uv.lock')) == '748ba068d66422afbfe70b4579b38ef798fc1402e496d32ccb3c359ef4009842'
+    current.require(current.digest(prior_build.checked(root, 'uv.lock')) == '182df8292c628407a002d62464fcb8d758c40a54fd5c2e5483907867972b6876'
                     and current.digest(prior_build.checked(root, CARGO)) == 'e8c03f5c333e8638cb801f41ee54c23e31e9e275147e029667dcfe345b1009d1'
                     and inventories['uv.lock'] == '283c667e69da74e1743fc3b8e6c87be79a3da48c5a6d3559d6f7ec48ab80a75b'
                     and CARGO not in inventories
                     and python_inventories == {
-                        'uv.lock': '8af00907c97e2a52910a5035528338a978b2dcfe9ebe0c01124f25c28e50ae3e',
+                        'uv.lock': '9758046ce64d40384b5492521c289110c23b02142ee7eb698f9638e390692855',
                         CARGO: '20933bf69d09669121d409320e16abf433f7116f99d63a72e299002c7fb5f3a0',
                     }, 'The reviewed Python or Rust lock and full inventory differ')
     inventories.update(python_inventories)
