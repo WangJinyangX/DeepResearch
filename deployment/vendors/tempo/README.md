@@ -1,8 +1,9 @@
 # Tempo dependency rebuild
 
 `deployment/docker/Dockerfile.tempo` keeps the Tempo 2.10.10 source tag,
-runtime base, user and entrypoint. Check the annotated tag and commit
-before applying `otlp-http-metadata.patch`. The recipe builds `/tempo`
+user and entrypoint. The runtime uses the pinned static Debian base and
+copies the rebuilt executable and its runtime files into separate layers.
+Check the annotated tag and commit before applying `otlp-http-metadata.patch`. The recipe builds `/tempo`
 with Go 1.27.5 and read-only Go module locks.
 
 The locks select go-jose v4.1.6, x/net v0.64.0, x/crypto v0.60.0 and
@@ -14,3 +15,9 @@ For each candidate, check the full package graph and the compiled
 module versions, then verify the ELF digest, image scan and storage
 and OTLP compatibility. The exact Tempo applicability review and the
 all-severity review must cover the candidate binary and its build inputs.
+
+The CI job extracts the executable from the built image and reads its
+Go build information before applying both gates. Its artifact includes
+the image inspection, digest receipt, Go build information and version
+output. Keep the executable with the local review materials and verify
+its digest against the receipt before comparing candidates.

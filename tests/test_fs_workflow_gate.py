@@ -381,6 +381,49 @@ def test_raw_source_evidence_and_both_intermediate_failures_survive_final_reject
     assert 'trivy-fs.sarif' in paths
 
 
+def test_tempo_review_upload_keeps_identity_without_redistributing_executable(tmp_path):
+    workflow = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_bytes())
+    steps = workflow['jobs']['application-image-scan']['steps']
+    checks = ('collect_tempo_evidence.py', 'trivy image', 'check_tempo_app_exact1.py',
+              'check_go_runtime_20261115.py')
+    commands = [(i, step) for i, step in enumerate(steps)
+                if step.get('if') == "matrix.name == 'tempo'" and step.get('run')]
+    assert len(commands) == len(checks)
+    for (_, step), expected in zip(commands, checks, strict=True):
+        assert expected in step['run'] and not step.get('continue-on-error')
+    scan = shlex.split(commands[1][1]['run'])
+    assert scan[scan.index('--severity') + 1] == 'UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL'
+    assert scan[scan.index('--scanners') + 1] == 'vuln,secret'
+    assert '--list-all-pkgs' in scan and '--ignore-unfixed=false' in scan
+    assert '--component tempo' in commands[-1][1]['run']
+    verify = commands[-1][0]
+
+    evidence = {'tempo-native/' + name for name in ('materials.json', 'image-inspect.json',
+                'native-buildinfo.json', 'native-buildinfo.txt', 'runtime-version.txt')}
+    evidence.update({'tempo-app1-disposition.json', 'go-runtime/raw.json', 'go-runtime/verdict.json',
+                     'go-runtime/scan-completion.json', 'go-runtime/native/00.elf.native.json',
+                     'go-runtime/native/receipt.json', 'go-runtime/actual-payload/runtime-manifest.json.gz',
+                     'go-runtime/actual-payload/image-config.json'})
+    folder = tmp_path / '.cache/eval'
+    excluded = {'tempo-native/tempo.elf', 'go-runtime/native/00.elf', 'go-runtime/actual-payload/rootfs.tar'}
+    for name in evidence | excluded:
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    uploads = [(i, step) for i, step in enumerate(steps)
+               if step.get('uses', '').startswith('actions/upload-artifact@')]
+    retained = set()
+    for i, step in uploads:
+        for pattern in step['with']['path'].splitlines():
+            for path in tmp_path.glob(pattern):
+                files = path.rglob('*') if path.is_dir() else [path]
+                for item in files:
+                    if item.is_file() and folder in item.parents:
+                        assert i > verify and step.get('if') == 'always()'
+                        retained.add(item.relative_to(folder).as_posix())
+    assert retained == evidence
+
+
 def test_existing_high_critical_threshold_and_exact_technical_route_are_explicit():
     source = Path(__file__).parents[1] / '.github/workflows/security.yml'
     text = source.read_text(encoding='utf-8')

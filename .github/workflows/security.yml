@@ -494,7 +494,11 @@ jobs:
             build-metadata.json
             .cache/eval/native-jvm/*.json
             .cache/eval/web-wolfi-scope.json
-            .cache/eval/tempo-native/
+            .cache/eval/tempo-native/materials.json
+            .cache/eval/tempo-native/image-inspect.json
+            .cache/eval/tempo-native/native-buildinfo.json
+            .cache/eval/tempo-native/native-buildinfo.txt
+            .cache/eval/tempo-native/runtime-version.txt
             .cache/eval/tempo-app1-disposition.json
             .cache/eval/agent-native/
             .cache/eval/keycloak-zlib/
