@@ -1,0 +1,46 @@
+{
+  "application": {
+    "findings": 0,
+    "jars": 137,
+    "raw_sha256": "2e93d91504e2abaf13de6d0e0fd4b2540abd253deaadd6671174a4e874208f47",
+    "sbom_sha256": "f586b40bbb6c7c7a123de1d1efb63dd90e50e192b7dd6241f8737f39ee8f7ad4"
+  },
+  "approval": false,
+  "build_plugins": {
+    "findings": 0,
+    "jars": 73,
+    "raw_sha256": "eddd483dff45b7adbc39604b8013e3e121126bb98270bcda71d61046d538d954",
+    "sbom_sha256": "9ac6755cedcd446311d41da0813b9718fe38077e1f0da213914b62dad757e29b"
+  },
+  "database_updated": "2026-12-29T13:11:29.613541533Z",
+  "dependencies": {
+    "findings": 0,
+    "jars": 197,
+    "raw_sha256": "900f5db60efe79ed414b7b120b6b26d3d08ca5d612c96ce2b769d7ca1accfc35",
+    "sbom_sha256": "67c027e1bcbc686f19bff015fd844a1ebb57ba2e975cde6dc8f6523c462eea1b"
+  },
+  "inventory_sha256": "7c8971c5ef0e3599db4f47e32406d1e569dee1faba30e9818cd2e12ec43e6773",
+  "package_count": 150,
+  "pom_sha256": "b92e5cdd5cec3f2512cff72132186cd9d70c23157a56a0a6c049699a392b7800",
+  "prior_review": {
+    "path": "deployment/security/backend-spring-boot-source-continuation-20261224.json",
+    "pom_sha256": "7ff7bea89ea8bb63ae1a9c9549bc2d4060ce3c7c99ed0ee369045079c13cd5eb",
+    "sha256": "ef93f11040a77819f7a6aa3934b0654b2490f13b699e4d44c0ca02551f6be00e"
+  },
+  "resolver": {
+    "findings": 0,
+    "jars": 45,
+    "raw_sha256": "9a092f378f17df097a31ff5be71551cbc6b9d6f0027322d815efcf646a7d8242",
+    "sbom_sha256": "3610cdb2b485ba69cbda52d0ebf0610ee63c6f95f76d3f2c3c9b697f70011d36"
+  },
+  "scanner": "0.75.0",
+  "schema": "backend-maven-plugin-inventory-v1",
+  "scope": "Maven build plugin maintenance only. The normalized application inventory is unchanged. No image, test-only bundled library, or residual risk approval.",
+  "source_head": "2ed47ea68c93d01b92a66868ca89db3d5e98bb92",
+  "source_scan": {
+    "raw_sha256": "814238c3a3086b71df6dad8974f9b0a24cbe2824580925bb44755c721a43642d",
+    "secrets": 0,
+    "vulnerabilities": 0
+  },
+  "target": "business-backend/pom.xml"
+}
