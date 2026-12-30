@@ -1,6 +1,6 @@
 # 运行时与信任数据打包
 
-Python 镜像从签名的 CPython 3.11.18 源码构建，使用固定摘要的 Debian 13 distroless 基础镜像。构建阶段校验 SQLite 和 zlib 的 Debian 包摘要，保留包记录和动态链接。构建时将 [FTS5 补丁](../deployment/vendors/sqlite-3.55.0/fts5-production.patch) 应用到 SQLite 3.55.0，包括上游的[索引同步修订](https://github.com/sqlite/sqlite/commit/775866a8b0cc2640e487c8cea2eefb084a642273)和[排序游标修订](https://github.com/sqlite/sqlite/commit/106755d1166e88aeb9bb2e97647514871af46204)。构建会逐一核对修改后的七个源文件，重新编译共享库并校验其 SHA-256。最终镜像用这份共享库替换发行包中的库。`uv 0.13.6` 仅用于构建阶段安装依赖。详见[应用配方](../backend/Dockerfile)和[运行层整理工具](../scripts/prepare_python_runtime.py)。
+Python 镜像从签名的 CPython 3.11.18 源码构建，使用固定摘要的 Debian 13 distroless 基础镜像。构建阶段校验 SQLite 和 zlib 的 Debian 包摘要，保留包记录和动态链接。构建时将 [FTS5 补丁](../deployment/vendors/sqlite-3.55.0/fts5-production.patch) 应用到 SQLite 3.55.0，包括上游的[索引同步修订](https://github.com/sqlite/sqlite/commit/775866a8b0cc2640e487c8cea2eefb084a642273)和[排序游标修订](https://github.com/sqlite/sqlite/commit/106755d1166e88aeb9bb2e97647514871af46204)。构建会逐一核对修改后的七个源文件，重新编译共享库并校验其 SHA-256。最终镜像用这份共享库替换发行包中的库。`uv 0.13.17` 用于应用构建和集成验证镜像。应用最终镜像不包含该工具。详见[应用配方](../backend/Dockerfile)和[运行层整理工具](../scripts/prepare_python_runtime.py)。
 
 Agent 和 Operator 使用预装的虚拟环境。构建时[关闭 CPython 的引导安装](https://docs.python.org/3.11/using/configure.html#cmdoption-with-ensurepip)，并从安装目录移除随附的 `ensurepip` 和 wheel 文件。签名源码包保持原样，仍含上游附带的安装包。容器中不提供 `pip`，也不支持用 `venv` 默认创建带 `pip` 的环境。更新应用依赖时须在开发环境维护 `uv.lock` 并重建镜像。
 
