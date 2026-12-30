@@ -86,6 +86,39 @@ def test_continuation_rejects_modified_binding_or_disposition(record, mutation):
         derive(changed)
 
 
+@pytest.mark.parametrize('changed', [None, 'builder', 'recipe'])
+def test_current_native_inputs_checked_before_reading_runtime(tmp_path, monkeypatch, changed):
+    lock = f'{noble.NATIVE_SOURCE_DIR}/source.lock.json'
+    for source in (identity.IDENTITY, identity.CURL_IDENTITY, identity.CURL_REFRESH,
+                   identity.CURL_MINIO_RECIPE, identity.CURL_MINIO_BUILDER,
+                   noble.NOBLE_RECIPE, noble.NATIVE_RECIPE, lock,
+                   f'{noble.NATIVE_SOURCE_DIR}/build-progress.sh', f'{noble.NATIVE_SOURCE_DIR}/stage-native.sh',
+                   'deployment/docker/Dockerfile.milvus'):
+        dest = tmp_path / source
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes((ROOT / source).read_bytes())
+    monkeypatch.setattr(noble.legacy, 'ROOT', tmp_path)
+
+    def collect(*args):
+        raise FileNotFoundError('Runtime archive requested')
+
+    monkeypatch.setattr(noble.legacy, 'collect_payload', collect)
+    if changed is None:
+        with pytest.raises(FileNotFoundError, match='Runtime archive requested'):
+            noble.verify_current({'runtime_manifest': []}, {}, None)
+        return
+    if changed == 'builder':
+        target = tmp_path / lock
+        data = json.loads(target.read_bytes())
+        data['linux_amd64_native_builder'] = 'milvusdb/milvus-env@sha256:' + '0' * 64
+        target.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8', newline='\n')
+    else:
+        target = tmp_path / noble.NATIVE_RECIPE
+        target.write_bytes(target.read_bytes() + b'\nRUN true\n')
+    with pytest.raises(ValueError, match='The reviewed Noble runtime recipe or retained Milvus application build changed'):
+        noble.verify_current({'runtime_manifest': []}, {}, None)
+
+
 def test_identity_file_and_current_recipe_are_fixed(record, tmp_path, monkeypatch):
     assert (ROOT / noble.NOBLE_RECIPE).is_file()
     changed = tmp_path / identity.IDENTITY

@@ -16,6 +16,7 @@ NOBLE_RECIPE_SHA256 = '9d96b781000dbeca86270b4728fe871785113dc9226cbaf56e13ab9ef
 NATIVE_RECIPE = 'deployment/docker/Dockerfile.milvus-native-20261205'
 NATIVE_RECIPE_SHA256 = 'b6623ae8fbf715da3ba1ba47a9a044fd95db8838901cf3a655aec43ee946c947'
 NATIVE_SOURCE_DIR = 'deployment/vendors/milvus/runtime-20261205'
+NATIVE_SOURCE_LOCK_SHA256 = '7e1913be75ae0e9519f1fdef83ec773aac6b0ef1eecf232440466ec86e3a05db'
 NATIVE_PROGRESS_SHA256 = '56c75bf9b811709f1d6df6c0e20ecbfb85963c6e4f4c3f7cc5d99db6628ae325'
 NATIVE_STAGE_SHA256 = 'd4150d791387cd02cf9cbfa96211d8731e1c8ba65f681048554ad2070b485398'
 GCC_SIGNER = b'[GNUPG:] VALIDSIG D3A93CAD751C2AF4F8C7AD516C35B99309B5FA62 '
@@ -240,6 +241,7 @@ def _verify_runtime_contract(facts, scan, rootfs, *, current):
         libc_version = '2.39-0ubuntu8.12'
     require(hashlib.sha256((legacy.ROOT / NOBLE_RECIPE).read_bytes()).hexdigest() == recipe_sha256
             and hashlib.sha256((legacy.ROOT / NATIVE_RECIPE).read_bytes()).hexdigest() == NATIVE_RECIPE_SHA256
+            and hashlib.sha256((legacy.ROOT / NATIVE_SOURCE_DIR / 'source.lock.json').read_bytes()).hexdigest() == NATIVE_SOURCE_LOCK_SHA256
             and hashlib.sha256((legacy.ROOT / NATIVE_SOURCE_DIR / 'build-progress.sh').read_bytes()).hexdigest() == NATIVE_PROGRESS_SHA256
             and hashlib.sha256((legacy.ROOT / NATIVE_SOURCE_DIR / 'stage-native.sh').read_bytes()).hexdigest() == NATIVE_STAGE_SHA256
             and hashlib.sha256((legacy.ROOT / 'deployment/docker/Dockerfile.milvus').read_bytes()).hexdigest() == LEGACY_RECIPE_SHA256,
