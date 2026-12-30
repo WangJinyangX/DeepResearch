@@ -1,7 +1,8 @@
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS build
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOWORK=off GOMAXPROCS=2 GOMEMLIMIT=1024MiB
 RUN test "$(go env GOVERSION)" = go1.27.5
-RUN apk add --no-cache git
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' git
 WORKDIR /source
 RUN git init && git remote add origin https://github.com/grafana/tempo.git \
     && git -c http.version=HTTP/1.1 fetch --depth=1 origin refs/tags/v2.10.10:refs/tags/v2.10.10 \
