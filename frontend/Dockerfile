@@ -30,6 +30,8 @@ RUN --network=none apko=/work/apko; python3 wolfi_build.py verify-apko && test -
 
 # Project-owned fixed loopback health probe. Same official fixed Go builder as existing components.
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS web-health-probe
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0'
 WORKDIR /probe
 ENV CGO_ENABLED=0 GO111MODULE=off GOOS=linux GOARCH=amd64 GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOENV=off
 COPY docker/web_health_probe.go docker/web_health_probe_test.go docker/web_health_probe_go_licenses.sha256 ./

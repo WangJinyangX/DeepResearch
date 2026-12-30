@@ -1,7 +1,8 @@
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS build
 ARG GOPROXY=https://proxy.golang.org
 ENV GOPROXY=${GOPROXY} CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2 GOMEMLIMIT=768MiB
-RUN apk add --no-cache git patch
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' git patch
 WORKDIR /source
 ADD --checksum=sha256:6d575a3fbeece5230290314d74f5c93dbb53ee3bcb564465b63cbea673740805 https://codeload.github.com/etcd-io/etcd/tar.gz/38e57443c51fc9a3cc6a943fa8ed10381f66ce5c /tmp/etcd.tar.gz
 RUN tar -xzf /tmp/etcd.tar.gz --strip-components=1 \
