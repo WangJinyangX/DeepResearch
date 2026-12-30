@@ -13,6 +13,8 @@ sys.path.insert(0, str(ROOT))
 from scripts import check_native_jvm as native  # noqa: E402
 from scripts.check_image_secrets import assess as secrets  # noqa: E402
 
+OTEL_PATH = 'opt/keycloak/lib/lib/main/io.opentelemetry.opentelemetry-api-1.62.0.jar'
+OTEL_SHA256 = '9f70b6132c1b9ac5b5ecf279d6775d9850a0e45091a3d8464e26b181866fdc83'
 CVE = 'CVE-2026-76844'
 VERSION = '1.4-1.deepresearch.el9'
 LIBRARY = '41a206fc2715141be96b459b49403e1a94cd642c56b5b401283913573481d8ba'
@@ -22,6 +24,13 @@ NATIVE_CONSUMER = '17c6b22d4397916bf0e8a890b15b1a91910da3ede40b50afe11cc7738c402
 def require(value, message):
     if not value:
         raise ValueError(message)
+
+def verify_otel(scan, jar):
+    versions = [(p.get("Version"), p.get("FilePath")) for r in scan["Results"] if r.get("Type") == "jar"
+                for p in r.get("Packages", []) if p.get("Name") == "io.opentelemetry:opentelemetry-api"]
+    require(versions == [("1.62.0", OTEL_PATH)], "Unexpected OpenTelemetry API inventory")
+    require(native.digest(jar) == OTEL_SHA256, "OpenTelemetry class backport differs")
+
 
 def full_counts(report, sbom):
     require(report['descriptor']['name'] == 'grype' and report['descriptor']['version'] == '0.121.0'
@@ -84,6 +93,9 @@ def assess(scan, image, directory, native_exit, output):
             and actual['Config']['Labels'].get('com.deepresearch.purpose') == 'native-jvm-inventory'
             and actual['HostConfig']['NetworkMode'] == 'none' and not actual['Mounts'], 'Audit container differs')
     output.mkdir(parents=True, exist_ok=False)
+    otel = output / 'opentelemetry-api.jar'
+    native.run(['docker', 'cp', container + ':/' + OTEL_PATH, str(otel)])
+    verify_otel(scan, otel)
     library, source = output / 'libz.so.1.4', output / 'zlib-1.4.tar.gz'
     native.run(['docker', 'cp', container + ':/usr/lib64/libz.so.1.4', str(library)])
     native.run(['docker', 'cp', container + ':/usr/share/deepresearch/keycloak-zlib/zlib-1.4.tar.gz', str(source)])
@@ -115,7 +127,7 @@ def assess(scan, image, directory, native_exit, output):
             'raw_zero_claim': False, 'all_lower_severity_findings_reviewed': False,
             'image_id': inspection['Id'], 'portable_config_digest': sbom['source']['metadata']['imageID'],
             'diff_ids': inspection['RootFS']['Layers'], 'runtime_config': inspection['Config'],
-            'library_sha256': LIBRARY, 'source_sha256': SOURCE, 'trivy_raw_counts': dict(trivy_counts),
+            'otel_api_sha256': OTEL_SHA256, 'library_sha256': LIBRARY, 'source_sha256': SOURCE, 'trivy_raw_counts': dict(trivy_counts),
             'grype_full_raw_counts': counts, 'source_fixed_rows': {'trivy': trivy_fixed, 'grype': fixed},
             'original_native_exit_code': native_exit, 'original_native_summary_sha256': native.digest(directory / 'summary.json'),
             'actual_JRE_bytes': summary['actual_JRE_bytes'], 'services_started': False}

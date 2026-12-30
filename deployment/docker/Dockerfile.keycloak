@@ -23,6 +23,13 @@ RUN set -eu; \
     done; \
     exit 1
 FROM quay.io/keycloak/keycloak@sha256:0e7db0ed311b10b5e379c6a6315a6c107b05e58e4b2eeb3ee551a9d2c8400f4f AS original
+FROM registry.access.redhat.com/ubi9/ubi@sha256:3c3fa194551e503333f03a017bf418fc1f658545db1e2df1e58ccc67e203c324 AS otel-fixed
+# Keep the Quarkus module set. Only the W3C parser class comes from the patched release.
+COPY --from=original /opt/keycloak/lib/lib/main/io.opentelemetry.opentelemetry-api-1.62.0.jar /build/api.jar
+COPY deployment/vendors/keycloak/backport_otel.py deployment/vendors/keycloak/opentelemetry.LICENSE /build/
+ADD --checksum=sha256:538d1dff2f9a37aecbc0ef98fd17273a3affb058e734e6763a3a07a38a5fdc59 https://repo.maven.apache.org/maven2/io/opentelemetry/opentelemetry-api/1.67.0/opentelemetry-api-1.67.0.jar /build/upstream.jar
+RUN --network=none python3 -I -B /build/backport_otel.py /build/api.jar /build/upstream.jar /build/fixed.jar \
+    && echo '9f70b6132c1b9ac5b5ecf279d6775d9850a0e45091a3d8464e26b181866fdc83  /build/fixed.jar' | sha256sum -c -
 FROM registry.access.redhat.com/ubi9/ubi@sha256:3c3fa194551e503333f03a017bf418fc1f658545db1e2df1e58ccc67e203c324 AS zlib-fixed
 RUN dnf install -y gcc make rpm-build binutils && mkdir -p /build/rpmbuild/{SOURCES,SPECS} /out
 ADD --checksum=sha256:02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584 --chmod=0644 https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz /build/rpmbuild/SOURCES/zlib-1.4.tar.gz
@@ -53,6 +60,7 @@ COPY --from=extract /out/ /rootfs/opt/temurin-jre/
 RUN for f in /rootfs/opt/temurin-jre/bin/*; do ln -sfn /opt/temurin-jre/bin/$(basename "$f") /rootfs/usr/bin/$(basename "$f"); done
 COPY --from=extract --chown=1000:0 /tmp/guava-33.7.2-jre.jar /rootfs/opt/keycloak/lib/lib/main/com.google.guava.guava-33.7.2-jre.jar
 RUN echo 'b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c  /rootfs/opt/keycloak/lib/lib/main/com.google.guava.guava-33.7.2-jre.jar' | sha256sum -c -
+COPY --from=otel-fixed --chown=1000:0 --chmod=0644 /build/fixed.jar /rootfs/opt/keycloak/lib/lib/main/io.opentelemetry.opentelemetry-api-1.62.0.jar
 COPY --from=zlib-fixed /out/zlib.rpm /tmp/zlib.rpm
 RUN rpm --root /rootfs --dbpath /var/lib/rpm -U --noscripts /tmp/zlib.rpm \
     && test "$(rpm --root /rootfs --dbpath /var/lib/rpm -q --qf '%{VERSION}-%{RELEASE}' zlib)" = '1.4-1.deepresearch.el9'

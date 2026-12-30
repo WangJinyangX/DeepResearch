@@ -1,0 +1,24 @@
+{
+  "advisory": "https://github.com/open-telemetry/opentelemetry-java/security/advisories/GHSA-ccrj-gw8r-854m",
+  "runtime_path": "/opt/keycloak/lib/lib/main/io.opentelemetry.opentelemetry-api-1.62.0.jar",
+  "derived_sha256": "9f70b6132c1b9ac5b5ecf279d6775d9850a0e45091a3d8464e26b181866fdc83",
+  "recipe_sha256": "31772ef150ccb938962f914776f85c07142b962634348904ed277c8385a8daa2",
+  "origin": "https://repo.maven.apache.org/maven2/io/opentelemetry/opentelemetry-api/",
+  "inputs_sha256": {
+    "opentelemetry-api-1.62.0.jar": "d58143928c049233653e6bf1282ff8a767ebdd5e6a82b3f336158c30e40b431d",
+    "opentelemetry-api-1.62.0-sources.jar": "182c0bdb355f189ff4286c6dd250c5b809275b71512ad49417dc35b98dca30a1",
+    "opentelemetry-api-1.62.0.pom": "6d69339f6ac9afe87be1e018597bf088b9fe53194de7bd30c69a4d905954004a",
+    "opentelemetry-api-1.67.0.jar": "538d1dff2f9a37aecbc0ef98fd17273a3affb058e734e6763a3a07a38a5fdc59",
+    "opentelemetry-api-1.67.0-sources.jar": "15494206fbc71b4807ed73e3d9c753f1ce5e34b1bb42558bb05cec4ef30d7b91",
+    "opentelemetry-api-1.67.0.pom": "8b9700627a7ff18a2415fe2b4cfe6f5b33c27e72cf36aa332e82c4b5be016f2b"
+  },
+  "member": "io/opentelemetry/api/trace/propagation/internal/W3CTraceContextEncoding",
+  "member_sha256": {
+    "opentelemetry-api-1.62.0.jar": "76671567aee6e9f0edc063c46882b6d3fa208e655bba5ad07655f0dee1d6fd4f",
+    "opentelemetry-api-1.62.0-sources.jar": "70fb0784cb72143a507d18f32f8af117688527bfc0011c4aee693161741cbd06",
+    "opentelemetry-api-1.67.0.jar": "5a6e4a741c48ca98a90117b8b72e8597b35f36c8867bae9289fd4e73cce7ea65",
+    "opentelemetry-api-1.67.0-sources.jar": "4f08525c7659a0296822cdd6a41c3a24e41bc8377f3dfe6a3354997b433600d5"
+  },
+  "license_url": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-java/v1.67.0/LICENSE",
+  "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+}
