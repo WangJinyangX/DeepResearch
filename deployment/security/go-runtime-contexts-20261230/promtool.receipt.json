@@ -1,8 +1,8 @@
 {
   "profile": "promtool",
   "source_inputs": {
-    "deployment/docker/Dockerfile.prometheus": "a8c104eb05e4b7bdc66c35966c0ebe4029e02c725d3a1557c920dbb86c9bb5fc",
-    "deployment/docker/Dockerfile.prometheus-direct-20261122": "c3f9898a639dfbb28558d81a0320a38e48564e590eea435baca73158bd425521",
+    "deployment/docker/Dockerfile.prometheus": "c36c125dbd5e7b2fd9163728372a001945dae02bea8a1cdc647fecbcd76177fb",
+    "deployment/docker/Dockerfile.prometheus-direct-20261122": "58a5f885b51f24b4f9e5996ffe6d6ea3ab133d9ee9c33f39833442ea1c11caba",
     "deployment/vendors/prometheus/go.mod": "a69fd0eccdbb34df80543a87c5690dedff698f90c2c4c52daec377bf70c94a3e",
     "deployment/vendors/prometheus/go.sum": "cb87227b288f4cc9d18e7abbcd47836aef93be03870f0475a3e45313ceb70032",
     "deployment/vendors/prometheus/source.lock.json": "4cfdd7f7bc0d42b524fa16338661fce9e18ac7459abeb25f9abbf0d375e80514"

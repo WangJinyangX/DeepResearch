@@ -1,0 +1,39 @@
+{
+  "profile": "storage-bootstrap",
+  "source_inputs": {
+    "scripts/storage-bootstrap/go.mod": "42283d9631647fd8409ab1fe217ccf5aeda425a5b66dd305e3223303f7d486ca",
+    "scripts/storage-bootstrap/go.sum": "749682490088fcaf156c1702ae65008419c1d2555c79821e990313f638f35011",
+    "scripts/storage-bootstrap/main.go": "7bc60cbdbd4f9e63fb9b57223d1b0e83349a2db3a0d44558580e2c5bc41e7d6f",
+    "deployment/docker/Dockerfile.storage-init": "001418186ca65d03b758789a22008278de359003d1ef85941619898fc90f039a"
+  },
+  "source_provenance": {
+    "kind": "repository_tracked_program"
+  },
+  "command": [
+    "go",
+    "list",
+    "-deps",
+    "-json",
+    "-mod=readonly",
+    "-buildvcs=false",
+    "."
+  ],
+  "environment": {
+    "GOOS": "linux",
+    "GOARCH": "amd64",
+    "GOAMD64": "v1",
+    "CGO_ENABLED": "0",
+    "GOWORK": "off",
+    "GOTOOLCHAIN": "go1.27.5"
+  },
+  "compiler": "go version go1.27.5 linux/amd64",
+  "exit_code": 0,
+  "raw_sha256": "b219c7e1a22950f25dcfb345882511f61adbc7012ee7bffd1f5a195c0d77839a",
+  "raw_bytes": 926916,
+  "projection_sha256": "af5e382001e58ed3285f4ea84a5a5859ef3129921e2134b7230c62160c560510",
+  "projection_raw_sha256": "d3f606f0dc2bda0a646728e54a37097d7a5ff7287e84f92411b1d0feae3f95af",
+  "package_count": 338,
+  "raw_graph_modified": false,
+  "projection_preserves_all_packages_imports_and_module_identities": true,
+  "projection_entry_metadata_preserved": true
+}

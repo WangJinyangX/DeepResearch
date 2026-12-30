@@ -14,7 +14,7 @@
     "deployment/vendors/loki/push/types.go": "5ef465cd18ee0b660e4079a2974fcfb27e0610c17a539065ce431abb138dd0bd",
     "deployment/vendors/loki/push/types_test.go": "f15acd27c1518c9bfd8f9051bab2b291444222996c77c8d3e9791ea41eb188b6",
     "deployment/vendors/loki/source.lock.json": "4745e8950444773985c6302ffaccb78604637c0a88b20572c7cf3b2f0557d125",
-    "deployment/docker/Dockerfile.loki": "93113dadb7b4a7e869d8778e38ab529cb6ea782b14b17aac3bd9de4428bbf0a7",
+    "deployment/docker/Dockerfile.loki": "3dbeda7b032ee633966469cc8063023dd3411820147a7bd5085ddce4c0024e7c",
     "deployment/vendors/loki/prometheus-query-range-infos.patch": "207b563aaaf0af98ef18d4af6803c8b6d1397ef3c1892c5d95b573c51553fc6c"
   },
   "source_provenance": {

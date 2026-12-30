@@ -4,7 +4,7 @@
     "deployment/vendors/alertmanager/go.mod": "f470135aa1bdfe258f797d4da6d54193fdc664819204cb2a8b917b29316242eb",
     "deployment/vendors/alertmanager/go.sum": "d704e76ff037cc3b28065b3dffe3a1e6e8c6b749bf7a8811abcc427fd4a560f1",
     "deployment/vendors/alertmanager/source.lock.json": "c6805ba5e88f7a1cb0f7c9705bbc3161ac20f0d94de07795b758659f33806e52",
-    "deployment/docker/Dockerfile.alertmanager": "0c60ae10c71e3477d9a7cda4ebf274cffb71d3d1876ac1b99dad57466e3e1700"
+    "deployment/docker/Dockerfile.alertmanager": "c83ee8eaec222feb2f90bedf0988e1b475a56c50b80a3fdeb2d2dbda593291f2"
   },
   "source_provenance": {
     "Path": "github.com/prometheus/alertmanager",

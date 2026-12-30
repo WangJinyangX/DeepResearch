@@ -1,7 +1,7 @@
 {
   "profile": "otel",
   "source_inputs": {
-    "deployment/docker/Dockerfile.otel-collector": "c29aefb90ec98db9cec774a49a79765349d8af7ff756926172d435a4f9b46c77",
+    "deployment/docker/Dockerfile.otel-collector": "94e9132dff25b251ba8c2d4c55b9a466cdcc7edaeccc8e8224f4dea75950066e",
     "deployment/vendors/otel-collector/source.lock.json": "eabeb0ee11c2761bfc9f9de355269c4c949a88a39d2237161998c272eb5c9ae1",
     "deployment/vendors/otel-collector/source/components.go": "a566bb1ec54a371deada7ee420423709396b94fe612f22fcba6c63869c4c7139",
     "deployment/vendors/otel-collector/source/go.mod": "e3006d8778483aa08d63a228dd536005ea31599b10b07b1449f99cd4331daffa",
