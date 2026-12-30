@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,id=dr-telemetry-go-mod-20261028 \
     && grep -F 'github.com/andybalholm/brotli' /out/buildinfo.txt | grep -F 'v1.2.7' \
     && grep -F 'github.com/mark3labs/mcp-go' /out/buildinfo.txt | grep -F 'v1.5.1-0.20261109144041-2f5b9637ea84'
 FROM grafana/tempo:2.10.10@sha256:12b0820f13ffa10ce956b6e9acc3b03f3cffded99109be6cc09d106fe56e5d38 AS runtime-base
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS timezone-data
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS timezone-data
 RUN apt-get update && apt-get install -y --no-install-recommends python3
 ADD --checksum=sha256:3254eb870c8a949518214805aee5e4276af7699988ea8b9a3a583cd0f1eab31c https://security.debian.org/debian-security/pool/updates/main/t/tzdata/tzdata_2026f-0+deb12u1_all.deb /tmp/tzdata.deb
 RUN dpkg-deb -x /tmp/tzdata.deb /package-source \

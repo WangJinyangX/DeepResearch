@@ -13,7 +13,7 @@ RUN find dist -type f -print0 | sort -z | xargs -0 sha256sum > /ui/dist-fingerpr
 
 # An optional named build context can supply the same signed inputs locally.
 FROM scratch AS wolfi-inputs
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS wolfi-runtime-builder
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS wolfi-runtime-builder
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*

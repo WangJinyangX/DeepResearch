@@ -38,7 +38,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,id=dr-vendor-go-mod-20261026,ro \
     sha256sum etcd etcdctl etcdutl go-context/etcd.json.gz go-context/etcdctl.json.gz go-context/etcdutl.json.gz > go-context/payload.sha256; \
     cat /tmp/gateway.sha256 >> go-context/payload.sha256; /out/etcd --version
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:18f4cc26c9ffa7f20a359298be7deadac5c607c8e03a02b8119f1a5fc2f82c99 AS runtime-base
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS trust-source
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS trust-source
 # Only genuine CA/timezone data and records leave this authenticated packaging
 # stage; its Python/APT tooling never enters the runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends python3
