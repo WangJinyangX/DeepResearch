@@ -47,7 +47,7 @@ def assert_maven_preparation_contract(steps):
     assert resolve.get('if') is None and not resolve.get('continue-on-error')
     assert shlex.split(resolve['run']) == [
         'mvn', '-B', '--strict-checksums', '--settings', 'maven-container-settings.xml',
-        '-Dmaven.artifact.threads=2', 'org.apache.maven.plugins:maven-dependency-plugin:3.9.0:resolve']
+        '-Dmaven.artifact.threads=2', 'org.apache.maven.plugins:maven-dependency-plugin:3.11.0:resolve']
 
 
 def test_source_scan_preparation_reuses_exact_maven_mirror_and_preserves_failure():
@@ -62,7 +62,7 @@ def test_source_scan_preparation_reuses_exact_maven_mirror_and_preserves_failure
     assert mirror.findtext('{*}url') == 'https://maven-central.storage.googleapis.com/maven2/'
 
 
-@pytest.mark.parametrize('mutation', ['ignored', 'skipped', 'unverified', 'prefix', 'fallback', 'cache'])
+@pytest.mark.parametrize('mutation', ['ignored', 'skipped', 'unverified', 'prefix', 'old-version', 'fallback', 'cache'])
 def test_maven_preparation_fail_closed_contract_rejects_weakened_steps(mutation):
     steps = deepcopy(source_steps())
     resolve = next(step for step in steps if step.get('working-directory') == 'business-backend')
@@ -75,7 +75,9 @@ def test_maven_preparation_fail_closed_contract_rejects_weakened_steps(mutation)
         resolve['run'] = resolve['run'].replace('--strict-checksums', '')
     elif mutation == 'prefix':
         resolve['run'] = resolve['run'].replace(
-            'org.apache.maven.plugins:maven-dependency-plugin:3.9.0:resolve', 'dependency:resolve')
+            'org.apache.maven.plugins:maven-dependency-plugin:3.11.0:resolve', 'dependency:resolve')
+    elif mutation == 'old-version':
+        resolve['run'] = resolve['run'].replace(':3.11.0:resolve', ':3.9.0:resolve')
     elif mutation == 'fallback':
         resolve['run'] += ' || true'
     else:
@@ -113,13 +115,16 @@ def test_codeql_uses_reviewed_maven_global_settings_without_overriding_generated
     assert_codeql_maven_resolution_contract(doc['jobs']['source-analysis'])
 
 
-@pytest.mark.parametrize('mutation', ['ignored', 'fallback', 'wrong-settings', 'no-checksums', 'build-mode', 'shallow-history'])
+@pytest.mark.parametrize('mutation', ['ignored', 'fallback', 'wrong-settings', 'no-checksums',
+                                      'old-version', 'build-mode', 'shallow-history'])
 def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
     doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
     job = doc['jobs']['source-analysis']
     resolve = next(s for s in job['steps'] if s.get('working-directory') == 'business-backend')
     if mutation == 'ignored':
         resolve['continue-on-error'] = True
+    elif mutation == 'old-version':
+        resolve['run'] = resolve['run'].replace(':3.11.0:resolve', ':3.9.0:resolve')
     elif mutation == 'fallback':
         resolve['run'] += ' || true'
     elif mutation == 'wrong-settings':
