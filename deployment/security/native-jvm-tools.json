@@ -1,28 +1,28 @@
 {
   "tools": {
     "syft": {
-      "version": "v1.55.0",
+      "version": "v1.58.0",
       "linux_amd64": {
-        "url": "https://github.com/anchore/syft/releases/download/v1.55.0/syft_1.55.0_linux_amd64.tar.gz",
-        "archive_sha256": "bb65249542db5fedeeb4d3f9b018b75e7264dbfbbb10486f044581a92f90490d",
-        "archive_bytes": 31198534,
+        "url": "https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_linux_amd64.tar.gz",
+        "archive_sha256": "8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8",
+        "archive_bytes": 31785991,
         "executable": "syft"
       },
       "windows_amd64": {
-        "executable_sha256": "8f9da8a74ca785b3a2b660a0f2503c17ceaa5eebb880fd1cd4395376929bee64"
+        "executable_sha256": "7d55c7fc2457822143dacde5233dba101e33a730839a4ec70bc73a3e78bbd1d7"
       },
       "identity": "official GitHub release asset digest equals publisher checksums"
     },
     "grype": {
-      "version": "v0.121.0",
+      "version": "v0.124.0",
       "linux_amd64": {
-        "url": "https://github.com/anchore/grype/releases/download/v0.121.0/grype_0.121.0_linux_amd64.tar.gz",
-        "archive_sha256": "64e07133d3486115de647a66581461dccf5c732748a0a3119077395565f15519",
-        "archive_bytes": 32504199,
+        "url": "https://github.com/anchore/grype/releases/download/v0.124.0/grype_0.124.0_linux_amd64.tar.gz",
+        "archive_sha256": "eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe",
+        "archive_bytes": 33110825,
         "executable": "grype"
       },
       "windows_amd64": {
-        "executable_sha256": "4f366a6f8ed46f97280e14ded6acb8711ac49744f99c09214f5e676f34a16ecb"
+        "executable_sha256": "c4c73c014f1ba71954989b3baf033164c7207744a6b4ab6e6f485f6d7329be29"
       },
       "identity": "official GitHub release asset digest equals publisher checksums"
     }
@@ -34,7 +34,7 @@
     "db_sha256": "1d0367b7e969624d3c6a66f9f39118a99b5dbd99622a85a97f3c928c31e588a4",
     "db_bytes": 3344613376,
     "schema": "v6.1.11",
-    "client_schema": "v6.1.10",
+    "client_schema": "v6.1.11",
     "built": "2026-10-26T06:38:44Z",
     "max_snapshot_age_days": 7,
     "db_fingerprint_role": "db_sha256 and db_bytes are historical hydrated observations, not a cross-import byte gate; identity is the immutable archive plus a fresh pinned-tool controlled import",

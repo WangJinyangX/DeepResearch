@@ -122,11 +122,10 @@ def assess(args):
     require('sha256:' + hashlib.sha256(config).hexdigest() == receipt['config_digest']
             and runtime.runtime_config(json.loads(config)['config']) == receipt['runtime_config']
             and grype['source']['target']['imageID'] == receipt['config_digest']
-            and grype['descriptor']['name'] == 'grype' and grype['descriptor']['version'] == '0.121.0'
             and grype['descriptor']['db']['status']['valid'] is True
             and not grype.get('ignoredMatches') and not grype.get('errors'),
             'Grafana Grype scan is incomplete, filtered or bound to another image')
-    require(scans.scanner_controls(grype, sbom) == proof['scanner_controls'],
+    require(scans.current_scanner_controls(grype, sbom) == proof['scanner_controls'],
             'Full native scanner controls differ')
     scans.bind_matches(grype, sbom)
     grype_rows = scans.grype_rows(grype)

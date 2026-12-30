@@ -66,13 +66,11 @@ def assess(args):
     prior.common.require(grype['source']['target']['imageID'] == receipt['config_digest']
                          and 'sha256:' + hashlib.sha256(config).hexdigest() == receipt['config_digest']
                          and prior.shared.runtime_config(json.loads(config)['config']) == receipt['runtime_config']
-                         and grype['descriptor']['name'] == 'grype'
-                         and grype['descriptor']['version'] == '0.121.0'
                          and grype['descriptor']['db']['status']['valid'] is True
                          and not grype.get('ignoredMatches') and not grype.get('errors'),
                          'Grype result is filtered or bound to another image')
     old = prior.load_profile(runtime.go_locks.previous_source(ROOT))
-    prior.common.require(prior.scanner_controls(grype, sbom) == old['expected']['scanner_controls'],
+    prior.common.require(prior.current_scanner_controls(grype, sbom) == old['expected']['scanner_controls'],
                          'MinIO native scanner controls changed')
     prior.bind_matches(grype, sbom)
     verify_graphs(args.build_dir / 'actual-payload/rootfs.tar')

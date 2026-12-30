@@ -19,7 +19,7 @@ CVE = 'CVE-2026-76844'
 VERSION = '1.4-1.deepresearch.el9'
 LIBRARY = '41a206fc2715141be96b459b49403e1a94cd642c56b5b401283913573481d8ba'
 SOURCE = '02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584'
-NATIVE_CONSUMER = '17c6b22d4397916bf0e8a890b15b1a91910da3ede40b50afe11cc7738c402f10'
+NATIVE_CONSUMER = 'e1e54ef1e55d414fe492492ebac43c6a29dc2fdd2f6293ea854cf9598ee47a98'
 
 def require(value, message):
     if not value:
@@ -33,7 +33,8 @@ def verify_otel(scan, jar):
 
 
 def full_counts(report, sbom):
-    require(report['descriptor']['name'] == 'grype' and report['descriptor']['version'] == '0.121.0'
+    native.validate_current_syft(sbom)
+    require(report['descriptor']['name'] == 'grype' and report['descriptor']['version'] == '0.124.0'
             and report['descriptor']['db']['status']['valid'] is True and not report.get('ignoredMatches'), 'Invalid full report')
     require(report['source']['target']['imageID'] == sbom['source']['metadata']['imageID'], 'Grype image differs')
     counts, fixed = Counter(), 0

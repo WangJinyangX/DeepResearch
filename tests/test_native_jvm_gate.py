@@ -71,8 +71,16 @@ def test_pinned_database_rejects_stale_missing_and_changed_bytes(tmp_path):
 
 def test_native_and_full_scan_reject_os_high_unknown_ignored_or_missing_report():
     sbom={"source":{"metadata":{"imageID":"sha256:" + "a" * 64}}}
-    good={"source":{"target":{"imageID":"sha256:" + "a" * 64}},"descriptor":{"name":"grype","version":"0.121.0","db":{"status":{"valid":True}}},"matches":[{"vulnerability":{"severity":"Medium"}}]}
+    good={"source":{"target":{"imageID":"sha256:" + "a" * 64}},"descriptor":{"name":"grype","version":"0.124.0","db":{"status":{"valid":True}}},"matches":[{"vulnerability":{"severity":"Medium"}}]}
+    sbom.update(descriptor={"name": "syft", "version": "1.58.0"}, schema={"version": "16.1.13"})
     assert validate_scan(good,sbom)["Medium"]==1
+    for change in [{"descriptor": {"name": "syft", "version": "1.55.0"}},
+                   {"descriptor": {"name": "other", "version": "1.58.0"}},
+                   {"schema": {"version": "16.1.11"}}, {"schema": {}}]:
+        with pytest.raises(NativeGateError, match="Syft"):
+            validate_scan(good, {**sbom, **change})
+    with pytest.raises(NativeGateError):
+        validate_scan(dict(good, descriptor=dict(good["descriptor"], version="0.121.0")), sbom)
     for changed in [{},dict(good,ignoredMatches=[{"id":"ignored"}]),dict(good,source={"target":{"imageID":"sha256:other"}})]+[dict(good,matches=[{"artifact":{"type":"apk","name":"openssl"},"vulnerability":{"severity":s}}]) for s in ["High","Critical","Unknown","unexpected",None]]:
         with pytest.raises(NativeGateError):
             validate_scan(changed,sbom)

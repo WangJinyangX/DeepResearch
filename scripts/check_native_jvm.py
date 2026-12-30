@@ -127,7 +127,7 @@ def current_database_snapshot(spec, output_dir, evidence, *, now=None):
     url = spec["distribution_url"]
     if url != "https://grype.anchore.io/databases/v6/latest.json":
         raise NativeGateError("Native database distribution must be the official schema-v6 publisher")
-    request = Request(url, headers={"User-Agent": "grype/0.121.0", "Accept-Encoding": "identity"})
+    request = Request(url, headers={"User-Agent": "grype/0.124.0", "Accept-Encoding": "identity"})
     with urlopen(request, timeout=60) as response:
         if response.geturl() != url:
             raise NativeGateError("Native database distribution redirected outside its pinned publisher")
@@ -187,7 +187,7 @@ def _download_database_archive(spec, destination, evidence):
     transport = urlunsplit(parsed._replace(query=urlencode([(k, v) for k, v in query if k != "checksum"])))
     observed = {"identity_url": spec["url"], "transport_url": transport,
                 "expected_sha256": spec["archive_sha256"], "max_bytes": MAX_DATABASE_ARCHIVE_BYTES}
-    headers = {"User-Agent": "grype/0.121.0", "Accept-Encoding": "identity"}
+    headers = {"User-Agent": "grype/0.124.0", "Accept-Encoding": "identity"}
     observed["request_headers"] = headers
     evidence["archive"] = observed
     received, hashed, started = 0, hashlib.sha256(), time.monotonic()
@@ -410,11 +410,19 @@ def validate_full_inventory(sbom, profile):
             raise NativeGateError("RPM inventory differs from the reviewed runtime packages")
 
 
+def validate_current_syft(sbom):
+    descriptor = sbom.get("descriptor", {})
+    if (descriptor.get("name") != "syft" or descriptor.get("version") != "1.58.0"
+            or sbom.get("schema", {}).get("version") != "16.1.13"):
+        raise NativeGateError("Syft version or inventory schema differs from the current release")
+
+
 def validate_scan(report, sbom):
+    validate_current_syft(sbom)
     descriptor = report.get("descriptor", {})
     image_id = sbom.get("source", {}).get("metadata", {}).get("imageID")
     if (not isinstance(image_id, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", image_id)
-            or descriptor.get("name") != "grype" or descriptor.get("version") != "0.121.0"
+            or descriptor.get("name") != "grype" or descriptor.get("version") != "0.124.0"
             or not isinstance(report.get("matches"), list)
             or descriptor.get("db", {}).get("status", {}).get("valid") is not True):
         raise NativeGateError("Native scanner report or valid advisory DB evidence is missing")
