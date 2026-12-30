@@ -2,6 +2,8 @@
 
 Python 镜像从签名的 CPython 3.11.18 源码构建，使用固定摘要的 Debian 13 distroless 基础镜像。构建阶段校验 SQLite 和 zlib 的 Debian 包摘要，保留包记录和动态链接。构建时将 [FTS5 补丁](../deployment/vendors/sqlite-3.55.0/fts5-production.patch) 应用到 SQLite 3.55.0，包括上游的[索引同步修订](https://github.com/sqlite/sqlite/commit/775866a8b0cc2640e487c8cea2eefb084a642273)和[排序游标修订](https://github.com/sqlite/sqlite/commit/106755d1166e88aeb9bb2e97647514871af46204)。构建会逐一核对修改后的七个源文件，重新编译共享库并校验其 SHA-256。最终镜像用这份共享库替换发行包中的库。`uv 0.13.6` 仅用于构建阶段安装依赖。详见[应用配方](../backend/Dockerfile)和[运行层整理工具](../scripts/prepare_python_runtime.py)。
 
+Agent 和 Operator 使用预装的虚拟环境。构建时[关闭 CPython 的引导安装](https://docs.python.org/3.11/using/configure.html#cmdoption-with-ensurepip)，并从安装目录移除随附的 `ensurepip` 和 wheel 文件。签名源码包保持原样，仍含上游附带的安装包。容器中不提供 `pip`，也不支持用 `venv` 默认创建带 `pip` 的环境。更新应用依赖时须在开发环境维护 `uv.lock` 并重建镜像。
+
 Java Backend 通过签名索引和 [APK 锁](../business-backend/runtime/wolfi-backend-packages.lock.json) 构建 Wolfi OpenJDK 21 无头运行时。JRE 的证书链接指向系统 Java 证书库，检查会核验链接、证书字节与运行时仓库公钥。镜像不带通用 Shell，健康检查使用独立 Java 探针。详见 [JVM 检查](native-jvm-security-gate.md)。
 
 Web 由 [前端 Dockerfile](../frontend/Dockerfile) 自行构建。构建工具为固定公开 APKO v1.5.26；[包锁](../frontend/docker/wolfi-packages.lock.json) 固定 29 个 Linux/amd64 Wolfi APK 的精确版本、包摘要与来源，[受控构建脚本](../frontend/docker/wolfi_build.py) 验证官方签署索引、实际控制记录与 payload，随后在无网络的构建步骤生成和复核独立根文件系统。固定的 BusyBox 未编译 wget 或可直接复用的 HTTP 客户端；项目自有小型 Go 探针只请求本容器固定 loopback /healthz（仍实际经过 Nginx 到后端），原有 Docker 健康超时及 K8s HTTP 探针不变。探针采用现有固定官方 Go 1.27.5 构建器的纯标准库、无网编译；最终层携带实际二进制身份和原 Go 许可，最终全量扫描与真实健康验证另行执行。最终 Nginx 层只包含运行时和当前 Web 应用。实际新镜像仍须以完整 all-severity 原始扫描、真实 APK DB、镜像配置／层、健康检查和部署验收证明；这些构建规则不意味着尚未检查的正式版本已发布。

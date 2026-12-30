@@ -175,8 +175,7 @@ RUN apt-get update && apt-get upgrade -y \
     && cd /tmp && apt-get download ca-certificates=20250419+deb13u1 \
     && echo 'c10585ac22c7f617a73d394eea29ba71d0356f350ae973b19043d1b017f80f54  ca-certificates_20250419+deb13u1_all.deb' | sha256sum -c - \
     && apt-get install -y --no-install-recommends /tmp/ca-certificates_20250419+deb13u1_all.deb \
-    && update-ca-certificates --fresh && rm -rf /var/lib/apt/lists/* \
-    && python -m pip uninstall -y pip setuptools wheel
+    && update-ca-certificates --fresh && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH" DATA_DIR=/data
 COPY --from=python-deps /opt/venv/ /opt/venv/

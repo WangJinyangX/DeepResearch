@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-# Derived verbatim build commands from docker-library/python@83054588043b3a7ac1ce8324c9242164b632beb9 /3.11/slim-trixie.
+# Adapted build commands from docker-library/python@83054588043b3a7ac1ce8324c9242164b632beb9 /3.11/slim-trixie.
 set -eux; \
 	apt-get update; \
 	apt-get install -y --no-install-recommends \
@@ -58,7 +58,7 @@ set -eux; \
 		--enable-option-checking=fatal \
 		--enable-shared \
 		$(test "${gnuArch%%-*}" != 'riscv64' && echo '--with-lto') \
-		--with-ensurepip \
+		--with-ensurepip=no \
 	; \
 	nproc="${PYTHON_BUILD_JOBS:-2}"; \
 	EXTRA_CFLAGS="$(dpkg-buildflags --get CFLAGS)"; \
@@ -74,7 +74,9 @@ set -eux; \
 		"LDFLAGS=${LDFLAGS:-} -Wl,-rpath='\$\$ORIGIN/../lib'" \
 		python \
 	; \
-	make install; \
+	make install
+	# The install target copies ensurepip wheels even with bootstrapping disabled.
+	rm -rf /usr/local/lib/python3.11/ensurepip; \
 	\
 	cd /; \
 	rm -rf /usr/src/python; \
@@ -103,10 +105,9 @@ set -eux; \
 	\
 	export PYTHONDONTWRITEBYTECODE=1; \
 	python3 --version; \
-	\
-	pip3 --version
+	python3 -I -B -c 'from importlib.util import find_spec; assert all(find_spec(name) is None for name in ("ensurepip", "pip", "setuptools", "wheel"))'
 set -eux; \
-	for src in idle3 pip3 pydoc3 python3 python3-config; do \
+	for src in idle3 pydoc3 python3 python3-config; do \
 		dst="$(echo "$src" | tr -d 3)"; \
 		[ -s "/usr/local/bin/$src" ]; \
 		[ ! -e "/usr/local/bin/$dst" ]; \
