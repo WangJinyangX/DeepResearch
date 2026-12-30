@@ -131,7 +131,7 @@ FROM scratch AS meteor-tools
 ADD --checksum=sha256:e74edd2cf7d0f1f1383b4f00eb90c843750bc489e2ccf7214e6476678a907425 https://static.rust-lang.org/dist/2026-04-16/cargo-1.95.0-x86_64-unknown-linux-gnu.tar.xz /tools/cargo-1.95.0-x86_64-unknown-linux-gnu.tar.xz
 ADD --checksum=sha256:047ea7098803d3500fa1072e9cee5392697e21525559e4458128a2bf874aa382 https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-x86_64-unknown-linux-gnu.tar.xz /tools/rust-std-1.95.0-x86_64-unknown-linux-gnu.tar.xz
 ADD --checksum=sha256:8426a3d170a5879f5682f5fbdd024a1779b3951e7baba685af2d6dc32a6dfc15 https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-x86_64-unknown-linux-gnu.tar.xz /tools/rustc-1.95.0-x86_64-unknown-linux-gnu.tar.xz
-ADD --checksum=sha256:837db2f4d93d4899c3ac393fb3cc9eebf35b6002336e5d574f4a4fb6c49fe283 https://files.pythonhosted.org/packages/0a/dc/e77f490557cb5e045a75c3d18a7965425ac576235c970dfff4d903eb2c74/maturin-1.16.0-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl /tools/maturin-1.16.0-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl
+ADD --checksum=sha256:9b00f3605010486727a61e13927c01ea67f2028a1af50c6f72624c4726a4104f https://files.pythonhosted.org/packages/dd/7f/108d9e0315119c8fb771d96ed4c883007ef539c26cb8348c8e4771c20ee2/maturin-1.17.3-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl /tools/maturin-1.17.3-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl
 
 FROM native-toolchain AS python-deps
 COPY --from=python-security /usr/local/ /usr/local/
