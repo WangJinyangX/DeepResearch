@@ -80,5 +80,6 @@
       "go.mod": "ab0579e71675f5b6b6eea63b0f57610358baaf7cff0e84e75815ed016a457c24",
       "go.sum": "5176f3dd1d37908253a8c8cde0817c0c4b75d905ce5d15e760ebb5c441acb2c8"
     }
-  }
+  },
+  "runtime_image": "gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5"
 }

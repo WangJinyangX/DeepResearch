@@ -24,23 +24,28 @@ RUN --mount=type=cache,target=/go/pkg/mod,id=dr-telemetry-go-mod-20261028 \
     && grep -F 'golang.org/x/net' /out/buildinfo.txt | grep -F 'v0.64.0' \
     && grep -F 'github.com/andybalholm/brotli' /out/buildinfo.txt | grep -F 'v1.2.7' \
     && grep -F 'github.com/mark3labs/mcp-go' /out/buildinfo.txt | grep -F 'v1.5.1-0.20261109144041-2f5b9637ea84'
-FROM grafana/tempo:2.10.10@sha256:12b0820f13ffa10ce956b6e9acc3b03f3cffded99109be6cc09d106fe56e5d38 AS runtime-base
-FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS timezone-data
-RUN apt-get update && apt-get install -y --no-install-recommends python3
-ADD --checksum=sha256:3254eb870c8a949518214805aee5e4276af7699988ea8b9a3a583cd0f1eab31c https://security.debian.org/debian-security/pool/updates/main/t/tzdata/tzdata_2026f-0+deb12u1_all.deb /tmp/tzdata.deb
-RUN dpkg-deb -x /tmp/tzdata.deb /package-source \
-    && dpkg-deb -e /tmp/tzdata.deb /package-control \
-    && mkdir -p /package-source/var/lib/dpkg/info \
-    && cp /package-control/md5sums /package-source/var/lib/dpkg/info/tzdata.md5sums
-COPY scripts/prepare_runtime_trust.py deployment/vendors/runtime-data/prepare_tempo_overlay.py /tmp/
-COPY --from=runtime-base / /runtime-root/
-RUN python3 /tmp/prepare_tempo_overlay.py
-FROM timezone-data AS timezone-package
-COPY --from=build /out/buildinfo.txt /runtime-overlay/usr/share/tempo/security-buildinfo.txt
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS runtime-base
+# Construct the same numeric identity and writable volume on the static base.
+# Copying only these files keeps the upstream executable out of every runtime layer.
+FROM build AS runtime-files
+COPY --from=runtime-base /etc/passwd /etc/group /runtime/etc/
+RUN --network=none set -eu; \
+    echo 'tempo:x:10001:10001:Linux User,,,:/home/tempo:/bin/false' >> /runtime/etc/passwd; \
+    echo 'tempo:x:10001:tempo' >> /runtime/etc/group; \
+    ln -s /usr/share/zoneinfo/Etc/UTC /runtime/etc/localtime; \
+    echo 'Etc/UTC' > /runtime/etc/timezone; \
+    mkdir -p /runtime/var/tempo /runtime/usr/share/tempo; \
+    chmod 0755 /runtime/var/tempo; chown 10001:10001 /runtime/var/tempo; \
+    cp /out/buildinfo.txt /runtime/usr/share/tempo/security-buildinfo.txt
 FROM runtime-base
 COPY --from=build /out/tempo /tempo
 COPY --from=build /source/LICENSE /usr/share/licenses/tempo/LICENSE
-COPY --from=timezone-package /runtime-overlay/ /
+COPY --from=runtime-files /runtime/ /
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+USER 10001:10001
+WORKDIR /
+ENTRYPOINT ["/tempo"]
 LABEL org.opencontainers.image.source="https://github.com/WangJinyangX/DeepResearch" \
-      org.opencontainers.image.version="2.10.10-security-20261204" \
+      org.opencontainers.image.version="2.10.10-security-20261230" \
       org.opencontainers.image.description="Tempo 2.10.10 maintainer rebuild with locked security dependencies"
