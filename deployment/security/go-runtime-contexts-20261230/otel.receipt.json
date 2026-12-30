@@ -1,0 +1,44 @@
+{
+  "profile": "otel",
+  "source_inputs": {
+    "deployment/docker/Dockerfile.otel-collector": "c29aefb90ec98db9cec774a49a79765349d8af7ff756926172d435a4f9b46c77",
+    "deployment/vendors/otel-collector/source.lock.json": "eabeb0ee11c2761bfc9f9de355269c4c949a88a39d2237161998c272eb5c9ae1",
+    "deployment/vendors/otel-collector/source/components.go": "a566bb1ec54a371deada7ee420423709396b94fe612f22fcba6c63869c4c7139",
+    "deployment/vendors/otel-collector/source/go.mod": "e3006d8778483aa08d63a228dd536005ea31599b10b07b1449f99cd4331daffa",
+    "deployment/vendors/otel-collector/source/go.sum": "0c42aa5f639d2b4f1bd27bfc3930f18a9ae871f5fe01808bd88b25a3ef92e038",
+    "deployment/vendors/otel-collector/source/main.go": "e6f7833ff71b03da33efd2e5493ea4d17ab25792edff466f0566e1a6b1dfcdf6",
+    "deployment/vendors/otel-collector/source/main_others.go": "0cd81e903710b93f8d16d205678aaeed914f334aaf63a2fda77eae845c7e5bd7",
+    "deployment/vendors/otel-collector/source/main_windows.go": "1e941b0fb681f58969660b0fc85d905f3c15a735e1212a25c76c336b604ade2c"
+  },
+  "source_provenance": {
+    "kind": "vendored"
+  },
+  "command": [
+    "go",
+    "list",
+    "-deps",
+    "-json",
+    "-mod=readonly",
+    "-buildvcs=false",
+    "-tags=grpcnotrace",
+    "."
+  ],
+  "environment": {
+    "GOOS": "linux",
+    "GOARCH": "amd64",
+    "GOAMD64": "v1",
+    "CGO_ENABLED": "0",
+    "GOWORK": "off",
+    "GOTOOLCHAIN": "go1.27.5"
+  },
+  "compiler": "go version go1.27.5 windows/amd64",
+  "exit_code": 0,
+  "raw_sha256": "5a11791d003409c0c9f3db4ad3ff3c080497089d46fdd39b3a1be8ba133e0643",
+  "raw_bytes": 4560881,
+  "projection_sha256": "cbe5fa9478ea935e8d5df5f65995366b4c6504f33580b20573f81c4aad4d9e3f",
+  "projection_raw_sha256": "05d36d731c957f566bfaa9a47b0c65756564464081485ffd7e6d5a0367b79b9d",
+  "package_count": 879,
+  "raw_graph_modified": false,
+  "projection_preserves_all_packages_imports_and_module_identities": true,
+  "projection_entry_metadata_preserved": true
+}

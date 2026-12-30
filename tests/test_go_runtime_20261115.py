@@ -9,6 +9,24 @@ def test_tempo_supplement_matches_current_review():
     gate.load_tempo_proof()
 
 
+def test_tempo_vcs_stamp_must_match_the_source_used_for_the_graph():
+    receipt, graph = gate.load_observability_context('tempo')
+    path = 'github.com/grafana/tempo/cmd/tempo'
+    # A shallow checkout of the annotated tag produced this pseudo-version.
+    native = {
+        'Path': path, 'GoVersion': 'go1.27.5', 'Deps': [],
+        'Main': {'Path': 'github.com/grafana/tempo', 'Version': 'v0.0.0-20261021135948-f317720e7e51+dirty'},
+        'Settings': [{'Key': 'GOOS', 'Value': 'linux'}, {'Key': 'GOARCH', 'Value': 'amd64'},
+                     {'Key': 'CGO_ENABLED', 'Value': '0'},
+                     {'Key': 'vcs.revision', 'Value': 'f317720e7e5191a7f282e8f7d6fe5387ae6015b4'}],
+    }
+    entry = {path: {'Name': 'main', 'Module': graph[path]['Module']}}
+    gate.verify_graph(native, receipt, entry)
+    native['Settings'][-1]['Value'] = '0' * 40
+    with pytest.raises(ValueError, match='VCS stamp differs'):
+        gate.verify_graph(native, receipt, entry)
+
+
 @pytest.fixture
 def compiled_context():
     module = {'Path': 'example.test/app', 'Version': '(devel)'}

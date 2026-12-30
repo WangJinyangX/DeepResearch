@@ -1,0 +1,49 @@
+{
+  "profile": "amtool",
+  "source_inputs": {
+    "deployment/vendors/alertmanager/go.mod": "f470135aa1bdfe258f797d4da6d54193fdc664819204cb2a8b917b29316242eb",
+    "deployment/vendors/alertmanager/go.sum": "d704e76ff037cc3b28065b3dffe3a1e6e8c6b749bf7a8811abcc427fd4a560f1",
+    "deployment/vendors/alertmanager/source.lock.json": "c6805ba5e88f7a1cb0f7c9705bbc3161ac20f0d94de07795b758659f33806e52",
+    "deployment/docker/Dockerfile.alertmanager": "0c60ae10c71e3477d9a7cda4ebf274cffb71d3d1876ac1b99dad57466e3e1700"
+  },
+  "source_provenance": {
+    "Path": "github.com/prometheus/alertmanager",
+    "Version": "v0.34.1",
+    "Sum": "h1:qtIIP4s20duq2fbafHIti5NYJGaZNh7irXKbJwe/W/E=",
+    "GoModSum": "h1:XlyJZycGA13e2hrjPMNrrB4C2tzsenmpt2Prya4taws=",
+    "Origin": {
+      "VCS": "git",
+      "URL": "https://github.com/prometheus/alertmanager",
+      "Hash": "73c6bfe7393929211294c1954f30d8ed78e4d0ad",
+      "Ref": "refs/tags/v0.34.1"
+    },
+    "ui_sha256": "881fe0f7beb9573f35be47dd233af6220e72c8db72c03bcd1780402eb8dc1307"
+  },
+  "command": [
+    "go",
+    "list",
+    "-deps",
+    "-json",
+    "-mod=readonly",
+    "-buildvcs=false",
+    "./cmd/amtool"
+  ],
+  "environment": {
+    "GOOS": "linux",
+    "GOARCH": "amd64",
+    "GOAMD64": "v1",
+    "CGO_ENABLED": "0",
+    "GOWORK": "off",
+    "GOTOOLCHAIN": "go1.27.5"
+  },
+  "compiler": "go version go1.27.5 windows/amd64",
+  "exit_code": 0,
+  "raw_sha256": "f6e5ffc83488a05904e9cb091b1e931b22c4c7ce82090696b5b3297f264e85ed",
+  "raw_bytes": 3380660,
+  "projection_sha256": "3b392cafd2d4986a6fb50ea10d28054f8dd4d085d61823b0086f5091c68a72d9",
+  "projection_raw_sha256": "8548a1e0a68b12c46074c549ea00a57e5d0b1cabc75732b37801785ab63d1f77",
+  "package_count": 714,
+  "raw_graph_modified": false,
+  "projection_preserves_all_packages_imports_and_module_identities": true,
+  "projection_entry_metadata_preserved": true
+}

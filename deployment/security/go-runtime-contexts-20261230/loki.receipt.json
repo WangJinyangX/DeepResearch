@@ -1,0 +1,60 @@
+{
+  "profile": "loki",
+  "source_inputs": {
+    "deployment/vendors/loki/go.mod": "c86cde42589ea045f9d3bf125585bff33e63c05656ef7556be01f13feb63c60b",
+    "deployment/vendors/loki/go.sum": "3a5773d95eef182e84c636a354384039133963c171a275549ebd361554434c6f",
+    "deployment/vendors/loki/push/go.mod": "41feb688a493af8954223ba2642c072c93373d532df2f07b38f36c01c870579b",
+    "deployment/vendors/loki/push/go.sum": "3bbc97c3692a46d93f676c1fca2d06aece2977dffbb3865d74ca140239b90607",
+    "deployment/vendors/loki/push/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "deployment/vendors/loki/push/push-rf1.pb.go": "ba136cb569f99c5cd69541e4633722f2ee6f863d19d29a3d12b47dc540a05ba3",
+    "deployment/vendors/loki/push/push-rf1.proto": "94d3844b64d621455955bc2226fb8465be94c3451294243b9e786cef3c7bcc99",
+    "deployment/vendors/loki/push/push.pb.go": "5f76c7efa437059c558e2f5cf949b39bb0bfe2b7e3e7be08c3ba548b3490bf33",
+    "deployment/vendors/loki/push/push.proto": "0ca32209c1b4a7cdca8d70716729cfb487791cc6f39b685df5aaa6aff1a7886b",
+    "deployment/vendors/loki/push/timestamp.go": "3a67cd936f2a0f04e99af003c3c44339e4ee59e16428fce79d554756e62f0b00",
+    "deployment/vendors/loki/push/types.go": "5ef465cd18ee0b660e4079a2974fcfb27e0610c17a539065ce431abb138dd0bd",
+    "deployment/vendors/loki/push/types_test.go": "f15acd27c1518c9bfd8f9051bab2b291444222996c77c8d3e9791ea41eb188b6",
+    "deployment/vendors/loki/source.lock.json": "4745e8950444773985c6302ffaccb78604637c0a88b20572c7cf3b2f0557d125",
+    "deployment/docker/Dockerfile.loki": "93113dadb7b4a7e869d8778e38ab529cb6ea782b14b17aac3bd9de4428bbf0a7",
+    "deployment/vendors/loki/prometheus-query-range-infos.patch": "207b563aaaf0af98ef18d4af6803c8b6d1397ef3c1892c5d95b573c51553fc6c"
+  },
+  "source_provenance": {
+    "Path": "github.com/grafana/loki/v3",
+    "Version": "v3.7.9",
+    "Sum": "h1:AI9auwgBKmh43/U3U1TUOZmlPgtxP7mgNCAXb5DSs8I=",
+    "GoModSum": "h1:ooKss0LALQ36juqhiimYBhWZ0ZpGrfUP7UmYRTVhU6g=",
+    "Origin": {
+      "VCS": "git",
+      "URL": "https://github.com/grafana/loki",
+      "Hash": "d3b4a2f76bfc5625abee7ceb00b8896fa3c31549",
+      "Ref": "refs/tags/v3.7.9"
+    }
+  },
+  "command": [
+    "go",
+    "list",
+    "-deps",
+    "-json",
+    "-mod=readonly",
+    "-buildvcs=false",
+    "-tags=netgo",
+    "./cmd/loki"
+  ],
+  "environment": {
+    "GOOS": "linux",
+    "GOARCH": "amd64",
+    "GOAMD64": "v1",
+    "CGO_ENABLED": "0",
+    "GOWORK": "off",
+    "GOTOOLCHAIN": "go1.27.5"
+  },
+  "compiler": "go version go1.27.5 windows/amd64",
+  "exit_code": 0,
+  "raw_sha256": "a887476f0733c051f509957a53d0b91ef617e1d44658764e8ebbd3791560f696",
+  "raw_bytes": 22497829,
+  "projection_sha256": "d856373212285acb4471b84db1f1f2c23852d284c2b8c5cb51e54f55fe5508f7",
+  "projection_raw_sha256": "6355279ec09e5d77f1ca3eaa283d16d89e8412ae1adde98c4ec6164053cc9da5",
+  "package_count": 2233,
+  "raw_graph_modified": false,
+  "projection_preserves_all_packages_imports_and_module_identities": true,
+  "projection_entry_metadata_preserved": true
+}
