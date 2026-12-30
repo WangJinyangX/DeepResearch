@@ -189,6 +189,21 @@ def os_package_provenance(package):
             if key in package}
 
 
+def verify_static_layers(subject, layers):
+    positions = {'base-files': 0, 'netbase': 1, 'tzdata': 2, 'tzdata-legacy': 3,
+                 'media-types': 4, 'ca-certificates': 12}
+    packages = subject['os_package_provenance']
+    require(len(layers) == 16 and [layer['DiffID'] for layer in layers[:13]] == subject['base_diff_ids']
+            and subject['os_package_layer_index'] == positions
+            and Counter(pkg['Name'] for pkg in packages) == Counter(positions.keys()),
+            'Tempo static base layers or package positions changed')
+    for package in packages:
+        layer = layers[positions[package['Name']]]
+        require(SHA256.fullmatch(layer['Digest'])
+                and package['Layer'] == {key: layer[key] for key in ('Digest', 'DiffID')},
+                'Tempo static package source layer changed')
+
+
 def finding_package_matches(record, finding):
     matches = []
     for package in record['Packages']:
@@ -237,9 +252,16 @@ def assess(report, inspection, material, native, review, scanner_exit_code, now=
     results = report['Results']
     require(type(results) is list and len(results) == 2, 'Image target inventory changed')
     by_target = {record['Target']: record for record in results}
-    require(len(by_target) == 2 and set(by_target) == {TARGET, TAG + ' (debian 12.13)'},
+    subject = review['fixed_subject']
+    static = 'runtime_image' in subject
+    if static:
+        require(subject['runtime_image'] == 'gcr.io/distroless/static-debian13:nonroot@sha256:'
+                '8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5',
+                'Tempo static runtime image changed')
+    os_target = TAG + (' (debian 13.8)' if static else ' (debian 12.13)')
+    require(len(by_target) == 2 and set(by_target) == {TARGET, os_target},
             'Missing, duplicate or additional scan target')
-    go_result, os_result = by_target[TARGET], by_target[TAG + ' (debian 12.13)']
+    go_result, os_result = by_target[TARGET], by_target[os_target]
     require(go_result['Class'] == 'lang-pkgs' and go_result['Type'] == 'gobinary'
             and os_result['Class'] == 'os-pkgs' and os_result['Type'] == 'debian',
             'Scanner target types differ')
@@ -267,17 +289,19 @@ def assess(report, inspection, material, native, review, scanner_exit_code, now=
     require(Counter((pkg['Name'], pkg['Version']) for pkg in os_result['Packages'])
             == Counter(map(tuple, review['fixed_subject']['os_package_inventory'])),
             'Runtime OS package identity differs')
-    subject = review['fixed_subject']
-    require(subject['os_package_layer_index'] == {'tzdata': len(subject['base_diff_ids']) + 2},
-            'Only timezone data may use the final reviewed COPY layer')
-    timezone_layer = metadata['Layers'][subject['os_package_layer_index']['tzdata']]
-    require(SHA256.fullmatch(timezone_layer['Digest']), 'Timezone COPY layer digest is malformed')
-    expected_os_provenance = []
-    for package in subject['os_package_provenance']:
-        expected = dict(package)
-        if package['Name'] == 'tzdata':
-            expected['Layer'] = {key: timezone_layer[key] for key in ('Digest', 'DiffID')}
-        expected_os_provenance.append(expected)
+    expected_os_provenance = subject['os_package_provenance']
+    if static:
+        verify_static_layers(subject, metadata['Layers'])
+    else:
+        # The retained Debian 12 build installed tzdata in its last COPY layer.
+        require(subject['os_package_layer_index'] == {'tzdata': len(subject['base_diff_ids']) + 2},
+                'Only timezone data may use the final reviewed COPY layer')
+        timezone_layer = metadata['Layers'][subject['os_package_layer_index']['tzdata']]
+        require(SHA256.fullmatch(timezone_layer['Digest']), 'Timezone COPY layer digest is malformed')
+        expected_os_provenance = [
+            dict(pkg, Layer={key: timezone_layer[key] for key in ('Digest', 'DiffID')})
+            if pkg['Name'] == 'tzdata' else pkg for pkg in expected_os_provenance
+        ]
     require(Counter(json.dumps(os_package_provenance(pkg), sort_keys=True) for pkg in os_result['Packages'])
             == Counter(json.dumps(pkg, sort_keys=True) for pkg in expected_os_provenance),
             'Runtime OS package release/epoch/provenance differs')

@@ -16,6 +16,37 @@ def historical_review():
     return gate.strict_json((gate.ROOT / gate.EVIDENCE / 'technical-review.json').read_bytes())
 
 
+@pytest.mark.parametrize('change', ['unchanged', 'timezone_swap', 'extra_layer', 'missing_package',
+                                    'different_digest', 'unbound_diff_id', 'different_root'])
+def test_static_runtime_binds_each_debian_package_to_its_original_layer(change):
+    positions = {'base-files': 0, 'netbase': 1, 'tzdata': 2, 'tzdata-legacy': 3,
+                 'media-types': 4, 'ca-certificates': 12}
+    layers = [{'Digest': 'sha256:' + f'{i + 1:064x}', 'DiffID': 'sha256:' + f'{i + 101:064x}'}
+              for i in range(16)]
+    subject = {
+        'base_diff_ids': [layer['DiffID'] for layer in layers[:13]],
+        'os_package_layer_index': positions,
+        'os_package_provenance': [{'Name': name, 'Layer': dict(layers[i])} for name, i in positions.items()],
+    }
+    if change == 'timezone_swap':
+        positions['tzdata'], positions['tzdata-legacy'] = 3, 2
+    elif change == 'extra_layer':
+        layers.append(dict(layers[-1]))
+    elif change == 'missing_package':
+        subject['os_package_provenance'].pop()
+    elif change == 'different_digest':
+        layers[2]['Digest'] = layers[3]['Digest']
+    elif change == 'unbound_diff_id':
+        layers[12]['DiffID'] = layers[1]['DiffID']
+    elif change == 'different_root':
+        subject['base_diff_ids'][8] = layers[7]['DiffID']
+    if change == 'unchanged':
+        gate.verify_static_layers(subject, layers)
+    else:
+        with pytest.raises(ValueError, match='static'):
+            gate.verify_static_layers(subject, layers)
+
+
 @pytest.fixture
 def facts():
     review = historical_review()
