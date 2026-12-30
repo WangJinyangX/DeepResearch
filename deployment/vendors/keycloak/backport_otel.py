@@ -28,6 +28,10 @@ def backport(original: Path, upstream: Path, output: Path) -> None:
         entries[ENCODING] = fixed.read(ENCODING)
         entries["META-INF/DEEPRESEARCH-NOTICE.txt"] = NOTICE
         entries["META-INF/LICENSE"] = license_file.read_bytes()
+        # A rebuilt JAR no longer matches the scanner's upstream digest. Keep the original BOM coordinates.
+        entries["META-INF/maven/io.opentelemetry/opentelemetry-api/pom.properties"] = (
+            b"groupId=io.opentelemetry\nartifactId=opentelemetry-api\nversion=1.62.0\n"
+        )
         for name, data in entries.items():
             entry = ZipInfo(name)
             entry.create_system = 3

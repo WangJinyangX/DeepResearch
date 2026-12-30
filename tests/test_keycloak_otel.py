@@ -43,7 +43,11 @@ def test_package_keeps_bom_and_replaces_only_the_reviewed_class(tmp_path, monkey
 
     build.backport(base, upstream, fixed)
     with ZipFile(fixed) as archive:
-        assert len(archive.namelist()) == 5
+        properties = archive.read("META-INF/maven/io.opentelemetry/opentelemetry-api/pom.properties")
+        assert dict(line.split("=", 1) for line in properties.decode("ascii").splitlines()) == {
+            "groupId": "io.opentelemetry", "artifactId": "opentelemetry-api", "version": "1.62.0"
+        }
+        assert len(archive.namelist()) == 6
         assert archive.read("META-INF/MANIFEST.MF") == archive.read("other.class") == b"base"
         assert archive.read(build.ENCODING) == b"upstream"
         assert b"The OpenTelemetry Authors" in archive.read("META-INF/DEEPRESEARCH-NOTICE.txt")

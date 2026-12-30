@@ -2,6 +2,8 @@
 
 Java 后端和 Keycloak 均执行完整 Trivy 扫描。[后端检查](../scripts/check_backend_wolfi_runtime.py) 覆盖实际 Java 运行时、系统包与原始扫描。Keycloak 使用 `scripts/check_native_jvm.py` 检查 JVM 和完整镜像，再按 [Security 工作流](../.github/workflows/security.yml) 结合原始报告核对 zlib。
 
+Keycloak 的 OpenTelemetry API 使用 [1.62.0 的原始 Maven 坐标](../deployment/vendors/keycloak/otel.lock.json)。构建时从上游 1.67.0 移植 W3C 解析类，写入 `pom.properties`、许可和修改说明。离线扫描需列出原版本，保留对应的版本告警。[镜像检查](../scripts/check_keycloak_zlib_20261113.py)另行核对唯一安装路径和修补包摘要。缺少组件记录时检查失败。
+
 ## 工具与数据库
 
 [工具清单](../deployment/security/native-jvm-tools.json)固定官方Syft 1.55.0、Grype 0.121.0的URL、长度与SHA256。复用缓存时再次核对归档和可执行文件；Windows使用单独锁定的官方可执行文件摘要。

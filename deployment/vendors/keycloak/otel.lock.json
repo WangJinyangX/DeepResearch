@@ -1,8 +1,8 @@
 {
   "advisory": "https://github.com/open-telemetry/opentelemetry-java/security/advisories/GHSA-ccrj-gw8r-854m",
   "runtime_path": "/opt/keycloak/lib/lib/main/io.opentelemetry.opentelemetry-api-1.62.0.jar",
-  "derived_sha256": "9f70b6132c1b9ac5b5ecf279d6775d9850a0e45091a3d8464e26b181866fdc83",
-  "recipe_sha256": "31772ef150ccb938962f914776f85c07142b962634348904ed277c8385a8daa2",
+  "derived_sha256": "779cd3d72c473feea0dc32b39aaf847b5ae3b8a6d3d141773bb0eaecbdd8ab56",
+  "recipe_sha256": "09bf3962b761d1ce7928cb48e5fceb66c01f5dd212b7d6eca994e79fae7c0d4b",
   "origin": "https://repo.maven.apache.org/maven2/io/opentelemetry/opentelemetry-api/",
   "inputs_sha256": {
     "opentelemetry-api-1.62.0.jar": "d58143928c049233653e6bf1282ff8a767ebdd5e6a82b3f336158c30e40b431d",

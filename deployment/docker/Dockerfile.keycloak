@@ -15,7 +15,7 @@ COPY --from=original /opt/keycloak/lib/lib/main/io.opentelemetry.opentelemetry-a
 COPY deployment/vendors/keycloak/backport_otel.py deployment/vendors/keycloak/opentelemetry.LICENSE /build/
 ADD --checksum=sha256:538d1dff2f9a37aecbc0ef98fd17273a3affb058e734e6763a3a07a38a5fdc59 https://repo.maven.apache.org/maven2/io/opentelemetry/opentelemetry-api/1.67.0/opentelemetry-api-1.67.0.jar /build/upstream.jar
 RUN --network=none python3 -I -B /build/backport_otel.py /build/api.jar /build/upstream.jar /build/fixed.jar \
-    && echo '9f70b6132c1b9ac5b5ecf279d6775d9850a0e45091a3d8464e26b181866fdc83  /build/fixed.jar' | sha256sum -c -
+    && echo '779cd3d72c473feea0dc32b39aaf847b5ae3b8a6d3d141773bb0eaecbdd8ab56  /build/fixed.jar' | sha256sum -c -
 FROM registry.access.redhat.com/ubi9/ubi:9.9@sha256:68cb9b63bd19260a232c95dd24878dbe663b3f813b202701789698c850886cb2 AS zlib-fixed
 RUN dnf install -y gcc make rpm-build binutils && mkdir -p /build/rpmbuild/{SOURCES,SPECS} /out
 ADD --checksum=sha256:02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584 --chmod=0644 https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz /build/rpmbuild/SOURCES/zlib-1.4.tar.gz

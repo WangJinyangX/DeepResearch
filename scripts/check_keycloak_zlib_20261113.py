@@ -14,7 +14,7 @@ from scripts import check_native_jvm as native  # noqa: E402
 from scripts.check_image_secrets import assess as secrets  # noqa: E402
 
 OTEL_PATH = 'opt/keycloak/lib/lib/main/io.opentelemetry.opentelemetry-api-1.62.0.jar'
-OTEL_SHA256 = '9f70b6132c1b9ac5b5ecf279d6775d9850a0e45091a3d8464e26b181866fdc83'
+OTEL_SHA256 = '779cd3d72c473feea0dc32b39aaf847b5ae3b8a6d3d141773bb0eaecbdd8ab56'
 CVE = 'CVE-2026-76844'
 VERSION = '1.4-1.deepresearch.el9'
 LIBRARY = '41a206fc2715141be96b459b49403e1a94cd642c56b5b401283913573481d8ba'
