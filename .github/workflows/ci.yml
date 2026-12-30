@@ -55,6 +55,7 @@ jobs:
           path: |
             .cache/eval/minio-fullget-receipts/**/*.json
             .cache/eval/minio-alpine-build/curl-input-receipts/**/*.json
+            .cache/eval/minio-alpine-build/shell-input-receipts/**/*.json
             .cache/eval/minio-fullget-receipts/**/*.failed.body
             .cache/eval/minio-source-build-cache.json
             .cache/eval/*-source-build/*.log
@@ -172,6 +173,7 @@ jobs:
           path: |
             .cache/eval/minio-fullget-receipts/**/*.json
             .cache/eval/minio-alpine-build/curl-input-receipts/**/*.json
+            .cache/eval/minio-alpine-build/shell-input-receipts/**/*.json
             .cache/eval/minio-fullget-receipts/**/*.failed.body
             .cache/eval/minio-source-build-cache.json
             .cache/eval/*-source-build/*.log

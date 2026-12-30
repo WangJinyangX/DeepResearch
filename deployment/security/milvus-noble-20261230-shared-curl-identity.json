@@ -8,8 +8,8 @@
   "current_curl_sha256": "dd31c30674fe61d4f38e4d8fe3e5b64d5baf7c251e3ce5cd224508a642e46218",
   "current_curl_bytes": 8227744,
   "current_curl_version": "8.24.0",
-  "shared_minio_source_recipe_sha256": "1e441a8ccc4fd3eb967878d543702a20dd2886465a7d5dd804f543b69c1a6ed2",
-  "shared_minio_builder_sha256": "53bb37f6891138989073ebf52155999984efbae5520deb50ab9e1c3a15ca3c94",
+  "shared_minio_source_recipe_sha256": "3653a7c61ed5c3f15a1d87105fc0c87f8db3d29403e3b3bd5267b4a04b8b5f01",
+  "shared_minio_builder_sha256": "1b036e8da1f852c41b66ce738d707a6dd16c8bb1537929b8c13abf3da40480d9",
   "official_source": {
     "url": "https://curl.se/download/curl-8.24.0.tar.xz",
     "sha256": "fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174",

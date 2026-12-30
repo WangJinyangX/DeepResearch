@@ -343,6 +343,7 @@ jobs:
             .cache/eval/minio-alpine-build/image-inspect.json
             .cache/eval/minio-alpine-build/actual-payload/runtime-manifest.json.gz
             .cache/eval/minio-alpine-build/curl-input-receipts/**/*.json
+            .cache/eval/minio-alpine-build/shell-input-receipts/**/*.json
             .cache/eval/minio-source-build/build-receipt.json
             .cache/eval/minio-source-build/image-inspect.json
             .cache/eval/minio-source-build/actual-payload/runtime-manifest.json.gz
@@ -497,6 +498,8 @@ jobs:
             .cache/eval/tempo-app1-disposition.json
             .cache/eval/agent-native/
             .cache/eval/keycloak-zlib/
+            .cache/eval/minio-alpine-build/curl-input-receipts/**/*.json
+            .cache/eval/minio-alpine-build/shell-input-receipts/**/*.json
             .cache/eval/go-runtime/raw.json
             .cache/eval/go-runtime/verdict.json
             .cache/eval/go-runtime/scan-completion.json

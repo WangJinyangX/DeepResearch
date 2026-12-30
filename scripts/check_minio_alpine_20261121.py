@@ -16,15 +16,8 @@ from scripts import check_minio_otel_20261115 as minio  # noqa: E402
 from scripts import check_minio_os_20261113 as prior  # noqa: E402
 from scripts.check_native_jvm import validate_source  # noqa: E402
 
-APK_PACKAGES = {
-    'alpine-baselayout': '3.7.2-r1', 'alpine-baselayout-data': '3.7.2-r1', 'alpine-keys': '2.6-r0',
-    'alpine-release': '3.24.3-r0', 'busybox': '1.37.0-r35', 'busybox-binsh': '1.37.0-r35',
-    'ca-certificates-bundle': '20261020-r0', 'libcap-ng': '0.8.5-r2', 'libeconf': '0.8.3-r0',
-    'musl': '1.2.6-r3', 'musl-utils': '1.2.6-r3', 'scanelf': '1.3.9-r1', 'setpriv': '2.42.3-r1',
-    'tzdata': '2026f-r0',
-}
 TRIVY_INVENTORY = {
-    'os:alpine': 'd9896ff998b5a163c0401ea01b746eb1c4459f7fd1ee3d9917d200843ada194d',
+    'os:alpine': '33e9437c792496a7daa2dccc74c550315fcc45060eb124e086a8630754741d9f',
     'usr/bin/mcli': '5fa01988ea046ec257c087242b07de7c36a765e47b421fd1fa9d7b7c792a2bff',
     'usr/bin/silo': '8e3d350b9b87fc7fc231d682a5f6183ed443296101bfc3d6d3df630bf9d6d809',
 }
@@ -85,7 +78,8 @@ def assess(args):
     verify_graphs(args.build_dir / 'actual-payload/rootfs.tar')
 
     packages = [(p['name'], p['version']) for p in sbom['artifacts'] if p['type'] == 'apk']
-    prior.common.require(len(packages) == len(APK_PACKAGES) and dict(packages) == APK_PACKAGES
+    prior.common.require(len(packages) == len(runtime.APK_PACKAGES)
+                         and dict(packages) == runtime.APK_PACKAGES
                          and not any(p['type'] == 'rpm' for p in sbom['artifacts']),
                          'Expected complete Alpine APK inventory differs')
     reviewed = old['reviewed_findings']
