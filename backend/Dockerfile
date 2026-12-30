@@ -28,22 +28,23 @@ COPY deployment/vendors/sqlite-3.55.0/fts5-production.patch /inputs/
 RUN tar -xf /inputs/source.tar.xz --strip-components=1 \
     && tar -xf /inputs/sqlite3_3.55.0-1.debian.tar.xz \
     && for p in $(grep '^[^#]' debian/patches/series); do patch --fuzz=0 -p1 < "debian/patches/$p" || exit 1; done \
-    && echo '9cddd413b240f8dbffff806a7ae7595c7db48a129e6519474e68abed5046c64a  /inputs/fts5-production.patch' | sha256sum -c - \
+    && echo '1ccef46fccb3f3bd4be13722192b3074d509515aeceb543988735dd4d4fc149c  /inputs/fts5-production.patch' | sha256sum -c - \
     && patch --fuzz=0 -p1 < /inputs/fts5-production.patch \
     && printf '%s\n' \
-         'feec7cac35969e1614c154f71865b5206efe804c9932aa573240e16a495bd21c  ext/fts5/fts5Int.h' \
+         'd024f2279830003f90c823ec782ad4f058739fd36438b03b4506e5f385bc1d78  ext/fts5/fts5Int.h' \
          '9179e2f6e9b2faf3466c072e9f83da0f68811a21e05fb0d503c4b617bf10eb75  ext/fts5/fts5_buffer.c' \
          '5af01ac83d1eccb04bab4713b7fbdcaebf1349f50245e9b632051defc6dcb049  ext/fts5/fts5_config.c' \
          'e73efb77ceedeecb251067e643e78bafd974f9f7e3045e2887e0061d1030cf26  ext/fts5/fts5_expr.c' \
-         '47ddfb98f4af7e8a0bd663ba202f6a1e50037813c0739e50448f87dcf9f4880f  ext/fts5/fts5_index.c' \
-         '1c0eb84f5de4b2d54b5706d62d6f95713a6bbff8e9d8e145c52356a255fa53cf  ext/fts5/fts5_main.c' \
+         '01fd67cf056368faa65b824c3ccafbde817709059758ac886f90e47f622b0aa2  ext/fts5/fts5_index.c' \
+         '66c7a28f3bb60fa9cdf45f909b2be690d375b92ef2173beba58d337fa1a3e615  ext/fts5/fts5_main.c' \
+         '493867a247b4a4d9b11b692deb5983ff6937f939803b33e18abe437b8a481a63  ext/fts5/fts5_storage.c' \
        | sha256sum -c -
 RUN sed '/^\s*dh_testdir$/d' debian/rules > /tmp/library.mk \
     && printf '\nshared: configure\n\t$(MAKE) -C debian/8.6 -j2 libsqlite3.so\n' >> /tmp/library.mk \
     && make -f /tmp/library.mk TCLV_SECONDARY= shared \
     && install -D -m 0644 debian/8.6/libsqlite3.so /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
     && strip --strip-unneeded /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
-    && echo '68135083a8018d23af81891e1bf39f4947d2a920704d9c47796abc39093643f2  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
+    && echo 'bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
 
 FROM native-toolchain AS glibc-security
 COPY --from=agent-native-sources /glibc_2.43-7.dsc /glibc_2.43.orig.tar.xz /glibc_2.43-7.debian.tar.xz /inputs/

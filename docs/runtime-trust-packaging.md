@@ -1,6 +1,6 @@
 # 运行时与信任数据打包
 
-Python 镜像从签名的 CPython 3.11.18 源码构建，使用固定摘要的 Debian 13 distroless 基础镜像。构建阶段校验 SQLite 和 zlib 的 Debian 包摘要，保留包记录和动态链接。构建过程还会为 SQLite 3.55.0 应用 FTS5 补丁，重新编译共享库并核对 SHA-256。最终镜像用这份共享库替换发行包中的库。`uv 0.13.6` 仅用于构建阶段安装依赖。详见[应用配方](../Dockerfile)和[运行层整理工具](../scripts/prepare_python_runtime.py)。
+Python 镜像从签名的 CPython 3.11.18 源码构建，使用固定摘要的 Debian 13 distroless 基础镜像。构建阶段校验 SQLite 和 zlib 的 Debian 包摘要，保留包记录和动态链接。构建时将 [FTS5 补丁](../deployment/vendors/sqlite-3.55.0/fts5-production.patch) 应用到 SQLite 3.55.0，包括上游的[索引同步修订](https://github.com/sqlite/sqlite/commit/775866a8b0cc2640e487c8cea2eefb084a642273)和[排序游标修订](https://github.com/sqlite/sqlite/commit/106755d1166e88aeb9bb2e97647514871af46204)。构建会逐一核对修改后的七个源文件，重新编译共享库并校验其 SHA-256。最终镜像用这份共享库替换发行包中的库。`uv 0.13.6` 仅用于构建阶段安装依赖。详见[应用配方](../backend/Dockerfile)和[运行层整理工具](../scripts/prepare_python_runtime.py)。
 
 Java Backend 通过签名索引和 [APK 锁](../business-backend/runtime/wolfi-backend-packages.lock.json) 构建 Wolfi OpenJDK 21 无头运行时。JRE 的证书链接指向系统 Java 证书库，检查会核验链接、证书字节与运行时仓库公钥。镜像不带通用 Shell，健康检查使用独立 Java 探针。详见 [JVM 检查](native-jvm-security-gate.md)。
 
