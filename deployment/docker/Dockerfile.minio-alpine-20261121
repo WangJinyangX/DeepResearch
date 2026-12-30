@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 FROM deepresearch-minio-go-build:20261122 AS minio-go
 
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS curl-build
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS curl-build
 COPY --from=curl-inputs /*.apk /evidence/signed-apks/
 RUN apk verify /evidence/signed-apks/*.apk > /evidence/apk-signatures.txt \
     && apk add --no-network --upgrade /evidence/signed-apks/*.apk > /evidence/apk-install.txt \

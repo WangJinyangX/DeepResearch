@@ -26,7 +26,7 @@ PROFILE = 'minio-alpine-source-20261121'
 DOCKERFILE = 'deployment/docker/Dockerfile.minio-alpine-20261121'
 GO_IMAGE = 'deepresearch-minio-go-build:20261122'
 ENTRYPOINT_SHA256 = '77bebe7e478412a9f54b1e02fa605764b8cb4e33818ec2efe82fee6c73f61fc0'
-CURL_SHA256 = 'e80d67f1291fb0dd4d504f48921649f758e66d90ee281e608a15f0033a3e3c75'
+CURL_SHA256 = 'dd31c30674fe61d4f38e4d8fe3e5b64d5baf7c251e3ce5cd224508a642e46218'
 CURL_SOURCE_INPUTS = (
     {'name': 'curl-8.24.0.tar.xz', 'bytes': 3043492,
      'sha256': 'fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174',
@@ -36,6 +36,14 @@ CURL_SOURCE_INPUTS = (
      'url': 'https://curl.se/download/curl-8.24.0.tar.xz.asc'},
 )
 CURL_UPDATED_APKS = {
+    'busybox-1.37.0-r35.apk': (505165, 'a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2'),
+    'busybox-binsh-1.37.0-r35.apk': (1567, 'be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e'),
+    'gnutls-3.8.14-r0.apk': (971430, '1dbdcd27b41ec454a533b188fda278763d1dfb579ec0c474d16ebbd6547dc463'),
+    'libffi-3.8.3-r0.apk': (22833, 'b20cb6ad84888133688e3b90e3bf10dcb11d2264e74465bcda9b728f2ffacbe4'),
+    'musl-1.2.6-r5.apk': (415529, '68a66da8e260dfc2b9e9e79ca7dc27a86761f2ef37ce528691e4f703fd8b004a'),
+    'musl-dev-1.2.6-r5.apk': (3422739, '4e328d5efa22ae7826d08fa7f81fb799c5c5c2a9e64c4a408c537552dbd563e6'),
+    'sqlite-libs-3.54.1-r1.apk': (891645, '62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5'),
+    'ssl_client-1.37.0-r35.apk': (4685, '80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf'),
     'libcrypto3-3.5.10-r0.apk': (1981271, '4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817'),
     'libssl3-3.5.10-r0.apk': (383411, 'f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4'),
     'openssl-dev-3.5.10-r0.apk': (366038, '6f9fcaff7887ca5bb899b3007c2460a0f2dcc9bfd904a9d065a9a740f7ee32dd'),
@@ -88,9 +96,14 @@ def prepare_curl_inputs(output, input_dir):
     directory.mkdir()
     evidence.mkdir()
     previous = minio.prior.read(transport.frozen.LOCK)
+    replaced = transport.FROZEN_OPENSSL_APKS | {
+        'zstd-1.5.7-r2.apk', 'zstd-dev-1.5.7-r2.apk', 'zstd-libs-1.5.7-r2.apk', 'zstd-static-1.5.7-r2.apk',
+        'busybox-1.37.0-r31.apk', 'busybox-binsh-1.37.0-r31.apk', 'ssl_client-1.37.0-r31.apk',
+        'musl-1.2.6-r3.apk', 'musl-dev-1.2.6-r3.apk', 'gnutls-3.8.13-r0.apk', 'libffi-3.5.2-r1.apk',
+        'sqlite-libs-3.53.4-r0.apk',
+    }
     rows = [row for row in previous['inputs'] if
-            (row['name'].endswith('.apk') and row['name'] not in transport.FROZEN_OPENSSL_APKS
-             and row['name'] not in {f'{name}-1.5.7-r2.apk' for name in ('zstd', 'zstd-dev', 'zstd-libs', 'zstd-static')})
+            (row['name'].endswith('.apk') and row['name'] not in replaced)
             or row['name'] == 'daniel-stenberg.asc']
     rows.extend(CURL_SOURCE_INPUTS)
     rows.extend({'name': name, 'bytes': size, 'sha256': digest,
@@ -128,7 +141,8 @@ def receipt(output):
                 'usr/bin/curl': CURL_SHA256,
                 'bin/busybox': fixed_shell, 'usr/bin/docker-entrypoint.sh': ENTRYPOINT_SHA256,
                 'licenses/curl/COPYING': '82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681',
-                'licenses/curl/build-packages.txt': '2eb2964a52981ae6a06cfe701922f56e23c8193661321d87ec947d30c67a9e7f'}
+                'licenses/curl/apk-sha256.txt': '11b12e70a62cb6f87eda034dd04a1103e878c62cf6b8a0daa238494c312acf27',
+                'licenses/curl/build-packages.txt': '14e6e9656089b91d46ee5d9b66213753a9b360595d5f8502793615700903f09d'}
     facts = capture(IMAGE, output / 'actual-payload', save_config=True)
     paths = {row['path']: row for row in facts['runtime_manifest']}
     for name, digest in expected.items():
