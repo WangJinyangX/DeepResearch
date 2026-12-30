@@ -260,3 +260,23 @@ def test_changed_current_grafana_entry_changes_cache_key_without_changing_origin
     monkeypatch.setattr(Path, 'read_bytes', changed)
     assert cache.cache_key('grafana', {'original-source': 'fixed'}, b'helper', b'action') != initial
     assert cache.cache_key('minio', {'original-source': 'fixed'}, b'helper', b'action') == minio
+
+
+def test_donor_cache_covers_all_historical_plugin_locks_but_keeps_original_receipt(monkeypatch):
+    from scripts import build_current_grafana_donor as donor
+
+    sources = cache.source_inputs('grafana')
+    locks = donor.plugin_inputs(cache.ROOT)
+    assert len(locks) == 28 and not sources.keys() & locks.keys()
+    initial = cache.cache_key('grafana', sources, b'helper', b'action')
+    original = Path.read_bytes
+    for lock in locks:
+        def altered(path, target=cache.ROOT / lock):
+            data = original(path)
+            return data + b'\n' if path == target else data
+
+        with monkeypatch.context() as change:
+            change.setattr(Path, 'read_bytes', altered)
+            assert cache.cache_key('grafana', sources, b'helper', b'action') != initial
+            with pytest.raises(ValueError, match='plugin lock inventory'):
+                donor.check_plugins(donor.plugin_inputs(cache.ROOT), donor.CURRENT_LOCKS)
