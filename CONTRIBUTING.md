@@ -64,6 +64,8 @@ Python、Java 和前端由三个独立作业执行。完整自动检查由 [CI](
 
 Go 依赖锁审查和下方 Grafana 重放命令使用仓库外的系统临时目录。运行前请检查 `TMPDIR`、`TEMP` 或 `TMP` 的有效路径。两个入口均从固定提交读取快照，核对 Git 树和工作文件后只在当前进程内复用，正常退出会释放临时目录，不登记持久工作树。异常中断后若有残留，先确认进程已退出及目录归属。
 
+构建 Grafana 时，使用 `scripts/ci_reviewed_image_cache.py` 的 `run --artifact grafana --output-dir .cache/grafana-donor` 入口准备供体镜像，每次使用新的输出目录。缓存键包含供体使用的 28 份插件锁。冷构建分别从对应 Git 树提取 20261112 和 20261114 的构建输入，在输出目录中保存各自的 `input-manifest.json`。两代插件锁不同，复核时请按清单核对文件与摘要。缓存命中后仍需验证镜像实际内容和运行配置。
+
 Grafana 旧版第三方源码和许可映射保存在[原始审核提交](https://github.com/WangJinyangX/DeepResearch/tree/78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8/deployment/security/grafana-source-20261110-evidence/extra22)。可在仓库根目录运行以下命令，重新核验原始源码、依赖及全部编译目标。
 
 ```bash

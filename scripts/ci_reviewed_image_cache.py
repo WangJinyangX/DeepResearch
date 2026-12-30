@@ -33,6 +33,9 @@ def cache_key(artifact, inputs, helper_bytes, action_bytes):
                 'source_inputs': inputs, 'helper_sha256': hashlib.sha256(helper_bytes).hexdigest(),
                 'action_sha256': hashlib.sha256(action_bytes).hexdigest()}
     if artifact == 'grafana':
+        from scripts.build_current_grafana_donor import plugin_inputs
+
+        identity['donor_plugin_inputs'] = plugin_inputs(ROOT)
         # The source-input receipt remains the immutable original builder subject.
         # A changed current verifier changes the cache control identity, not that subject.
         identity['current_grafana_entry_sha256'] = hashlib.sha256(
