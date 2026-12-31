@@ -64,7 +64,7 @@
     "tempo": {
       "receipt": "deployment/security/go-runtime-contexts-20261230/tempo.receipt.json",
       "graph": "deployment/security/go-runtime-contexts-20261230/tempo.json.gz",
-      "receipt_sha256": "2314f355095fedab6ff6b870353df1700476bdf18cac61a5bfa9bf6eb101eb16",
+      "receipt_sha256": "169c88f9aa9e83bf188c35285ac9ee95fc9d1b8fdee4f4b1cf97e042cb73d686",
       "graph_sha256": "70991bc8ddc9606549671ad3ff0dd31aaf70e87f1fb7af3eeba1914391459ee7"
     }
   }

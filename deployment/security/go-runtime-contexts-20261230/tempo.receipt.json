@@ -3,9 +3,9 @@
   "source_inputs": {
     "deployment/vendors/tempo/go.mod": "ab0579e71675f5b6b6eea63b0f57610358baaf7cff0e84e75815ed016a457c24",
     "deployment/vendors/tempo/go.sum": "5176f3dd1d37908253a8c8cde0817c0c4b75d905ce5d15e760ebb5c441acb2c8",
-    "deployment/vendors/tempo/source.lock.json": "02b95347054f9dedd8d173bb04b69ba059336aaeb63358e595b26e075d2fa287",
+    "deployment/vendors/tempo/source.lock.json": "d790994f9a9c1910b26f4ea3dcdf742eeb63d23bf0db54461340608c9edc1fbc",
     "deployment/vendors/tempo/otlp-http-metadata.patch": "7505bb17a85cf0f9b0e685a47ec5fcf23fbaa997554ec7cf03205e0b93924c81",
-    "deployment/docker/Dockerfile.tempo": "14e95d28a0c84af2c3d45ec0f4d9b7ecbcef7d7d721b045201ca9f12a6a58aec"
+    "deployment/docker/Dockerfile.tempo": "5a77325ca3c481118031284b3268220f2b4903c193852e04158f07d3b75aa386"
   },
   "source_provenance": {
     "commit": "f317720e7e5191a7f282e8f7d6fe5387ae6015b4",

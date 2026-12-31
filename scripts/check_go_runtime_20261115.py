@@ -40,7 +40,7 @@ OBSERVABILITY_CONTEXTS = (
 )
 REFRESHED_CONTEXTS = (
     'deployment/security/go-runtime-contexts-20261230/contexts.json',
-    '6332e0e61c363a91590a12df4026d7aa309ddca96b8f280dd653da48ebeaac3d',
+    '123db6a7728e8791d2c8df340a32a7fd05883db699ac82eccab6f05d3db643b1',
 )
 REFRESHED_COMPILERS = dict.fromkeys(
     ('storage-bootstrap', 'otel', 'alertmanager', 'amtool', 'etcd', 'etcdctl', 'etcdutl', 'prometheus', 'promtool',

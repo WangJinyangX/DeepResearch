@@ -1,14 +1,35 @@
+FROM scratch AS tempo-git-input
+WORKDIR /input
+
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS build
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOWORK=off GOMAXPROCS=2 GOMEMLIMIT=1024MiB
 RUN test "$(go env GOVERSION)" = go1.27.5
 RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
     'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' git
 WORKDIR /source
-RUN git init && git remote add origin https://github.com/grafana/tempo.git \
-    && git -c http.version=HTTP/1.1 fetch --depth=1 origin refs/tags/v2.10.10:refs/tags/v2.10.10 \
-    && test "$(git rev-parse refs/tags/v2.10.10)" = bbe3be0e055f387b13a3ce45ecbecb0a9c997ae2 \
-    && test "$(git rev-parse 'refs/tags/v2.10.10^{commit}')" = f317720e7e5191a7f282e8f7d6fe5387ae6015b4 \
-    && git checkout --detach f317720e7e5191a7f282e8f7d6fe5387ae6015b4
+ARG TEMPO_GIT_TRANSPORT=github
+RUN --mount=type=bind,from=tempo-git-input,target=/verified,readonly <<'EOF'
+set -eu
+git init
+git remote add origin https://github.com/grafana/tempo.git
+case "$TEMPO_GIT_TRANSPORT" in
+    github)
+        git -c http.version=HTTP/1.1 fetch --depth=1 origin refs/tags/v2.10.10:refs/tags/v2.10.10
+        ;;
+    pack)
+        echo '2fbe818d5f322dedfb4aaccb510fe7e669984c430a9d026c6d7991f649fea2fe  /verified/tempo.pack' | sha256sum -c -
+        git index-pack --stdin < /verified/tempo.pack
+        echo f317720e7e5191a7f282e8f7d6fe5387ae6015b4 > .git/shallow
+        git update-ref refs/tags/v2.10.10 bbe3be0e055f387b13a3ce45ecbecb0a9c997ae2
+        git fsck --full --strict
+        ;;
+    *) echo "Unsupported Tempo Git transport" >&2; exit 1 ;;
+esac
+test "$(git rev-parse refs/tags/v2.10.10)" = bbe3be0e055f387b13a3ce45ecbecb0a9c997ae2
+test "$(git rev-parse 'refs/tags/v2.10.10^{commit}')" = f317720e7e5191a7f282e8f7d6fe5387ae6015b4
+test "$(git rev-parse 'refs/tags/v2.10.10^{tree}')" = 548c8e0390794a8f6f985a70dfa591fb31ff96c5
+git checkout --detach f317720e7e5191a7f282e8f7d6fe5387ae6015b4
+EOF
 COPY deployment/vendors/tempo/go.mod deployment/vendors/tempo/go.sum /source/
 COPY deployment/vendors/tempo/otlp-http-metadata.patch /tmp/otlp-http-metadata.patch
 RUN git apply /tmp/otlp-http-metadata.patch

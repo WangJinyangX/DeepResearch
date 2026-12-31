@@ -11,6 +11,20 @@ import pytest
 from scripts import check_tempo_app_exact1 as gate
 
 
+def test_source_lock_identifies_the_current_graph_inputs():
+    from scripts.check_go_runtime_20261115 import load_observability_context
+
+    receipt, _ = load_observability_context('tempo')
+    inputs = receipt['source_inputs']
+    origin = receipt['source_provenance']
+    lock = json.loads((gate.ROOT / 'deployment/vendors/tempo/source.lock.json').read_bytes())
+    assert lock['recipe_sha256'] == inputs[lock['recipe_path']]
+    assert lock['commit'] == origin['commit']
+    assert lock['git_tree'] == origin['git_tree']
+    for name, digest in lock['locks'].items():
+        assert inputs['deployment/vendors/tempo/' + name] == digest
+
+
 def historical_review():
     # These adversarial fixtures retain their original 20261030 ELF and reports.
     return gate.strict_json((gate.ROOT / gate.EVIDENCE / 'technical-review.json').read_bytes())
