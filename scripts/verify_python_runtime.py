@@ -7,6 +7,7 @@ not application credentials, and are never copied into the runtime image.
 import argparse
 import ast
 import bz2
+from contextlib import closing
 import gzip
 import hashlib
 import importlib.metadata
@@ -56,6 +57,39 @@ def handshake(client_context,server_context,hostname='localhost'):
         if client_done and server_done:
             return client.version()
     raise AssertionError('Local TLS handshake did not finish')
+
+
+def verify_sqlite():
+    """Exercise the maintained SQLite features using the loaded runtime library."""
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript("""
+            CREATE VIRTUAL TABLE notes USING fts5(body);
+            INSERT INTO notes VALUES ('policy archive'), ('archive'), ('policy policy');
+            CREATE VIRTUAL TABLE terms USING fts5vocab(notes, 'row');
+            SAVEPOINT draft;
+            INSERT INTO notes VALUES ('discarded policy');
+            ROLLBACK TO draft;
+            RELEASE draft;
+            CREATE VIRTUAL TABLE regions USING rtree(id, lo, hi);
+            INSERT INTO regions VALUES (1, 1, 4), (2, 6, 8);
+            CREATE VIRTUAL TABLE catalog USING fts3(title);
+            INSERT INTO catalog VALUES ('policy'), ('archive');
+            INSERT INTO catalog(catalog) VALUES ('optimize');
+            CREATE TABLE records (body TEXT, value AS (json_extract(body, '$.value')), total AS (value * 2));
+            INSERT INTO records VALUES ('{"value":4}'), ('{"value":5}');
+            DELETE FROM records WHERE value = 5;
+        """)
+        checks = [
+            ("SELECT rowid FROM notes WHERE notes MATCH 'policy' ORDER BY rank", [(3,), (1,)]),
+            ("SELECT doc, cnt FROM terms WHERE term='policy'", [(2, 3)]),
+            ("SELECT id FROM regions WHERE lo<=2 AND hi>=2", [(1,)]),
+            ("SELECT rowid FROM catalog WHERE catalog MATCH 'policy'", [(1,)]),
+            ("SELECT total FROM records", [(8,)]),
+            ("PRAGMA integrity_check", [('ok',)]),
+        ]
+        for query, expected in checks:
+            if db.execute(query).fetchall() != expected:
+                raise ValueError(f"SQLite runtime regression: {query}")
 
 
 def verify(archive):
@@ -108,8 +142,7 @@ def verify(archive):
     payload='native closure UTF8 sample'.encode()
     for module in (gzip,bz2,lzma):
         assert module.decompress(module.compress(payload))==payload
-    with sqlite3.connect(':memory:') as database:
-        assert database.execute('SELECT 42').fetchone()[0]==42
+    verify_sqlite()
     import dbm.gnu  # noqa:F401
     import dbm.ndbm  # noqa:F401
     with tempfile.TemporaryDirectory() as temporary:

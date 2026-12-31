@@ -26,27 +26,35 @@ RUN apt-get -o APT::Update::Error-Mode=any update \
 WORKDIR /src
 ADD --checksum=sha256:6d39ea6d031ff37fbc48a1bd3e589f046b745700db0b806b4cf04f2231179f00 https://snapshot.debian.org/file/388993319559627352c5ff1b6c8f9e47f5ba45da /inputs/source.tar.xz
 ADD --checksum=sha256:3e2dcb4472f49f0407e93cbfe2854972e5f8d261ac1923dfec18024388542e93 https://snapshot.debian.org/file/dad3c90e291fc174de9cad019d2b64df5e6fef0b /inputs/sqlite3_3.55.0-1.debian.tar.xz
-COPY deployment/vendors/sqlite-3.55.0/fts5-production.patch /inputs/
+COPY deployment/vendors/sqlite-3.55.0/fts5-production.patch deployment/vendors/sqlite-3.55.0/maintenance.patch /inputs/
 RUN tar -xf /inputs/source.tar.xz --strip-components=1 \
     && tar -xf /inputs/sqlite3_3.55.0-1.debian.tar.xz \
     && for p in $(grep '^[^#]' debian/patches/series); do patch --fuzz=0 -p1 < "debian/patches/$p" || exit 1; done \
     && echo '1ccef46fccb3f3bd4be13722192b3074d509515aeceb543988735dd4d4fc149c  /inputs/fts5-production.patch' | sha256sum -c - \
     && patch --fuzz=0 -p1 < /inputs/fts5-production.patch \
+    && echo '5f940516cdaa38ea6052023fa9284a12cdfdf4f6a9769d8f8d2eb7eee0a7a5a6  /inputs/maintenance.patch' | sha256sum -c - \
+    && patch --fuzz=0 -p1 < /inputs/maintenance.patch \
     && printf '%s\n' \
-         'd024f2279830003f90c823ec782ad4f058739fd36438b03b4506e5f385bc1d78  ext/fts5/fts5Int.h' \
+         '4defb9f3fa039cc95a95746983bdd6b9f111b44d0b386f4e8ffa346219d39db7  ext/fts3/fts3_write.c' \
+         '53522694d3bf07d42ad1f744833bf5c2ddce73dc8d2b87be08b7ca4ef5efa899  ext/fts5/fts5Int.h' \
          '9179e2f6e9b2faf3466c072e9f83da0f68811a21e05fb0d503c4b617bf10eb75  ext/fts5/fts5_buffer.c' \
          '5af01ac83d1eccb04bab4713b7fbdcaebf1349f50245e9b632051defc6dcb049  ext/fts5/fts5_config.c' \
          'e73efb77ceedeecb251067e643e78bafd974f9f7e3045e2887e0061d1030cf26  ext/fts5/fts5_expr.c' \
          '01fd67cf056368faa65b824c3ccafbde817709059758ac886f90e47f622b0aa2  ext/fts5/fts5_index.c' \
-         '66c7a28f3bb60fa9cdf45f909b2be690d375b92ef2173beba58d337fa1a3e615  ext/fts5/fts5_main.c' \
+         '7a0df83fa717c7ac952b796eb13a2886130491548df677780407a4e3b7776c2d  ext/fts5/fts5_main.c' \
          '493867a247b4a4d9b11b692deb5983ff6937f939803b33e18abe437b8a481a63  ext/fts5/fts5_storage.c' \
+         '982545d56c222963e5de15513868d7ba7c12d746c90d2a8663470c663ba43b27  ext/fts5/fts5_vocab.c' \
+         '66e11a8cd8de8a4a5244a77b212c4436eabcd64307dfe78dd835751a2f455cfd  ext/rtree/rtree.c' \
+         'f6923b8a8d3ca5b4af0bf3383e41abd15fbd2663777edc7ef69456e13e95ff49  src/delete.c' \
+         'fbf9ab47fdce404f2a5240b4d2b83fef93d18084578cb0f796027095b2e9c1f1  src/expr.c' \
+         'b40c7b1757466bff9b3c188c2f70ff3c779b1fbe7df157be9031f0f3bb6fc418  src/json.c' \
        | sha256sum -c -
 RUN sed '/^\s*dh_testdir$/d' debian/rules > /tmp/library.mk \
     && printf '\nshared: configure\n\t$(MAKE) -C debian/8.6 -j2 libsqlite3.so\n' >> /tmp/library.mk \
     && make -f /tmp/library.mk TCLV_SECONDARY= shared \
     && install -D -m 0644 debian/8.6/libsqlite3.so /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
     && strip --strip-unneeded /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
-    && echo 'bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
+    && echo '4d2f168bac45565b18497d9d76d78cc9a49d24369dc295c969860a8d0b666b05  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
 
 FROM native-toolchain AS glibc-security
 COPY --from=agent-native-sources /glibc_2.43-7.dsc /glibc_2.43.orig.tar.xz /glibc_2.43-7.debian.tar.xz /inputs/
