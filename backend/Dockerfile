@@ -10,16 +10,18 @@ ADD --checksum=sha256:31cbab4bafa48aa1c540497bd8098cbcf98e673778f927651ed944709f
 ADD --checksum=sha256:809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03 https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz /openssl.tar.gz
 
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS native-toolchain
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential binutils bison gawk dpkg-dev texinfo python3 ca-certificates \
+RUN apt-get -o APT::Update::Error-Mode=any update \
+    && apt-get install -y --no-install-recommends build-essential linux-libc-dev binutils bison gawk dpkg-dev texinfo python3 ca-certificates \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' linux-libc-dev)" ge 6.12.123-1 \
     && test "$(gcc -dumpfullversion)" = 14.2.0 && rm -rf /var/lib/apt/lists/*
 ENV SOURCE_DATE_EPOCH=1794873600 TZ=UTC LC_ALL=C
 
 # Build only the shared library with Debian flags and the pinned production changes.
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS sqlite-security
 ENV SOURCE_DATE_EPOCH=1794873600 TZ=UTC LC_ALL=C
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential tcl8.6-dev pkg-config patch xz-utils \
+RUN apt-get -o APT::Update::Error-Mode=any update \
+    && apt-get install -y --no-install-recommends build-essential linux-libc-dev tcl8.6-dev pkg-config patch xz-utils \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' linux-libc-dev)" ge 6.12.123-1 \
     && test "$(gcc -dumpfullversion)" = 14.2.0
 WORKDIR /src
 ADD --checksum=sha256:6d39ea6d031ff37fbc48a1bd3e589f046b745700db0b806b4cf04f2231179f00 https://snapshot.debian.org/file/388993319559627352c5ff1b6c8f9e47f5ba45da /inputs/source.tar.xz
@@ -95,7 +97,10 @@ RUN echo '7db1e202cce66617e9134a662c877a3a773de5b612fd52179815877e0ecfb847  /inp
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS openssl-security
 # The fixed 3.5.10 release includes the preceding 3.5 fixes.
 COPY --from=agent-native-sources /openssl.tar.gz /tmp/openssl.tar.gz
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential perl && rm -rf /var/lib/apt/lists/*
+RUN apt-get -o APT::Update::Error-Mode=any update \
+    && apt-get install -y --no-install-recommends build-essential linux-libc-dev perl \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' linux-libc-dev)" ge 6.12.123-1 \
+    && rm -rf /var/lib/apt/lists/*
 COPY deployment/vendors/agent-native-20261122/CVE-2026-95690.patch deployment/vendors/agent-native-20261122/CVE-2026-121481.patch deployment/vendors/agent-native-20261122/CVE-2026-120664.patch /patches/
 WORKDIR /src
 RUN echo '809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  /tmp/openssl.tar.gz' | sha256sum -c - \
@@ -114,7 +119,19 @@ RUN echo '809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  /tmp
     && cd /out && sha256sum usr/lib/x86_64-linux-gnu/libcrypto.so.3 usr/lib/x86_64-linux-gnu/libssl.so.3 > usr/share/deepresearch/openssl-libraries.sha256
 # DockerHub3.11.18 tags were not published at verification time. Build the
 # official signed CPython release using its pinned upstream slim recipe.
-FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS python-security
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS python-toolchain
+# Keep the compiler packages inspectable before CPython removes its build dependencies.
+RUN apt-get -o APT::Update::Error-Mode=any update \
+    && apt-get install -y --no-install-recommends ca-certificates netbase tzdata \
+    && apt-mark showmanual > /tmp/python-runtime-packages \
+    && apt-get install -y --no-install-recommends \
+        dpkg-dev g++ gcc gnupg libbluetooth-dev libbz2-dev libc6-dev libdb-dev libffi-dev \
+        libgdbm-dev liblzma-dev libncursesw5-dev libreadline-dev libsqlite3-dev libssl-dev \
+        make tk-dev uuid-dev wget xz-utils zlib1g-dev linux-libc-dev \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' linux-libc-dev)" ge 6.12.123-1 \
+    && apt-get dist-clean
+
+FROM python-toolchain AS python-security
 # CPython embeds its compiler date in the shared library. Pin it for the runtime byte check.
 ARG PYTHON_BUILD_JOBS=4
 ARG SOURCE_DATE_EPOCH=1794873600
