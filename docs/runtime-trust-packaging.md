@@ -2,6 +2,8 @@
 
 Python 镜像从签名的 CPython 3.11.18 源码构建，使用固定摘要的 Debian 13 distroless 基础镜像。构建阶段校验 SQLite 和 zlib 的 Debian 包摘要，保留包记录和动态链接。构建时将 [FTS5 补丁](../deployment/vendors/sqlite-3.55.0/fts5-production.patch) 应用到 SQLite 3.55.0，包括上游的[索引同步修订](https://github.com/sqlite/sqlite/commit/775866a8b0cc2640e487c8cea2eefb084a642273)和[排序游标修订](https://github.com/sqlite/sqlite/commit/106755d1166e88aeb9bb2e97647514871af46204)。构建会逐一核对修改后的七个源文件，重新编译共享库并校验其 SHA-256。最终镜像用这份共享库替换发行包中的库。`uv 0.13.17` 用于应用构建和集成验证镜像。应用最终镜像不包含该工具。详见[应用配方](../backend/Dockerfile)和[运行层整理工具](../scripts/prepare_python_runtime.py)。
 
+Agent 在 OpenSSL 3.5.10 发布源码上依次应用[锁定的修订](../deployment/vendors/agent-native-20261122/source.lock.json)。其中两项 CCM 修订有先后依赖，先应用 [9174ab1d](https://github.com/openssl/openssl/commit/9174ab1d126ac2b10b38c9ca825fa7330f4250f1)，再应用 [f89bf3e8](https://github.com/openssl/openssl/commit/f89bf3e87a0927178b054f1de40df9b84c83b2f2)。编译前校验本次四项上游修订涉及的六个源文件。运行时需分别核对系统动态库与 Python 包自带的库，不能用系统库的修订证明其他副本已更新。
+
 Agent 和 Operator 使用预装的虚拟环境。构建时[关闭 CPython 的引导安装](https://docs.python.org/3.11/using/configure.html#cmdoption-with-ensurepip)，并从安装目录移除随附的 `ensurepip` 和 wheel 文件。签名源码包保持原样，仍含上游附带的安装包。容器中不提供 `pip`，也不支持用 `venv` 默认创建带 `pip` 的环境。更新应用依赖时须在开发环境维护 `uv.lock` 并重建镜像。
 
 Java Backend 通过签名索引和 [APK 锁](../business-backend/runtime/wolfi-backend-packages.lock.json) 构建 Wolfi OpenJDK 21 无头运行时。JRE 的证书链接指向系统 Java 证书库，检查会核验链接、证书字节与运行时仓库公钥。镜像不带通用 Shell，健康检查使用独立 Java 探针。详见 [JVM 检查](native-jvm-security-gate.md)。

@@ -101,13 +101,25 @@ RUN apt-get -o APT::Update::Error-Mode=any update \
     && apt-get install -y --no-install-recommends build-essential linux-libc-dev perl \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' linux-libc-dev)" ge 6.12.123-1 \
     && rm -rf /var/lib/apt/lists/*
-COPY deployment/vendors/agent-native-20261122/CVE-2026-95690.patch deployment/vendors/agent-native-20261122/CVE-2026-121481.patch deployment/vendors/agent-native-20261122/CVE-2026-120664.patch /patches/
+COPY deployment/vendors/agent-native-20261122/CVE-2026-95690.patch deployment/vendors/agent-native-20261122/CVE-2026-121481.patch deployment/vendors/agent-native-20261122/CVE-2026-120664.patch deployment/vendors/agent-native-20261122/CVE-2026-133887.patch deployment/vendors/agent-native-20261122/CVE-2026-72896.patch deployment/vendors/agent-native-20261122/CVE-2026-107495.patch deployment/vendors/agent-native-20261122/CVE-2026-136763.patch /patches/
 WORKDIR /src
 RUN echo '809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  /tmp/openssl.tar.gz' | sha256sum -c - \
     && tar -xzf /tmp/openssl.tar.gz --strip-components=1 \
     && patch -p1 --fuzz=0 < /patches/CVE-2026-95690.patch \
     && patch -p1 --fuzz=0 < /patches/CVE-2026-121481.patch \
     && patch -p1 --fuzz=0 < /patches/CVE-2026-120664.patch \
+    && patch -p1 --fuzz=0 < /patches/CVE-2026-133887.patch \
+    && patch -p1 --fuzz=0 < /patches/CVE-2026-72896.patch \
+    && patch -p1 --fuzz=0 < /patches/CVE-2026-107495.patch \
+    && patch -p1 --fuzz=0 < /patches/CVE-2026-136763.patch \
+    && printf '%s\n' \
+         'fecae64f51bfe03af5460e84d94a0e33bbfb404c3148935611b55aaea9c36ebf  crypto/rsa/rsa_ossl.c' \
+         '302d3087dbacf37ae85fca1d7e6685fe7941fd83972123f91d68f4717fd62508  providers/implementations/ciphers/cipher_aes_ccm_hw_s390x.inc' \
+         'c903d5754868133c9f0836486e015c0d1454ba96b46ac4ae93b49d7aee149b89  providers/implementations/ciphers/ciphercommon_ccm.c' \
+         '0cf00ea9f3599b04b46c58b93762bf262bda7e3ac93120259caa5f45e5544df9  providers/implementations/ciphers/ciphercommon_ccm_hw.c' \
+         'b8896e45ad51a717e1e781e6fbeb605bf62f56b2b4d8dee2733b484a4af1f672  providers/implementations/include/prov/ciphercommon_ccm.h' \
+         '76947587a096f3066f1270a6af9a4b09d7400caed53d459fad5f764fb2fe07c0  ssl/statem/statem_lib.c' \
+       | sha256sum -c - \
     && ./Configure linux-x86_64 shared no-tests --prefix=/usr --libdir=lib/x86_64-linux-gnu --openssldir=/usr/lib/ssl \
     && SOURCE_DATE_EPOCH=1794873600 make -j4 build_libs \
     && strip --strip-unneeded libcrypto.so.3 libssl.so.3 \
