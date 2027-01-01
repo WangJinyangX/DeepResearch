@@ -441,6 +441,20 @@ def validate_scan(report, sbom):
     return dict(counts)
 
 
+def record_scan(summary, mode, sbom, sbom_sha256, report_bytes):
+    # Policy rejection still needs both original file digests for independent review.
+    summary[mode] = {"packages": len(sbom["artifacts"]), "sbom_sha256": sbom_sha256,
+                     "report_sha256": hashlib.sha256(report_bytes).hexdigest()}
+    report = json.loads(report_bytes)
+    status = report.get("descriptor", {}).get("db", {}).get("status", {})
+    validated = summary["database"]["validated_status"]
+    if any(key not in validated or status.get(key) != validated[key]
+           for key in ("schemaVersion", "built", "from", "path")):
+        raise NativeGateError("Grype report differs from the validated advisory database")
+    summary[mode]["raw_counts"] = validate_scan(report, sbom)
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
@@ -491,7 +505,10 @@ def main():
             if mode == "native":
                 command += ["--override-default-catalogers", "java-jvm-cataloger"]
             run(command, env=env)
-            sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
+            sbom_bytes = sbom_path.read_bytes()
+            sbom = json.loads(sbom_bytes)
+            sbom_sha256 = hashlib.sha256(sbom_bytes).hexdigest()
+            del sbom_bytes
             validate_source(sbom, inspection)
             if mode == "native":
                 summary["JVM"] = validate_jvm(sbom, profile, profile["expected_jvm"])
@@ -500,8 +517,9 @@ def main():
             report_path = args.output_dir / (mode + "-grype.json")
             run([grype, "--config", configuration, "sbom:" + str(sbom_path), "-o", "json", "--file", report_path, "--quiet"], env=env)
             prepared.assert_unchanged("after-" + mode + "-scan")
-            report = json.loads(report_path.read_text(encoding="utf-8"))
-            summary[mode] = {"packages": len(sbom["artifacts"]), "raw_counts": validate_scan(report, sbom), "sbom_sha256": digest(sbom_path), "report_sha256": digest(report_path)}
+            if digest(sbom_path) != sbom_sha256:
+                raise NativeGateError("Syft inventory changed during scanning")
+            report = record_scan(summary, mode, sbom, sbom_sha256, report_path.read_bytes())
             if mode == "full" and args.profile == "business-java":
                 from scripts.check_backend_busybox_20261113 import collect_and_assess
 

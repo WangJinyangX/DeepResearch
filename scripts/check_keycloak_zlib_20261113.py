@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -19,7 +20,7 @@ CVE = 'CVE-2026-76844'
 VERSION = '1.4-1.deepresearch.el9'
 LIBRARY = '41a206fc2715141be96b459b49403e1a94cd642c56b5b401283913573481d8ba'
 SOURCE = '02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584'
-NATIVE_CONSUMER = 'e1e54ef1e55d414fe492492ebac43c6a29dc2fdd2f6293ea854cf9598ee47a98'
+NATIVE_CONSUMER = '59796bde5da97c6c84fd04af846d867879cc61d998b42c563e84d48a69f9a83a'
 
 def require(value, message):
     if not value:
@@ -50,6 +51,13 @@ def full_counts(report, sbom):
     return dict(counts), fixed
 
 
+def read_scan(sbom_path, report_path, receipt):
+    sbom, report = sbom_path.read_bytes(), report_path.read_bytes()
+    require(hashlib.sha256(sbom).hexdigest() == receipt['sbom_sha256']
+            and hashlib.sha256(report).hexdigest() == receipt['report_sha256'], 'Scan receipt differs')
+    return json.loads(sbom), json.loads(report)
+
+
 def assess(scan, image, directory, native_exit, output):
     require(native.digest(Path(native.__file__)) == NATIVE_CONSUMER, 'Native consumer changed')
     inspection = json.loads(native.run(['docker', 'image', 'inspect', image]))[0]
@@ -73,13 +81,11 @@ def assess(scan, image, directory, native_exit, output):
     reports = {}
     for mode in ('native', 'full'):
         sbom_path, report_path = directory / (mode + '-syft.json'), directory / (mode + '-grype.json')
-        sbom, report = json.loads(sbom_path.read_text(encoding='utf-8')), json.loads(report_path.read_text(encoding='utf-8'))
+        sbom, report = read_scan(sbom_path, report_path, summary[mode])
         native.validate_source(sbom, inspection)
         if mode == 'native':
             require(native.validate_jvm(sbom, profile, profile['expected_jvm']) == summary['JVM'], 'JVM differs')
-            require(native.validate_scan(report, sbom) == summary['native']['raw_counts']
-                    and native.digest(sbom_path) == summary['native']['sbom_sha256']
-                    and native.digest(report_path) == summary['native']['report_sha256'], 'Native receipt differs')
+            require(native.validate_scan(report, sbom) == summary['native']['raw_counts'], 'Native counts differ')
         else:
             native.validate_full_inventory(sbom, profile)
         reports[mode] = (sbom, report)

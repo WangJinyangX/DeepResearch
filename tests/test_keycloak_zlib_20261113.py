@@ -1,8 +1,11 @@
 from copy import deepcopy
+import hashlib
+import json
 
 import pytest
 
-from scripts.check_keycloak_zlib_20261113 import CVE, VERSION, full_counts
+from scripts import check_native_jvm as native
+from scripts.check_keycloak_zlib_20261113 import CVE, VERSION, full_counts, read_scan
 
 
 def report():
@@ -63,3 +66,40 @@ def test_wrong_image_and_duplicate_or_ignored_findings_are_rejected():
     raw['ignoredMatches'] = [raw['matches'][0]]
     with pytest.raises(ValueError, match='Invalid'):
         full_counts(raw, sbom)
+
+
+@pytest.fixture
+def scan_pair():
+    image = 'sha256:' + 'a' * 64
+    status = {'schemaVersion': 'v6.1.11', 'built': '2027-01-01T06:21:09Z', 'from': 'manual import', 'path': '/db'}
+    sbom = dict(inventory(image), artifacts=[{'name': 'zlib'}])
+    raw = report()
+    raw['source']['target']['imageID'] = image
+    raw['descriptor']['db']['status'] = dict(status, valid=True)
+    return {'database': {'validated_status': status}}, sbom, raw
+
+
+@pytest.mark.parametrize('changed', ['sbom', 'report'])
+def test_blocked_full_scan_retains_the_original_pair(tmp_path, changed, scan_pair):
+    summary, sbom, raw = scan_pair
+    a, b = tmp_path / 'full-syft.json', tmp_path / 'full-grype.json'
+    a.write_bytes(json.dumps(sbom).encode())
+    b.write_bytes(json.dumps(raw).encode())
+    with pytest.raises(native.NativeGateError, match='blocking'):
+        native.record_scan(summary, 'full', sbom, hashlib.sha256(a.read_bytes()).hexdigest(), b.read_bytes())
+    assert read_scan(a, b, summary['full']) == (sbom, raw)
+    path = a if changed == 'sbom' else b
+    path.write_bytes(path.read_bytes() + b' ')
+    with pytest.raises(ValueError, match='receipt'):
+        read_scan(a, b, summary['full'])
+
+
+@pytest.mark.parametrize('field', ['schemaVersion', 'built', 'from', 'path'])
+def test_same_image_cannot_use_another_database(field, scan_pair):
+    summary, sbom, raw = scan_pair
+    raw['matches'] = []
+    digest = hashlib.sha256(json.dumps(sbom).encode()).hexdigest()
+    assert native.record_scan(summary, 'native', sbom, digest, json.dumps(raw).encode()) == raw
+    raw['descriptor']['db']['status'][field] = 'different'
+    with pytest.raises(native.NativeGateError, match='database'):
+        native.record_scan(summary, 'full', sbom, digest, json.dumps(raw).encode())

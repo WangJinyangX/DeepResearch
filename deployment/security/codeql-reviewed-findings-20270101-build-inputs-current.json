@@ -238,7 +238,7 @@
         "deployment/security/minio-os-20261113-evidence/orchestration-amendment-20261113.json": "0352d7934fcf35923b8aacea5a38aa6d3f0664a79eea8adf70e76bfbc74e3ca4",
         "backend/core/security.py": "a3e78789f9a7daf40c4414e0cf02cb8ffebee6b57a2704713459a1e953a65acf",
         "deployment/vendors/keycloak/zlib/fixed-library-evidence.json": "dc7b8a948ae0ba54a186ebf19b0cd076a2fd04491dba5665f61d07385b7dc459",
-        "scripts/check_keycloak_zlib_20261113.py": "dd333bff7598148fded477f5ec7c5197b0673d723a600a960ee897fed99425ea",
+        "scripts/check_keycloak_zlib_20261113.py": "e757829e5c927c989805482c87eec3ae7a6203c52d9decb4257da7e3cfb347b7",
         "deployment/security/codeql-current-native-gates-addendum-20261113.json": "0ca2602155b87387c862d6445db9e59df07ddf55b489bd780184f67504a01d34",
         "scripts/check_grafana_source_scan_20261112.py": "69787c6e5db381d3361a308e7d30bc4e178464e230f8b0197c85969eb6e32770",
         "deployment/vendors/keycloak/zlib/zlib.spec": "19d4ef989fd560af0d8b4df7f306cc6bac9ed161f65a035dc7c6c39378b87062",
@@ -1208,7 +1208,7 @@
         },
         "scripts/check_keycloak_zlib_20261113.py": {
           "before_sha256": "4c287575237fe3c139ea22c4aeab1c2e48fa57276d25c7abba25283dc6e9db24",
-          "after_sha256": "dd333bff7598148fded477f5ec7c5197b0673d723a600a960ee897fed99425ea"
+          "after_sha256": "e757829e5c927c989805482c87eec3ae7a6203c52d9decb4257da7e3cfb347b7"
         },
         "scripts/check_minio_os_20261113.py": {
           "before_sha256": "6423f6ed690c964d3c19bdbfd38d9c4d4e11b3d6ac545f0b9f8fdcb7323e1113",

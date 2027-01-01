@@ -22,6 +22,8 @@ Java 控制面仍按同一应用源码编译；原 Shell 脚本入口不用于�
 
 **历史构建（不用于当前源码入口）。** Backend 镜像从 v0.1.8 的固定镜像摘要取得 BusyBox 和静态库的源码归档，以 Alpine 1.37.0-r35 配方重新编译 BusyBox，保留本地 wget 补丁与常规行为测试。镜像检查核对实际 ELF、Shell 链接及全部对应源码。Java 应用仍按当前源码编译。默认构建从 Adoptium 下载四个 Alpine x64 发布文件。构建器访问 GitHub 受限时，可在宿主预取同一版本的 JRE、SBOM 及各自的签名，将它们依次命名为 `jre.tar.gz`、`temurin-sbom.json`、`jre.tar.gz.sig`、`temurin-sbom.json.sig`，然后为 `docker buildx build` 加上 `--build-context temurin-assets=<目录>`。两种入口共用同一组 SHA-256、签名公钥指纹及 PGP 验证步骤。
 
+Keycloak 的原生 JVM 和完整镜像扫描共用一次校验过的 Grype 数据库导入。两份报告中的数据库版本、构建时间、导入来源和路径必须与该次导入一致。扫描成功生成文件后，检查程序先记录每组 SBOM 和报告的 SHA-256，再判定告警。即使告警阻断，复核时仍须逐一核对两组文件的原始摘要。缺少摘要的旧记录只供历史回放。
+
 输出包括原生JVM和完整镜像两套SBOM／Grype报告。原生结果要求唯一JVM、正确版本、来源、ABI、路径和OpenJDK CPE；完整报告保留包清单和所有严重级别，HIGH／CRITICAL／UNKNOWN及忽略记录按门禁处理。 当前 Backend 完整 Grype 原始报告必须没有任何发现或忽略记录；同时 Trivy 的全部严重级别和 secret 检查仍强制通过。
 
 Keycloak 使用 Temurin，构建时用 RPM 依赖检查移除旧 JDK 遗留的 NSS、NSPR 和 SQLite 包。完整镜像中的 38 条 RPM 记录须与工具清单逐项相符，包括两个签名公钥、版本前缀、架构和重复次数。变更基础镜像或 RPM 时，先对照实际 RPM 数据库和完整 SBOM 复核差异，再更新清单。Java 归档、JVM 文件和原始扫描仍独立检查。
