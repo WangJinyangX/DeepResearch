@@ -1288,6 +1288,7 @@ INPUT_REVIEW_CHANGES = {
     ".github/workflows/security.yml",
     "backend/Dockerfile",
     "business-backend/Dockerfile",
+    "compose.yaml",
     "deployment/docker/Dockerfile.keycloak",
     "deployment/docker/Dockerfile.postgres",
     "deployment/vendors/keycloak/zlib/source.lock.json",

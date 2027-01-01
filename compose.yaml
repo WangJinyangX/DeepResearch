@@ -546,6 +546,7 @@ services:
       context: .
       dockerfile: deployment/docker/Dockerfile.tempo
     command: ["-config.file=/etc/tempo/tempo.yaml"]
+    stop_grace_period: 60s
     volumes:
       - ./deployment/observability/tempo.yaml:/etc/tempo/tempo.yaml:ro
       - tempo-data:/var/tempo

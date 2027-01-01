@@ -174,3 +174,6 @@ deployment/vendors/pillow-13.0.0/README.md text eol=lf
 deployment/security/go-runtime-contexts-20261230/*.json text eol=lf
 deployment/security/go-runtime-contexts-20261230/*.json.gz binary
 deployment/security/milvus-go-source-20261230.json text eol=lf
+deployment/security/tempo-*-20270102*.json text eol=lf
+deployment/security/tempo-refresh-20270102-evidence/*.gz binary
+deployment/security/tempo-refresh-20270102-evidence/sse-regression.txt text eol=lf

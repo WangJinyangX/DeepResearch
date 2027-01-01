@@ -47,8 +47,8 @@ REFRESHED_COMPILERS = dict.fromkeys(
      'loki', 'tempo'),
     'go1.27.5',
 )
-TEMPO_PROOF = 'deployment/security/tempo-all-severity-20261217-proof.json'
-TEMPO_PROOF_SHA256 = '250c714f7437688f6246d0acaf069add644a689c83b72459ae8f2ab84fb054c1'
+TEMPO_PROOF = 'deployment/security/tempo-all-severity-20270102-proof.json'
+TEMPO_PROOF_SHA256 = 'caf2d8fcb9817fa468a268dba93867ae02acd693678cdd9429ec5287d7184a2f'
 
 
 def module_identity(module):

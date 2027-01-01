@@ -19,7 +19,12 @@ def test_collector_source_lock_matches_the_current_graph_inputs():
 
 
 def test_tempo_supplement_matches_current_review():
-    gate.load_tempo_proof()
+    proof = gate.load_tempo_proof()
+    receipt, _ = gate.load_observability_context("tempo")
+    assert proof["production_context"] == {
+        "raw_sha256": receipt["raw_sha256"],
+        "raw_bytes": receipt["raw_bytes"],
+    }
 
 
 def test_tempo_vcs_stamp_must_match_the_source_used_for_the_graph():

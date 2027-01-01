@@ -1,3 +1,5 @@
+shutdown_delay: 35s
+
 stream_over_http_enabled: true
 
 server:
