@@ -78,7 +78,7 @@
   "runtime_config": "original1000 uid/ports/workingdir/entrypoint/LANG/KC_RUN_IN_CONTAINER retained; JAVA_HOME and java executables point to signed new JRE",
   "same_database_rollback": "26.4->26.8 schema migration is not backward compatible; rollback requires restoring the pre-upgrade DB backup, not starting26.4 against migratedDB",
   "existing_realm_migration": "scripts/reconcile_keycloak_audience.py check/apply private backup/readback/rollback; do not rely on import updating existing realm",
-  "production_gate": "full same-frozen Trivy0.75 DB+complete JavaDB, Syft1.55 JVM inventory and frozenGrype0.121 nativeCPE required",
+  "production_gate": "Full Trivy 0.75.0 scan with frozen DB and complete Java DB, Syft 1.58.0 JVM inventory and Grype 0.124.0 native CPE scan with a frozen database",
   "fixture_receipts": [
     ".cache/optimization-20261026/vendor-candidates/keycloak-jre/compatibility-rpm-removed.json"
   ],
