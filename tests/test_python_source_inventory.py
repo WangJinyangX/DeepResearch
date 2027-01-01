@@ -37,13 +37,14 @@ def scan():
 def test_complete_source_inventories_preserve_raw_report(scan):
     original = deepcopy(scan)
     assert verify_source_inventory(ROOT, scan) == {
-        "uv.lock": "9758046ce64d40384b5492521c289110c23b02142ee7eb698f9638e390692855",
+        "uv.lock": "90c7fc8504ddec52bb3f5d509e2883b7365b292c532384f453de580e28e5e84b",
         CARGO: "20933bf69d09669121d409320e16abf433f7116f99d63a72e299002c7fb5f3a0",
     }
     assert scan == original
 
 
 @pytest.mark.parametrize("name, old_version", [
+    ("cryptography", "50.0.1"),
     ("pydantic", "2.13.5"), ("pydantic-core", "2.46.5"), ("ruff", "0.16.6"),
 ])
 def test_matching_identity_from_previous_lock_is_rejected(scan, name, old_version):

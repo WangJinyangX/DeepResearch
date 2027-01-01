@@ -119,7 +119,7 @@ def reviewed_pillow_source(root: Path, scan: dict) -> dict:
     directory = "deployment/vendors/pillow-13.0.0/"
     inputs = {
         "pyproject.toml": "e03f6509a9df2c1a1ab39b242252a58796065c782764fa8436afded1f175ae31",
-        "uv.lock": "182df8292c628407a002d62464fcb8d758c40a54fd5c2e5483907867972b6876",
+        "uv.lock": "368e40bf0265d6f7c6c7e4b0c938bea3576d9fadba13bf7a81b86dbc2d1d18f7",
         directory + "pillow-13.0.0.tar.gz": "b045f7453365936027e5343ddedda685917d1fce4c170aede273dfed2a2b783c",
         directory + "src/_imagingmath.c": "d697d3af7939a965bd9d1d8778b4e5a65d9393cbaa9b74f8146e1f6a3de7d1dc",
         directory + "build.py": "ae08d67810560b724a31560b4228847b03f38d39e3c707b170ba1af68b7a3a29",
