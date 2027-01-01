@@ -186,6 +186,17 @@ jobs:
             .cache/eval/grafana-1328-build/source-receipts/*.json
             .cache/eval/grafana-source-build/diagnostic-graphs/*.json
             .cache/eval/grafana-source-build/diagnostic-graphs/*.json.gz
+            .cache/eval/grafana-source-build-cache.json
+            .cache/eval/grafana-source-build/source-transport/blob-prefetch-progress.json
+            .cache/eval/grafana-source-build/module-transport.json
+            .cache/eval/grafana-source-build/previous-20261110-identity.json
+            .cache/eval/grafana-source-build/previous-runtime-actual-identity.json
+            .cache/eval/grafana-source-build/input-manifest.json
+            .cache/eval/grafana-source-build/build-metadata.json
+            .cache/eval/grafana-source-build/retained-20261112-build/input-manifest.json
+            .cache/eval/grafana-source-build/retained-20261112-build/build-metadata.json
+            .cache/eval/grafana-source-build/retained-20261112-build/build.command.json
+            .cache/eval/grafana-source-build/retained-20261112-build/build.log
           if-no-files-found: warn
       - uses: actions/upload-artifact@v6
         if: always() && hashFiles('.cache/eval/grafana-1328-build/build-receipt.json') != ''

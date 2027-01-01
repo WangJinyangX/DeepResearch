@@ -176,9 +176,9 @@
         "deployment/vendors/grafana-20261110/busybox/wget-http-request-boundary.patch": "2c0e1249492901997598679ad17f381b7ca8fb1c13c0ae3872abb9da6b6c2602",
         "deployment/vendors/grafana-20261110/busybox/write_metadata.py": "1c0bf813198bf3acfaf9aff0259cacc6377c7d6863f51d38a130bc3e52966448",
         "deployment/security/codeql-backend-busybox-addendum-20261113.json": "ca5e0acfd4223d764f934be226a5e5de8e6ebb36efaae3cdafd1a087e3ffa396",
-        ".github/workflows/ci.yml": "299273d14e97ea4d8b07c87a49d8a86e63996eb58bfc6846c9359514954f104c",
+        ".github/workflows/ci.yml": "f24ebdeb1a5d78f8760ba29c70a58345b7caf0576e145fa00697b6c7115bb0bc",
         ".github/workflows/rag-quality.yml": "8ff21737b992e9328013756d557746ac8735663b9dfb00a8bb816320c1cbc204",
-        ".github/workflows/security.yml": "bc6625370b9a27435c3e1ebdca72a9fcd67d587f9f9ce215a2dd3b231f58d7d6",
+        ".github/workflows/security.yml": "a9c53acd34282e201e96aec41e6cfbceb5e333c6cb0f04e5c8e791bc49c765c0",
         "deployment/compose/compose.cloud.yaml": "a574f570dff2e0c6c2fe5b2e49f7c2384dca0789914ad643aed212ba96da48f7",
         "deployment/compose/compose.verify.yaml": "219b0155f54c13475caa644c355e45a1fe8cc4c70a20a12f6fec76e80b8f03db",
         "deployment/docker/Dockerfile.minio-20261112.dockerignore": "c2da2af78d20ac5746524327f5f42b0eb6dd65b0cf3ca82c388cf812f19b7e23",
@@ -414,7 +414,7 @@
         "deployment/security/grafana-source-20261110-evidence/runtime/runtime-manifest-canonical.json.gz": "e7eac53d6007f52858ba1e8c8cdfa33bc4e387a8e2e500bfe8b4e394ff8d559a",
         "scripts/ci_compose_build.py": "5f8228753e251d3904ad493b3a46dcb0fd72ea980c2fd100d0ec0eac969783b2",
         "tests/test_ci_compose_build.py": "2fe8a509ad1fc39e536ff7f3642d4d3b5920d97f4fbf63cd05f6868eb68610f3",
-        "tests/test_fs_workflow_gate.py": "0e4b52aa27c8850503b515be43cf8c91ef36f62a408a415dabae6f097874ed17",
+        "tests/test_fs_workflow_gate.py": "32f91c6c11da85ada880621777d879f41c034e9133baadf7eb69f1d6ad6d3d33",
         "scripts/build_codeql_ci_disk_review_20261114.py": "c3957cb702e9d93b1d0b276277c71d21b95266daa7bd7dab9acd4926879379a7",
         ".gitattributes": "e412476aa294ede58d09b0d7f425dd42efd20e5e1a039e7759766b2cfb9ab5d3",
         "deployment/security/codeql-reviewed-findings-20261113-exact-image-cache.json": "1648a79bd36430717a266da278afe733711d28ec183893335d01f140cc4bdb78",
@@ -1168,7 +1168,7 @@
         },
         ".github/workflows/ci.yml": {
           "before_sha256": "f4540186a1cdf74c34217c5ed0c3965b37ed00469309233cac667f9be38d8b47",
-          "after_sha256": "299273d14e97ea4d8b07c87a49d8a86e63996eb58bfc6846c9359514954f104c"
+          "after_sha256": "f24ebdeb1a5d78f8760ba29c70a58345b7caf0576e145fa00697b6c7115bb0bc"
         },
         ".github/workflows/rag-quality.yml": {
           "before_sha256": "198d312a1674c41cace39d74fd3b0a7f99c36195c1d7e70b8bb5094d36038887",
@@ -1176,7 +1176,7 @@
         },
         ".github/workflows/security.yml": {
           "before_sha256": "0b956320694ae47fa163dda0281409af86eb63a1622d566529202d94093bbc43",
-          "after_sha256": "bc6625370b9a27435c3e1ebdca72a9fcd67d587f9f9ce215a2dd3b231f58d7d6"
+          "after_sha256": "a9c53acd34282e201e96aec41e6cfbceb5e333c6cb0f04e5c8e791bc49c765c0"
         },
         "backend/Dockerfile": {
           "before_sha256": "7ae748631e04eb4abf28fa712112d01063db163c2a35c61d712c785cbfa8e6b4",
@@ -1244,7 +1244,7 @@
         },
         "tests/test_fs_workflow_gate.py": {
           "before_sha256": "cf8ea3e686b76eb8e1b87e2bd688f140486cf7ce51461bb076da98b6af97349a",
-          "after_sha256": "0e4b52aa27c8850503b515be43cf8c91ef36f62a408a415dabae6f097874ed17"
+          "after_sha256": "32f91c6c11da85ada880621777d879f41c034e9133baadf7eb69f1d6ad6d3d33"
         },
         "tests/test_local_delivery.py": {
           "before_sha256": "5d32a15bfaa4b7f14f8cbc736dadfd676711f48a297fa2eff8982bd054a19559",

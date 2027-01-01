@@ -404,8 +404,36 @@ def test_tempo_review_upload_keeps_identity_without_redistributing_executable(tm
                      'go-runtime/scan-completion.json', 'go-runtime/native/00.elf.native.json',
                      'go-runtime/native/receipt.json', 'go-runtime/actual-payload/runtime-manifest.json.gz',
                      'go-runtime/actual-payload/image-config.json'})
+    evidence.add("keycloak-zlib/verdict.json")
+    excluded = {"tempo-native/tempo.elf", "go-runtime/native/00.elf", "go-runtime/actual-payload/rootfs.tar",
+                "keycloak-zlib/actual-fixed-payload/opentelemetry-api.jar",
+                "keycloak-zlib/actual-fixed-payload/libz.so.1.4",
+                "keycloak-zlib/actual-fixed-payload/zlib-1.4.tar.gz"}
+    check_uploaded_files(tmp_path, steps, evidence, excluded, verify)
+
+
+@pytest.mark.parametrize(("workflow", "job"), [
+    ("security.yml", "runtime-image-scan"),
+    ("ci.yml", "enterprise-compose-smoke"),
+])
+def test_grafana_donor_upload_retains_build_identity_without_staged_sources(tmp_path, workflow, job):
+    steps = yaml.safe_load((ROOT / ".github/workflows" / workflow).read_bytes())["jobs"][job]["steps"]
+    donor = "grafana-source-build/"
+    retained = donor + "retained-20261112-build/"
+    evidence = {"grafana-source-build-cache.json", donor + "module-transport.json",
+                donor + "previous-20261110-identity.json", donor + "previous-runtime-actual-identity.json"}
+    evidence.add(donor + "source-transport/blob-prefetch-progress.json")
+    for prefix in (donor, retained):
+        evidence.update(prefix + name for name in ("input-manifest.json", "build-metadata.json",
+                                                  "build.command.json", "build.log"))
+    excluded = {donor + "actual-payload/rootfs.tar", retained + "context/vendor/lock.json",
+                retained + "context/build.log", retained + "context/Dockerfile", retained + "image.tar",
+                donor + "source-transport/unfiltered.log"}
+    check_uploaded_files(tmp_path, steps, evidence, excluded)
+
+
+def check_uploaded_files(tmp_path, steps, evidence, excluded, verify=-1):
     folder = tmp_path / '.cache/eval'
-    excluded = {'tempo-native/tempo.elf', 'go-runtime/native/00.elf', 'go-runtime/actual-payload/rootfs.tar'}
     for name in evidence | excluded:
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)

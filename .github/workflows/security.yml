@@ -354,7 +354,17 @@ jobs:
             .cache/eval/minio-source-build/build-evidence/**/*.txt
             .cache/eval/grafana-source-build/diagnostic-graphs/*.json
             .cache/eval/grafana-source-build/diagnostic-graphs/*.json.gz
-            .cache/eval/grafana-source-build/retained-20261112-build/**
+            .cache/eval/grafana-source-build-cache.json
+            .cache/eval/grafana-source-build/source-transport/blob-prefetch-progress.json
+            .cache/eval/grafana-source-build/module-transport.json
+            .cache/eval/grafana-source-build/previous-20261110-identity.json
+            .cache/eval/grafana-source-build/previous-runtime-actual-identity.json
+            .cache/eval/grafana-source-build/input-manifest.json
+            .cache/eval/grafana-source-build/build-metadata.json
+            .cache/eval/grafana-source-build/retained-20261112-build/input-manifest.json
+            .cache/eval/grafana-source-build/retained-20261112-build/build-metadata.json
+            .cache/eval/grafana-source-build/retained-20261112-build/build.command.json
+            .cache/eval/grafana-source-build/retained-20261112-build/build.log
             .cache/eval/grafana-source-build/build-receipt.json
             .cache/eval/grafana-source-build/image-inspect.json
             .cache/eval/grafana-source-build/actual-payload/runtime-manifest.json.gz
@@ -501,7 +511,7 @@ jobs:
             .cache/eval/tempo-native/runtime-version.txt
             .cache/eval/tempo-app1-disposition.json
             .cache/eval/agent-native/
-            .cache/eval/keycloak-zlib/
+            .cache/eval/keycloak-zlib/verdict.json
             .cache/eval/minio-alpine-build/curl-input-receipts/**/*.json
             .cache/eval/minio-alpine-build/shell-input-receipts/**/*.json
             .cache/eval/go-runtime/raw.json
