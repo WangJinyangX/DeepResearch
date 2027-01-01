@@ -10,7 +10,7 @@
     "otel": {
       "receipt": "deployment/security/go-runtime-contexts-20261230/otel.receipt.json",
       "graph": "deployment/security/go-runtime-contexts-20261230/otel.json.gz",
-      "receipt_sha256": "1e030e21613117a049b12fcc2737ce105422de66ce62f9189db89896e167487e",
+      "receipt_sha256": "9c5e2c5c9beeb49e0440044a6d87bcdd903481d30fa9f97348ac2d6c609b8df8",
       "graph_sha256": "cbe5fa9478ea935e8d5df5f65995366b4c6504f33580b20573f81c4aad4d9e3f"
     },
     "alertmanager": {

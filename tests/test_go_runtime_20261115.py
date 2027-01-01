@@ -1,8 +1,21 @@
 from copy import deepcopy
+import json
 
 import pytest
 
 from scripts import check_go_runtime_20261115 as gate
+
+
+def test_collector_source_lock_matches_the_current_graph_inputs():
+    receipt, _ = gate.load_observability_context('otel')
+    inputs = receipt['source_inputs']
+    vendor = 'deployment/vendors/otel-collector/'
+    lock = json.loads((gate.ROOT / vendor / 'source.lock.json').read_bytes())
+    assert lock['recipe_path'] == 'deployment/docker/Dockerfile.otel-collector'
+    assert lock['recipe_sha256'] == inputs[lock['recipe_path']]
+    for name, digest in lock['files'].items():
+        if name.startswith('source/'):
+            assert inputs[vendor + name] == digest
 
 
 def test_tempo_supplement_matches_current_review():
