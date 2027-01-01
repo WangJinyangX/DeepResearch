@@ -85,6 +85,7 @@ def verify_sqlite():
             ("SELECT id FROM regions WHERE lo<=2 AND hi>=2", [(1,)]),
             ("SELECT rowid FROM catalog WHERE catalog MATCH 'policy'", [(1,)]),
             ("SELECT total FROM records", [(8,)]),
+            ("SELECT sum(value) FROM json_each('[1,2]')", [(3,)]),
             ("PRAGMA integrity_check", [('ok',)]),
         ]
         for query, expected in checks:
