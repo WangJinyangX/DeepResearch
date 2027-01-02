@@ -1,6 +1,6 @@
 {
-  "archive_sha256": "a535a1df9c6284d9618872984e026ae0352d1f7e9e0605425c0e6114f47351dd",
-  "archive_url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jre_x64_linux_hotspot_21.0.13_9.tar.gz",
+  "archive_sha256": "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
+  "archive_url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz",
   "entries": {
     "NOTICE": {
       "bytes": 2400,
@@ -9,32 +9,32 @@
     },
     "bin/java": {
       "bytes": 13024,
-      "sha256": "7afc28801f744050aeba646b20e7314265279f76f9d0273b21a2b66411e1bf6d",
+      "sha256": "53b004005f9193f2027dfc244a575a8c4a42cf947248b7870ea96d91f330d2d1",
       "type": "file"
     },
     "bin/jfr": {
       "bytes": 13088,
-      "sha256": "9a4bf5a9c4ceb16c645873469ae898bd28813f169f1e74a243e7a1e237c3876d",
+      "sha256": "827395a3999b9d93aab5d156022d3496838055aabd9962190b6670ef67a79c73",
       "type": "file"
     },
     "bin/jrunscript": {
       "bytes": 13128,
-      "sha256": "b9412e896212843033913504447ece2cb10cea4eea187297c8560d9862bc5d1b",
+      "sha256": "880d2b6d7301a3bed282a13865a21b032a6851af9bb51af638d0913086ab3a3a",
       "type": "file"
     },
     "bin/jwebserver": {
       "bytes": 13096,
-      "sha256": "259411204f001553add7f27334f1a1c6fa5c7a1337e8a3acb3144732c03e8dbf",
+      "sha256": "744b709569790fb80825e88bd220f06a27c10df2acc10abd55efe095c9fcedf6",
       "type": "file"
     },
     "bin/keytool": {
       "bytes": 13088,
-      "sha256": "1369a92d650326df311e9814c8fb8db85a58b83ca50bad8e5715530ac582d765",
+      "sha256": "b1bfd61b8eeaf2a5df8805044213d7779c7d0327115182918915cb3b01747383",
       "type": "file"
     },
     "bin/rmiregistry": {
       "bytes": 13120,
-      "sha256": "abe41f7c46bd10056d500dc7255c945a6c141351bfda7ca410fbe12016664644",
+      "sha256": "eff36116bf4aaf078cc47be7775b572529e541c127488b9ec3c214471df902ba",
       "type": "file"
     },
     "conf/jaxp.properties": {
@@ -78,8 +78,8 @@
       "type": "file"
     },
     "conf/security/java.security": {
-      "bytes": 72023,
-      "sha256": "819f635801f1e89bc4c6d319e7649e516a9eac18f7b821c9ffb5e5e7764f8083",
+      "bytes": 73677,
+      "sha256": "765deb3063e08c65adf15516df1282dc09f5c8531a92b6ccfc7f008a4adafbd1",
       "type": "file"
     },
     "conf/security/policy/README.txt": {
@@ -225,7 +225,7 @@
     },
     "legal/java.desktop/freetype.md": {
       "bytes": 30465,
-      "sha256": "553e804baecb7de7129d77c7259a6b70037d1893f1c600b41b35201695fb7758",
+      "sha256": "2bd2fcac6bc28990b35561035f9e664589bc8be7ebb8a6b17739f48540d0f1eb",
       "type": "file"
     },
     "legal/java.desktop/giflib.md": {
@@ -249,8 +249,8 @@
       "type": "file"
     },
     "legal/java.desktop/libpng.md": {
-      "bytes": 7519,
-      "sha256": "f73afb394792f3aeecd959e89487603677a430e56b44eba596d8b572accfd540",
+      "bytes": 7556,
+      "sha256": "7cfe7b6d6e6f73deec9c2e5f3a935b29b459c65f3c291359a71cce2313f3d132",
       "type": "file"
     },
     "legal/java.desktop/mesa3d.md": {
@@ -888,13 +888,13 @@
       "type": "file"
     },
     "lib/jrt-fs.jar": {
-      "bytes": 110123,
-      "sha256": "b3b49dbb3ce6e67eec8a5f9ca7a44667161af1dff0f31afc8c8143681d126ffa",
+      "bytes": 110125,
+      "sha256": "99ee7a07e82f3bb4cda1ffb01f2d2178b2d234a5d5bf5d2bde2411201c276e74",
       "type": "file"
     },
     "lib/jspawnhelper": {
       "bytes": 17888,
-      "sha256": "a01ad6eeea570c32bdaa567f6e2609f0f1d274a9535be5d4fcd8f149bbf16e55",
+      "sha256": "0ef4483ccc8169a557b09a310756df2ae255f211a767646739c4041b814ae57d",
       "type": "file"
     },
     "lib/jvm.cfg": {
@@ -929,12 +929,12 @@
     },
     "lib/libfontmanager.so": {
       "bytes": 1952112,
-      "sha256": "1378582018dc5e826f05ec856b0c559cb14559c77ef4590532cb0d3a9e24ec8f",
+      "sha256": "933e2dbdcde611258836c899e274b18d7a77e5e61c8fe7f5811306cab96a4d95",
       "type": "file"
     },
     "lib/libfreetype.so": {
-      "bytes": 748264,
-      "sha256": "1cbf1a0fdf243b7e9de11c03f5e1afd7aec7bdb80928cd4dece5a3b737eadd17",
+      "bytes": 761648,
+      "sha256": "5d5710ae2e98f6ba756c63734da270287b7e15e12521c641cdeee4cf228dc682",
       "type": "file"
     },
     "lib/libinstrument.so": {
@@ -964,7 +964,7 @@
     },
     "lib/libjava.so": {
       "bytes": 178952,
-      "sha256": "339fea213e02b6184f14c2ae94ec54bc9a0886caadea7af1174488fa70ecef26",
+      "sha256": "56f7d858d881a18a1e21d043029a9c7a90cf69b4bb0263085860b2bc430bed3b",
       "type": "file"
     },
     "lib/libjavajpeg.so": {
@@ -1058,8 +1058,8 @@
       "type": "file"
     },
     "lib/libsplashscreen.so": {
-      "bytes": 367144,
-      "sha256": "a996715270355ce8c56e6a3da3831ac151a49a56580ef3f6fe6909f6d316b358",
+      "bytes": 371240,
+      "sha256": "e9bf169f088afbfe2f5caad1c120c6e57b719d8a02f63895afcd95f78b469250",
       "type": "file"
     },
     "lib/libsyslookup.so": {
@@ -1078,8 +1078,8 @@
       "type": "file"
     },
     "lib/modules": {
-      "bytes": 101274197,
-      "sha256": "90ec5343b26043a661c14ecec41b7188efe8bebb8403d52d126262c85f898c60",
+      "bytes": 101282139,
+      "sha256": "e0fde5a7352427381802e893be3cf3e732acfc22b25c5ec7c9eac6aeb2584c58",
       "type": "file"
     },
     "lib/psfont.properties.ja": {
@@ -1093,13 +1093,13 @@
       "type": "file"
     },
     "lib/security/blocked.certs": {
-      "bytes": 2488,
-      "sha256": "96572f243f31c2ef81a6e627542e596f6a9295cff3c7ae095c1b595cb1457ded",
+      "bytes": 5608,
+      "sha256": "2596bb6dda83c66d96c5a252d7b2ae1f24cc1ae3f1890223b4f3591a8d52bf10",
       "type": "file"
     },
     "lib/security/cacerts": {
-      "bytes": 154503,
-      "sha256": "628b436e6698c364c5498a32c5bff91806bea7a9b501f75e2289ddc60b4ca7ef",
+      "bytes": 152820,
+      "sha256": "868c92b50f99bcb97b1b84b87850a69623264972b3e18e868646a894535980a5",
       "type": "file"
     },
     "lib/security/default.policy": {
@@ -1113,13 +1113,13 @@
       "type": "file"
     },
     "lib/server/classes.jsa": {
-      "bytes": 13512704,
-      "sha256": "1fa9464c9661995d092bdde2af390ed9191ac842810d3fed17a6e199216309ed",
+      "bytes": 13516800,
+      "sha256": "c2289b4d8fccd190899743b0497aadb937388068760f7152389fbbb29af77463",
       "type": "file"
     },
     "lib/server/classes_nocoops.jsa": {
-      "bytes": 13910016,
-      "sha256": "2cdb171a9eaebd241dc81a4bc2593c2d42fea281f5ffd26ef8a196ddcb7ed30a",
+      "bytes": 13914112,
+      "sha256": "64495bbbe95b198d893c465f6bc8cb32293e2c2b13038bb3b6c669f70fc1dcb9",
       "type": "file"
     },
     "lib/server/libjsig.so": {
@@ -1129,17 +1129,17 @@
     },
     "lib/server/libjvm.so": {
       "bytes": 27057304,
-      "sha256": "032ff9adc105a8a6f34c43ad4aab90746f8e1d55f6d7ebc9cc80007273b9992d",
+      "sha256": "f6c4dcd984093b304b5222ab0cc316adcc5e84e5e7e9c9dfb92b6cf4d1c315a2",
       "type": "file"
     },
     "lib/tzdb.dat": {
-      "bytes": 103876,
-      "sha256": "a02e3a23d67255782b11ab81070902235ab564080f0f65ffe2a989cdaa86fe89",
+      "bytes": 103988,
+      "sha256": "d520bcca7a8fc01b48cb040b5b0d605e0236750baad303459c94a8345ad987de",
       "type": "file"
     },
     "release": {
-      "bytes": 1616,
-      "sha256": "d77b94a78beb6e50af5a16acf0497626b485d8e7b44b97612fabf917c93478cb",
+      "bytes": 1628,
+      "sha256": "782fc2a8b1aabcaf5b856dfb4dedd787b62c6ac0f20a7bb2235f1567996eacca",
       "type": "file"
     }
   },

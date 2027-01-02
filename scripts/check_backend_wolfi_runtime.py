@@ -96,7 +96,8 @@ def bounded_failure_diagnostic(error, info):
 def exact_profile():
     data = json.loads(PROFILE.read_bytes())
     require(data['schema'] == 'deepresearch-backend-wolfi-runtime-v1'
-            and data['verified_native_identity_sha256'] == '041248ddbb410113c821071d242504d9cd441f8368a481fbd1b1b7aca3383f91',
+            # Syft 1.58 records the resolved cacerts target. Both the link and target bytes are checked below.
+            and data['verified_native_identity_sha256'] == '95dff1f7abff68fd01e88d3e12b552c47506afb6e95a11d21f275be17beecc97',
             'Unrecognized Backend JVM identity')
     lock_path = ROOT / data['apk_lock_path']
     manifest_path = ROOT / data['jre_manifest_path']

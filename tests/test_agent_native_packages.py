@@ -237,7 +237,7 @@ def test_required_agent_workflow_keeps_complete_scan_and_final_gate():
     assert '--list-all-pkgs' in full[0]['run'] and '--scanners vuln,secret' in full[0]['run']
     assert '--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL' in full[0]['run']
     assert final[0].get('if') == "matrix.name == 'agent'" and not final[0].get('continue-on-error')
-    assert '--review-profile agent-20261227-search-stop' in final[0]['run']
+    assert '--review-profile agent-20270102-build-inputs' in final[0]['run']
     assert not any(s.get('continue-on-error') for s in full)
     json.dumps(gate.load_lock())
 
@@ -248,17 +248,28 @@ def test_openssl_stable_release_build_applies_exact_upstream_production_backport
     release = lock["openssl_release_20261202"]
     assert release["version"] == "3.5.10"
     patches = release["patches"]
+    upstream = {
+        "CVE-2026-120664.patch": "7b8b76968ed09e0d9b9e4a920f269c4b639953f9",
+        "CVE-2026-133887.patch": "1de0360563458bbcef1f0411bef00824f04601e1",
+        "CVE-2026-72896.patch": "9174ab1d126ac2b10b38c9ca825fa7330f4250f1",
+        "CVE-2026-107495.patch": "f89bf3e87a0927178b054f1de40df9b84c83b2f2",
+        "CVE-2026-136763.patch": "03ac1828829ae7f5cc5a382cf91856ec474dd3b0",
+    }
     assert [item["file"] for item in patches] == [
-        "CVE-2026-95690.patch", "CVE-2026-121481.patch", "CVE-2026-120664.patch",
+        "CVE-2026-95690.patch", "CVE-2026-121481.patch", *upstream,
     ]
-    assert all(hashlib.sha256((vendor / item["file"]).read_bytes()).hexdigest() == item["sha256"]
-               for item in patches)
-    official = patches[-1]
-    assert official["upstream_review_head"] == "7b8b76968ed09e0d9b9e4a920f269c4b639953f9"
-    assert official["upstream"].endswith(official["upstream_review_head"])
     dockerfile = (root / "backend/Dockerfile").read_text("utf-8")
     stage = dockerfile.split(" AS openssl-security\n", 1)[1].split("\nFROM ", 1)[0]
-    assert stage.count("deployment/vendors/agent-native-20261122/" + official["file"]) == 1
-    assert stage.count("patch -p1 --fuzz=0 < /patches/" + official["file"]) == 1
-    assert stage.index("patch -p1 --fuzz=0 < /patches/" + official["file"]) < stage.index("./Configure")
+    previous = stage.index("tar -xzf")
+    for item in patches:
+        name = item["file"]
+        assert hashlib.sha256((vendor / name).read_bytes()).hexdigest() == item["sha256"]
+        if name in upstream:
+            assert item["upstream_review_head"] == upstream[name]
+            assert item["upstream"] == "https://github.com/openssl/openssl/commit/" + upstream[name]
+        assert stage.count("deployment/vendors/agent-native-20261122/" + name) == 1
+        command = "patch -p1 --fuzz=0 < /patches/" + name
+        assert stage.count(command) == 1
+        assert previous < stage.index(command) < stage.index("./Configure")
+        previous = stage.index(command)
     assert "openssl-3.5.10" in stage

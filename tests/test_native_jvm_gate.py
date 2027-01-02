@@ -71,8 +71,16 @@ def test_pinned_database_rejects_stale_missing_and_changed_bytes(tmp_path):
 
 def test_native_and_full_scan_reject_os_high_unknown_ignored_or_missing_report():
     sbom={"source":{"metadata":{"imageID":"sha256:" + "a" * 64}}}
-    good={"source":{"target":{"imageID":"sha256:" + "a" * 64}},"descriptor":{"name":"grype","version":"0.121.0","db":{"status":{"valid":True}}},"matches":[{"vulnerability":{"severity":"Medium"}}]}
+    good={"source":{"target":{"imageID":"sha256:" + "a" * 64}},"descriptor":{"name":"grype","version":"0.124.0","db":{"status":{"valid":True}}},"matches":[{"vulnerability":{"severity":"Medium"}}]}
+    sbom.update(descriptor={"name": "syft", "version": "1.58.0"}, schema={"version": "16.1.13"})
     assert validate_scan(good,sbom)["Medium"]==1
+    for change in [{"descriptor": {"name": "syft", "version": "1.55.0"}},
+                   {"descriptor": {"name": "other", "version": "1.58.0"}},
+                   {"schema": {"version": "16.1.11"}}, {"schema": {}}]:
+        with pytest.raises(NativeGateError, match="Syft"):
+            validate_scan(good, {**sbom, **change})
+    with pytest.raises(NativeGateError):
+        validate_scan(dict(good, descriptor=dict(good["descriptor"], version="0.121.0")), sbom)
     for changed in [{},dict(good,ignoredMatches=[{"id":"ignored"}]),dict(good,source={"target":{"imageID":"sha256:other"}})]+[dict(good,matches=[{"artifact":{"type":"apk","name":"openssl"},"vulnerability":{"severity":s}}]) for s in ["High","Critical","Unknown","unexpected",None]]:
         with pytest.raises(NativeGateError):
             validate_scan(changed,sbom)
@@ -138,6 +146,9 @@ def test_current_keycloak_source_and_inventory_contract():
     assert profile["minimum_packages"]["java-archive"] == inventory["expected_java_archive_count_after_verified_jre_replacement"] == 517
     assert len(profile["rpm_packages"]) == inventory["expected_rpm_count_after_verified_replacement_and_key_import"] == 38
     assert ["libgcc", inventory["actual_upstream_component_versions"]["libgcc"], "x86_64"] in profile["rpm_packages"]
+    zlib = json.loads((vendor / "zlib/source.lock.json").read_bytes())
+    assert f"FROM {zlib['build_base']} AS zlib-fixed" in dockerfile.splitlines()
+    assert f"ADD --checksum=sha256:{zlib['source']['sha256']} " in dockerfile
     guava = json.loads((vendor / "guava.lock.json").read_bytes())
     assert guava["runtime_path"] in dockerfile and guava["sha256"] in dockerfile
     h2 = json.loads((vendor / "h2-official-fingerprint.json").read_bytes())
@@ -156,3 +167,49 @@ def test_current_keycloak_source_and_inventory_contract():
     validate_full_inventory({"artifacts": packages}, profile)
     with pytest.raises(NativeGateError, match="coverage"):
         validate_full_inventory({"artifacts": packages[:-1]}, profile)
+
+
+def test_keycloak_jre_binds_the_signed_gnu_release_and_publisher_inventory():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    vendor = root / "deployment/vendors/keycloak"
+    source = json.loads((vendor / "source.lock.json").read_bytes())
+    jre = source["jre"]
+    archive = "OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz"
+    sbom = "OpenJDK21U-sbom_x64_linux_hotspot_21.0.13.1_2.json"
+    assert jre["archive"] == archive and jre["jre_version"] == "21.0.13.1+2"
+    artifacts = {entry["name"]: entry for entry in jre["artifacts"]}
+    assert len(jre["artifacts"]) == len(artifacts) == 6
+    assert set(artifacts) == {archive, archive + ".json", archive + ".sha256.txt",
+                              archive + ".sig", sbom, sbom + ".sig"}
+    for name in (archive + ".sha256.txt", archive + ".sig", sbom, sbom + ".sig"):
+        data = (vendor / name).read_bytes()
+        assert len(data) == artifacts[name]["size"]
+        assert hashlib.sha256(data).hexdigest() == source["files"][name] == artifacts[name]["sha256"]
+    for artifact in artifacts.values():
+        assert artifact["github_digest"] == "sha256:" + artifact["sha256"]
+    assert (vendor / (archive + ".sha256.txt")).read_text().split() == [jre["sha256"], archive]
+    assert jre["sha256"] == artifacts[archive]["sha256"]
+    signatures = source["signatures"]
+    key = root / "business-backend/runtime/adoptium-public.asc"
+    assert hashlib.sha256(key.read_bytes()).hexdigest() == signatures["public_key_sha256"]
+    assert {row["artifact"] for row in signatures["signatures"]} == {archive, sbom}
+    for row in signatures["signatures"]:
+        assert "[GNUPG:] VALIDSIG " + signatures["fingerprint"] + " " in row["status"]
+    recipe = (root / "deployment/docker/Dockerfile.keycloak").read_text()
+    assert artifacts[archive]["url"] in recipe and jre["sha256"] + "  /tmp/jre.tar.gz" in recipe
+    profile = json.loads((root / "deployment/security/native-jvm-tools.json").read_bytes())["profiles"]["keycloak"]
+    assert profile["libc"] == "gnu"
+    assert profile["expected_jvm"]["semantic_version"] == jre["jre_version"]
+    assert profile["expected_jvm"]["cpe"] == "cpe:2.3:a:oracle:openjdk:21.0.13.1:*:*:*:*:*:*:*"
+    data = (root / profile["file_manifest"]).read_bytes()
+    assert hashlib.sha256(data).hexdigest() == profile["file_manifest_sha256"]
+    manifest = json.loads(data)
+    assert manifest["archive_url"] == artifacts[archive]["url"]
+    assert manifest["archive_sha256"] == jre["sha256"]
+    assert {"NOTICE", "bin/java", "lib/modules", "release"} <= manifest["entries"].keys()
+    component, = [item for item in json.loads((vendor / sbom).read_bytes())["components"]
+                  if item["name"] == "JRE Component"]
+    assert component["version"] == profile["expected_jvm"]["version"]
+    assert [row["content"] for row in component["hashes"] if row["alg"] == "SHA-256"] == [jre["sha256"]]

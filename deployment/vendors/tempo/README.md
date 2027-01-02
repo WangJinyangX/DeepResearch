@@ -1,20 +1,33 @@
 # Tempo dependency rebuild
 
-The official Tempo 2.10.10, 3.0.5 and 3.1.1 source tags still require
-`github.com/go-jose/go-jose/v4 v4.1.4`. Upgrading to another currently published
-stable Tempo tag does not fix CVE-2026-116587.
+`deployment/docker/Dockerfile.tempo` keeps the Tempo 2.10.10 source tag,
+user and entrypoint. The runtime uses the pinned static Debian base and
+copies the rebuilt executable and its runtime files into separate layers.
+Check the annotated tag and commit before applying `otlp-http-metadata.patch`. The recipe builds `/tempo`
+with Go 1.27.5 and read-only Go module locks.
 
-`deployment/docker/Dockerfile.tempo` keeps the 2.10.10 source tag, runtime root,
-user and entrypoint. It rebuilds `/tempo` with the full checked-in Go locks,
-go-jose 4.1.6 and x/net 0.62.0 plus its required Go submodule versions. The source
-tag object and commit are checked before compilation, and Git verifies the
-complete fetched object graph.
-Compiler build information must contain the fixed dependency versions.
+The default build fetches the annotated tag from GitHub. For a repeat
+build with a retained upstream Git pack, check its SHA-256 against
+`git_pack_sha256` in `source.lock.json`. Place only that file, named
+`tempo.pack`, in a separate directory outside the build context. Add
+`--build-arg TEMPO_GIT_TRANSPORT=pack --build-context tempo-git-input=<directory>`
+to the Docker Buildx command. This option only replaces the Git transfer.
+Git checks the object graph, annotated tag, commit and source tree before
+checkout. A missing or different pack fails the build. Record the chosen
+transport and the actual build materials with each candidate.
 
-The Compose storage and OTLP configuration stay on the 2.10.10 interfaces.
-This source change supplies no vulnerability waiver; the resulting image must
-pass the ordinary runtime image scan and component compatibility checks.
+The locks select go-jose v4.1.6, x/net v0.64.0, x/crypto v0.60.0 and
+exporterhelper v0.164.0. The OTLP trace and metric exporters use v1.48.0
+and the log exporters use v0.24.0. The Compose storage and OTLP
+interfaces remain on Tempo 2.10.10.
 
-The fixed module locks resolve with Go 1.27.3 in readonly mode. Local registry
-and GitHub transport failed with TLS errors, so an actual image build and scan
-have not completed locally and remain requirements for remote CI.
+For each candidate, check the full package graph and the compiled
+module versions, then verify the ELF digest, image scan and storage
+and OTLP compatibility. The exact Tempo applicability review and the
+all-severity review must cover the candidate binary and its build inputs.
+
+The CI job extracts the executable from the built image and reads its
+Go build information before applying both gates. Its artifact includes
+the image inspection, digest receipt, Go build information and version
+output. Keep the executable with the local review materials and verify
+its digest against the receipt before comparing candidates.

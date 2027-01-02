@@ -2,7 +2,7 @@
 # This operator-only image is never used by API or Worker Deployments.
 ARG APP_IMAGE=deepresearch-agent:latest
 FROM ${APP_IMAGE} AS application
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 USER 0:0
 RUN apt-get update \
  && apt-get install -y --no-install-recommends postgresql-client-17 libsqlite3-0 libstdc++6 libgomp1 libffi8 ca-certificates \

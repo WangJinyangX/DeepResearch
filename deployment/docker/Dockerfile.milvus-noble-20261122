@@ -225,7 +225,7 @@ COPY --from=health-client /licenses/curl/ /licenses/curl/
 COPY --from=glibc-security /out/ /
 COPY --from=openssl-security /out/ /
 COPY --from=zstd-security /out/ /
-RUN echo 'e80d67f1291fb0dd4d504f48921649f758e66d90ee281e608a15f0033a3e3c75  /usr/bin/curl' | sha256sum -c - \
+RUN echo 'dd31c30674fe61d4f38e4d8fe3e5b64d5baf7c251e3ce5cd224508a642e46218  /usr/bin/curl' | sha256sum -c - \
     && rm /usr/lib/x86_64-linux-gnu/libzstd.so.1.5.5 \
     && ln -sfn libzstd.so.1.6.0 /usr/lib/x86_64-linux-gnu/libzstd.so.1 \
     && for name in libssl libcrypto; do \

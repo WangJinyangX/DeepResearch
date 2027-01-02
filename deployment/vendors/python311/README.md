@@ -7,11 +7,15 @@ pinned docker-library/python commit`83054588043b3a7ac1ce8324c9242164b632beb9`.
 `Dockerfile.upstream` and its MIT license retain the reviewed original recipe.
 `source-lock.json` freezes archive SHA256, public signer fingerprint and provenance.
 
-CPython source is unmodified. The derived shell recipe keeps the same compiler
-options, PGO/LTO, shared-library ABI and standard-library features. It bounds build
-parallelism to2 and imports the pinned public release key locally. Archive bytes
-are checked independently with SHA256 and GPG. Existing UV dependencies stay
-frozen; the finalruntime still uses the original distrolessDebian13 recipe.
+The Agent builds unmodified CPython with link-time optimization and no
+profile-guided training. It defaults to four compiler jobs. The build verifies
+the source archive with SHA256 and the pinned public GPG key.
+
+Scan the linux/amd64 `python-toolchain` target to inventory build packages
+before `python-security` removes them. The CPython, native, SQLite and OpenSSL
+builds require Debian trixie `linux-libc-dev` 6.12.123-1 or later. Check the
+installed version in each stage. The final image only contains runtime files
+and cannot establish which headers the compiler used.
 
 CPython is source-built rather than a Debian package. `prepare_python_runtime.py`
 records its actual Python/SSL/Expat/SQLite identity and source lock separately

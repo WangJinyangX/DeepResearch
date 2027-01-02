@@ -6,8 +6,8 @@ Label: Debian
 Suite: stable-updates
 Version: 13-updates
 Codename: trixie-updates
-Date: Tue, 27 Oct 2026 08:09:34 UTC
-Valid-Until: Tue, 03 Nov 2026 08:09:34 UTC
+Date: Sat, 02 Jan 2027 02:19:13 UTC
+Valid-Until: Sat, 09 Jan 2027 02:19:13 UTC
 Acquire-By-Hash: yes
 No-Support-for-Architecture-all: Packages
 Architectures: all amd64 arm64 armel armhf i386 ppc64el riscv64 s390x
@@ -111,9 +111,9 @@ SHA256:
  450d29bf67028100ec725008c7dfb28213f80d69f6e748b54cf31c49896e760b      134 contrib/source/Release
  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0 contrib/source/Sources
  0040f94d11d0039505328a90b2ff48968db873e9e7967307631bf40ef5679275       32 contrib/source/Sources.xz
- f4f4622d5933bd6c11d3924032a5c7d62b28a89332dbb445c62a47773ce0022a    97347 main/Contents-all
- 8197e797f5c6f1315044bab83c557fe35a27a499f99e43eec56151bcbae36520     7239 main/Contents-all.diff/Index
- 8d611fdbcf3cc007fa68e66fe1da5bdd18fef969692492f2cffc3e3b450b0078     9071 main/Contents-all.gz
+ e78712abf98d0c5ace7a7846ccf46b052a1ef89e321e7d31f439cc34d63fca0d   127623 main/Contents-all
+ cc98141fcdaa04e6879697647953c893f1e93300b43fdb2bc942069b8ddbba48     8361 main/Contents-all.diff/Index
+ 62790514ec044eab4c2fa85e85be5a9b35cbf94f6ff6d6681e259a3e597e670f    11736 main/Contents-all.gz
  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0 main/Contents-amd64
  5882c7f600fe3a4c975a5a298ea9aac8e91fbfa0a6905ea2e33f169f8da60b70     6117 main/Contents-amd64.diff/Index
  f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec       20 main/Contents-amd64.gz
@@ -138,9 +138,9 @@ SHA256:
  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0 main/Contents-s390x
  8a9edd5fb6dd9f6cd9c9ece879a2cda15f4408af6689dc301df740315c163249     6117 main/Contents-s390x.diff/Index
  f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec       20 main/Contents-s390x.gz
- a35c39bb44cf1f297bc7db6e38779dc12e0c2f060755ec7cae2293274b16fd05     2872 main/Contents-source
- a05e8f05c4c827f05fb0ea2fc9553c444db3ccbab032d2d37c737952fbbed4e9     7239 main/Contents-source.diff/Index
- 07ddd3919469733f858641d04a53d981a9c26bf8f11e9604fbdaf6efb4619606      733 main/Contents-source.gz
+ ce629c0394ea3973c3ea8d9323720291f09181df73b342d19509a0a8f88cc61a   186435 main/Contents-source
+ 3f5b2c2d64d4ad2e77244cd1b4afe944a27f75b1f4248d8ad9923acaf84af034     9483 main/Contents-source.diff/Index
+ e69ba7cc44bb1c318dc82390bd2cee163775be82eb875d0937eb823ec71a12b2     9503 main/Contents-source.gz
  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0 main/Contents-udeb-all
  f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec       20 main/Contents-udeb-all.gz
  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0 main/Contents-udeb-amd64
@@ -159,41 +159,41 @@ SHA256:
  f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec       20 main/Contents-udeb-riscv64.gz
  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0 main/Contents-udeb-s390x
  f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec       20 main/Contents-udeb-s390x.gz
- e162035448feb92bbe3f53c6b31bafc8c06cf232734640bcfa92ab043898469d     1406 main/binary-all/Packages
- 6f97cd3d0f5cba2e088f3422b8aa12389c5e22b32071d838bf5de2c07de98fa2     6117 main/binary-all/Packages.diff/Index
- 235fb859490d45c1490bc69836bd2607c9a8557b629ebc33bab1008edb6e9e6d      720 main/binary-all/Packages.xz
+ 7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041     2351 main/binary-all/Packages
+ 209dc8abe51327c08fb0b5b4a97db7d1f42dc75a74a1fc6a0fa14dc52e70f420     8361 main/binary-all/Packages.diff/Index
+ eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a     1108 main/binary-all/Packages.xz
  a71b9b0b0d5c43aa983729f51f4ee388faead471a14e73c67d23cfacc7626133      128 main/binary-all/Release
- e162035448feb92bbe3f53c6b31bafc8c06cf232734640bcfa92ab043898469d     1406 main/binary-amd64/Packages
- 2cd6f9477c6cbc2c5706af79cac40e2e98da269a7b24664b179274e9dc55a016     6117 main/binary-amd64/Packages.diff/Index
- 235fb859490d45c1490bc69836bd2607c9a8557b629ebc33bab1008edb6e9e6d      720 main/binary-amd64/Packages.xz
+ 7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041     2351 main/binary-amd64/Packages
+ 030d8f37ce69bd366c762e1283aeb733bf8816d94d83a9d9e1f19373c2e7d02c     8361 main/binary-amd64/Packages.diff/Index
+ eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a     1108 main/binary-amd64/Packages.xz
  ca75b6c54660027426c5a9ac4cbca52184ec4c8b2f94e7b0e2de725f145e77d2      130 main/binary-amd64/Release
- e162035448feb92bbe3f53c6b31bafc8c06cf232734640bcfa92ab043898469d     1406 main/binary-arm64/Packages
- 96c38d84d96edff69e12d94ea31b7eebb96688f03aabe2bfbdf2eec0a400bf1a     6117 main/binary-arm64/Packages.diff/Index
- 235fb859490d45c1490bc69836bd2607c9a8557b629ebc33bab1008edb6e9e6d      720 main/binary-arm64/Packages.xz
+ 7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041     2351 main/binary-arm64/Packages
+ 539613780b04308896ec9a5a7da7b6c44d2b410e0e70b648817082eb80968d9a     8361 main/binary-arm64/Packages.diff/Index
+ eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a     1108 main/binary-arm64/Packages.xz
  9e931b73a7e66ec77ac5867117bd3cef2828988b4517e3c86720162f90771659      130 main/binary-arm64/Release
- e162035448feb92bbe3f53c6b31bafc8c06cf232734640bcfa92ab043898469d     1406 main/binary-armel/Packages
- f48d7e2cd6741cf48ddb28d4c7dbb5d8da16bd986434aee6cc856c9631ccfdee     6117 main/binary-armel/Packages.diff/Index
- 235fb859490d45c1490bc69836bd2607c9a8557b629ebc33bab1008edb6e9e6d      720 main/binary-armel/Packages.xz
+ 7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041     2351 main/binary-armel/Packages
+ d43c6fd061826ba92e0e31e144efdd010d3b0a78964682f89dd21d65662557dd     8361 main/binary-armel/Packages.diff/Index
+ eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a     1108 main/binary-armel/Packages.xz
  4784f4b8ee0b547b0279ae79b5770275f8f79969d110227eb891103eed391e05      130 main/binary-armel/Release
- e162035448feb92bbe3f53c6b31bafc8c06cf232734640bcfa92ab043898469d     1406 main/binary-armhf/Packages
- 42f81a6d26dc0e263b80080de4c069b60ba212c72950cefd2bf3c38ace50e006     6117 main/binary-armhf/Packages.diff/Index
- 235fb859490d45c1490bc69836bd2607c9a8557b629ebc33bab1008edb6e9e6d      720 main/binary-armhf/Packages.xz
+ 7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041     2351 main/binary-armhf/Packages
+ f4ecc938e8bdb5260b3881b031ad076323bf56f6b5f67653c9b773ad622b8ce4     8361 main/binary-armhf/Packages.diff/Index
+ eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a     1108 main/binary-armhf/Packages.xz
  5b61db47e5f375ca4d0ca3ea31f8019fcd1e7246f1d30ce47943d5871f5c442b      130 main/binary-armhf/Release
- e162035448feb92bbe3f53c6b31bafc8c06cf232734640bcfa92ab043898469d     1406 main/binary-i386/Packages
- a1e0768d735c214fb0441dc5e772fbff905fcd69d053631e80cb6c345e82adbc     6117 main/binary-i386/Packages.diff/Index
- 235fb859490d45c1490bc69836bd2607c9a8557b629ebc33bab1008edb6e9e6d      720 main/binary-i386/Packages.xz
+ 7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041     2351 main/binary-i386/Packages
+ 39dcff5ad0c8b87a127da994b98eb701d5dd2f3ede07ce5cf36c1b4b3abd17e2     8361 main/binary-i386/Packages.diff/Index
+ eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a     1108 main/binary-i386/Packages.xz
  50c63fb2897f9e7ab2c7725b4dcbaa8907e5338b458958ca15b19530d773895b      129 main/binary-i386/Release
- e162035448feb92bbe3f53c6b31bafc8c06cf232734640bcfa92ab043898469d     1406 main/binary-ppc64el/Packages
- 263b4c2f0664fc439b499507f376382bcf51cbe62facb8147e5f116c5c498494     6117 main/binary-ppc64el/Packages.diff/Index
- 235fb859490d45c1490bc69836bd2607c9a8557b629ebc33bab1008edb6e9e6d      720 main/binary-ppc64el/Packages.xz
+ 7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041     2351 main/binary-ppc64el/Packages
+ 13724bb21a111bfd723ec24688131643aab9c31a70b86ffbf0833985740a3aaf     8361 main/binary-ppc64el/Packages.diff/Index
+ eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a     1108 main/binary-ppc64el/Packages.xz
  d1ee99393371f56561da5402db1d889730b99ca2384b6666b8ecdb68bcb89290      132 main/binary-ppc64el/Release
- e162035448feb92bbe3f53c6b31bafc8c06cf232734640bcfa92ab043898469d     1406 main/binary-riscv64/Packages
- 76fea1e8f9d9c1bec189799f4542a7b6c8cbe5687b80beeaecfadf2b0b17e876     4995 main/binary-riscv64/Packages.diff/Index
- 235fb859490d45c1490bc69836bd2607c9a8557b629ebc33bab1008edb6e9e6d      720 main/binary-riscv64/Packages.xz
+ 7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041     2351 main/binary-riscv64/Packages
+ 91a6bc42ef7452da9818930e9a4ad1ca3cb583c6c4dae92373b4cc3d5bacd25a     7239 main/binary-riscv64/Packages.diff/Index
+ eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a     1108 main/binary-riscv64/Packages.xz
  1a4f5cb37330b8d04beb8bc5c335a38db429ab33e614a40316f5413b0caeaf34      132 main/binary-riscv64/Release
- e162035448feb92bbe3f53c6b31bafc8c06cf232734640bcfa92ab043898469d     1406 main/binary-s390x/Packages
- b2d47d1d374128370ad95fb3b147e50bc10e89d7e52cf356560046fcf435863a     6117 main/binary-s390x/Packages.diff/Index
- 235fb859490d45c1490bc69836bd2607c9a8557b629ebc33bab1008edb6e9e6d      720 main/binary-s390x/Packages.xz
+ 7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041     2351 main/binary-s390x/Packages
+ fdd7a9a7c2f2e6ca36480cd1e714d51be83a9d601617c7a812dac1faf15acf2e     8361 main/binary-s390x/Packages.diff/Index
+ eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a     1108 main/binary-s390x/Packages.xz
  c45f33b04611b5bb1ec767f964bcfbdee805aff6236b136b09e20dfc4ac1c4b7      130 main/binary-s390x/Release
  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0 main/debian-installer/binary-all/Packages
  0040f94d11d0039505328a90b2ff48968db873e9e7967307631bf40ef5679275       32 main/debian-installer/binary-all/Packages.xz
@@ -222,13 +222,13 @@ SHA256:
  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0 main/debian-installer/binary-s390x/Packages
  0040f94d11d0039505328a90b2ff48968db873e9e7967307631bf40ef5679275       32 main/debian-installer/binary-s390x/Packages.xz
  c45f33b04611b5bb1ec767f964bcfbdee805aff6236b136b09e20dfc4ac1c4b7      130 main/debian-installer/binary-s390x/Release
- 2512aef07f1b4426fa5a97d5a857d9071b8ae17275b6b4fb58cb12e29072d57c     1459 main/i18n/Translation-en
- c89cd0a7b4b48d31079f948c15497d37fbc16e54154609cca0ac3de34d648a75     6117 main/i18n/Translation-en.diff/Index
- cda59fa5ece07a0cd5aa9c16ba88ef1abcec9dfe901d9e83aa6f977f0c048ea8      772 main/i18n/Translation-en.xz
+ 56d24f1b57426dadb0b6c9b394548f9565b4d0dbbe21f6c1cc2129669a70e366     2028 main/i18n/Translation-en
+ 718b477ce8a94e80dad8a38cf36e26218a9fcffc8a5d82d492ca9c1df95dd5e4     7239 main/i18n/Translation-en.diff/Index
+ f0da8810191b92775c85f3282123c0a700e747150b9847fbbf22f6087b0e9c84     1032 main/i18n/Translation-en.xz
  6419a6d47b6598d4fa18b79ccc7e045681dd1f8e190f3b84073c4819a2669f03      131 main/source/Release
- 062994a290a14c652ba03ca5ede6c2d8b019f093ec45b224811801f877bf6efe     1284 main/source/Sources
- fde512e12a60ccd4ac902a7e2b3457e004979e60dfbec651b902a1d66e96a57f     6117 main/source/Sources.diff/Index
- 609ef76c016b842058c8a19e3ca667ace1c955b88cf40feeec5b4c2ab3f33a2b      820 main/source/Sources.xz
+ 504287ab439701bb70188a6c3cadf2e96a14918d35dc589949fbfb14824bf310     3163 main/source/Sources
+ 29f8f2259a1d9861648aacd527d1c961750320917eed568b2a31a7bc80758aa5     8361 main/source/Sources.diff/Index
+ 810077786dba4b427b1f8aa18a6a3e72cf3e4226cd1c52dea02e91de020bdf50     1400 main/source/Sources.xz
  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0 non-free-firmware/Contents-all
  f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec       20 non-free-firmware/Contents-all.gz
  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0 non-free-firmware/Contents-amd64
@@ -425,29 +425,29 @@ SHA256:
  0040f94d11d0039505328a90b2ff48968db873e9e7967307631bf40ef5679275       32 non-free/source/Sources.xz
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCAAdFiEETLUBkCB7R1ij9zp5btDnuCZD4TEFAmrgXFUACgkQbtDnuCZD
-4TF42BAAv23OBoer68/kOkS8nBC8QZpXQozZbZy8tgnn08g0m1DM9nDlWt4Zna2e
-spxUAdm4j2Ch11vS1PDeBJn9H6QJgXYgp+LMtMQmBuQTqGZXXuCCgPpTsemgGpd7
-muY8DC3tpRS+DnGpcxU+8GDBfU7wQuF4F8isqIFlN7gcKtlQayB875MqAkXAwOeZ
-R8AnXToOeURX9qH2sC24vc0+qfbQs0ebkgaImayQaGgXs+JrFOTRla9SLIYdGe3I
-TL7g3CwcqEMh7nBB0BBDbh2a1augO9FacVe/Qlufj2iXe89ZDulLQ9JKeBsE99Oy
-jDnpaPOOXbwI6i6ghrY1V495UQrzzg9SfsChiwSGBi/snrTrQq54PSDlKFL66UeZ
-NOSWErAgfvaC3oRLJHDW2UoZrY5BaXKagC8BN6Sk5HikU4sih8ujym/1zxGNThey
-SxwoRlH1+A9Z12HVMceHBeGmynK1TFBr3irp/glhzvibgPGSMJnuBCIshCHp8hC7
-ut2i7DolMsMNbGL+GrBXSW+VmB0z4fbkjX0hUyh9mF+9BdwUfFxfx7vLpPHI9s1y
-NXUPZUPpNHVbJX+eRUuAMxBVKMtVyfhZmiy/m9Th/R6oTGeZeNKVqciqC0H6ybX4
-5j0lxTz6wqmluu3kOujkiCjv0OBChcyL3YHHMxN1ByzA2s27So2JAjMEAQEIAB0W
-IQS45fExdtKnp1IgAoB426O8R+8iZQUCauBcbQAKCRB426O8R+8iZffDD/0RmXqU
-d6CXQyMWcyftggoytxPWk8jx2YZtyUf/vFJA2x92pQ3+UBRi90sHV8daRAqmaRDn
-itecvXauwRjsq/mzDv9ZdSPlHKPSDeZfSfk2zKuf+4s/lxhLx6tjWpYMOoBDzxq5
-SMxoabg7Re1MvO1yBWqeOhvxsLXHYEDea9TV5wTV27Cy1s3CTHIH4/6RtLOiSByV
-wIs1P3IrDFytNOxfUDvvJStuT7GOi7OaRQCDcZ+EuQlyADfolpATx4vLYsxWQjx/
-TX4txMAIwjgkcfpj0GV5ipu82vJc9h1Q5oFu9OSNQluo/YVcE9KDh1gHcYz93BfO
-i/HEo7O7cHioNi4KujieQ/x195vg+m+taYfpVI6WifXFNpgLUQ47zm19d1vkxAK1
-3H++MfOp7Augkth9sDRDkXQCNUaVWgcufA1OsOzUjerhJH/J8HPiaZXMy4sFEgnj
-FgqA8k4E/tyXerR5BGgsJZZ556jhHKDZYMt8b8EWrXrRrnVCPtDII7nI789fK82Z
-Q0m/cLF6ishvd1cGkht8jH/zhkQ28dYwTdp+IbSOTZ5+eefndhRx/Dvh9XMS9G9P
-ek9px3WPhvm/y+YyXf+rTDmcMiGP6KBfcFSHimRUZOGsK5SEop+iQsQQfTTM4CZd
-CEuaZ1coquz6os2Ed2dfc7HZOoqHU8TeuqBAMQ==
-=ujZ9
+iQIzBAEBCAAdFiEETLUBkCB7R1ij9zp5btDnuCZD4TEFAms4XsUACgkQbtDnuCZD
+4TFbgg/+P+DlhMN7z9VrJnJvUhMuGBYQTcAPbIQasMEcqNbTYY8gAmhPZ/hpTlHV
+PP/cUZkYrfCGyLCTaGQ3ANDIh4vnVJPtdfixp8N8n9T0eXRyMsUhu4EV8IBljRnW
+ldxTahnafgZBi06rJra+3jf9BcF9C3DBpNg61Fy27cZkBuIR104HkaZmIsielLvE
+fyuhZTLgY2WwsPwd5/PP4Cx+ui2NPwuzreaE2QDWjFdx8OuJ5BUByVOKdKH9SHCD
+PaaRn+3tciBtSQ0ulxFBB4uHVw9dUeiXLOclxTo9QiOCX1HHg8Xpm57PPTqmH4nY
+L338XGWs98B9KtDQb+kjpvDpt7sTTjCh8t1MaB1pSUmGHWJquC+AsIEdbUZLoaKL
+1xE/H8y4zbRFMW/1rBEVPu+Hq1GG/j8TN/T7ibCHpWszTlhoVc8m46/Y1Ldm/qKM
+unYwjqgJpXIL/sFECx0qTM7l8LukQ1y2WOTzd+SmZJHu4mAIQeOaaci8haWgBjLI
+mOZabnxJR8FAd5VMKZnFuKZ7KRBpLnc5tneI82H3uHAQCy3mhlhUHNxEoTjMN4Jk
+DzJ/e3IAntvn+lJflkzd32kaPOWGdiVn8jr1OwauCRBzYxnTonmDeS4Rj0e7DEOh
+bqWWnaYGxXXRVf2PLjF6gAt8E/bOqREepY4bN9W+PFwPqKQze3+JAjMEAQEIAB0W
+IQS45fExdtKnp1IgAoB426O8R+8iZQUCazhe2gAKCRB426O8R+8iZROdD/4zlus1
+tiNfjANwrU2LcpF7l9PYq7vuj0kJYL0aXnkW/cP8do5Q3WajmbtlCbW3deEll0Cs
+sCkTjv+C+B43MTwXCbOMtALIpTmU4RILaXZVPXZthySPNorw1iCY0kDA2HyZmTy7
+CMMDWx145GQaoIFqcTFSmbo5l24PzXuZoGT48WByCHCnHN4ZGI6Gk++rfp44RjTT
+dPepcTiFU5GeXdQEsBG/Vs80R7DBt/t4AbwH1BsduCal3UusEPvk8JfueHIUbO5Q
+botLGWSg3S7DdBRmr3rSRunAePAKQSabnfEsDYjbhivR/fXZUBkcym3qAeNq28PV
+CT/TnGtzyo6ISdFnwu8sOuKQPiPzZbnNUtsLDyAOEvFzp3OtwyKV6FpWtYhYfty2
+FirnX3LV8d8XHkFHcpj4Ito4Tt+kmSnsjlpWQhlXbQXDaPy7N/m7tXxQLhmzAgUV
+wR8LnmoLM27aHpjNXZYKSzjOjT9BtmbOepEwAxXFgW34foL8lJqUaaR1RFdU19PR
+dNsuzdJpMbNWA7rTdg6bV52fmhBKtDGFBKWfyG5X6GALiI0wI8SCmkkEnUbbOeu0
+RH8Ze03SNH86S8OhCBUIfA6z8mlELlE3eh2wyw/05QAuILssoigbviuy0vkLbG+S
+GmY/0b58yFfigKjzgDvpEtMrB60jt7qlNXV+RQ==
+=2HvO
 -----END PGP SIGNATURE-----

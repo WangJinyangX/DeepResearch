@@ -1,0 +1,26 @@
+{
+  "previous_shared_curl_identity_sha256": "942917e9c9ed7a3be8e425c9a1b48b020bf5d4a8aec90f99c3281f016356c31c",
+  "current_curl_sha256": "dd31c30674fe61d4f38e4d8fe3e5b64d5baf7c251e3ce5cd224508a642e46218",
+  "shared_minio_source_recipe_sha256": "d6e712d654bec3b779ee7f9f48b23b165a5d5626ac79ababb2993da215dbbb04",
+  "shared_minio_builder_sha256": "dd10ef1daadc0c0b574e054d4e46f89e4b13ad32dbd6fdda173725fbf4ec841d",
+  "shell_patch_sha256": "6dbc8b025aa85e41987872dfef24cdfa995e6733f71bc80a33049e0ad67901d1",
+  "measurement": {
+    "platform": "linux/amd64",
+    "recipe_sha256": "208d14b3dca1090aed40da771e51acc05a7cbf97959590528d472ff8e5268d80",
+    "manifest": "sha256:a6f4939b17330f719950a43938bd67d0d3aa0108a2d130b13070aaf8b822d8d2",
+    "config": "sha256:2c26b63c1719fe1ad693edf8bcf00e3eb63ecaef64078a1bd4c608fd53e89951",
+    "previous_build_package": "sqlite-libs-3.54.1-r1",
+    "current_build_package": "sqlite-libs-3.54.1-r2",
+    "outputs_sha256": {
+      "build/curl/src/curl": "dd31c30674fe61d4f38e4d8fe3e5b64d5baf7c251e3ce5cd224508a642e46218",
+      "evidence/curl-elf.txt": "a8faa66c4d9cc53c1fe948de134f2ba491f9177fc3056ae9800af94b0b248a2c",
+      "evidence/curl-signature.txt": "67aaede12e9562bc4fd891c5a1609e56a56e1bd1ebad13449748772d32d35806",
+      "evidence/apk-sha256.txt": "df2270a02e45a2899d725398df49294752ee7d0a452a69d08980d562e8adbbfd",
+      "evidence/apk-signatures.txt": "5acb5179c6ce5a8eda83bdcffb3557d6d26bc8c4a6e9df968c2221528882f856",
+      "evidence/build-packages.txt": "e748d66b59d5e7d66ebb946a3ccebe6bed3df4a32c65c5a28dcde3eacc8eb1c4"
+    }
+  },
+  "risk_acceptance": false,
+  "new_dispositions_approved": false,
+  "scope": "Isolated curl build with the same static executable. Final image contents and scanner results require separate verification."
+}

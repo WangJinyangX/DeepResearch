@@ -19,6 +19,8 @@ deployment/security/native-jvm-tools.json -text whitespace=cr-at-eol
 deployment/security/jre-manifests/*.json -text whitespace=cr-at-eol
 deployment/vendors/keycloak/*.json -text whitespace=cr-at-eol
 deployment/vendors/keycloak/*.sig -text
+deployment/vendors/keycloak/opentelemetry.LICENSE -text
+deployment/vendors/keycloak/backport_otel.py text eol=lf
 deployment/vendors/milvus/kerberos-20261122/*.asc -text -whitespace
 deployment/vendors/agent-native-20261122/*.patch text eol=lf -whitespace
 deployment/vendors/agent-native-20261122/source.lock.json text eol=lf
@@ -133,6 +135,7 @@ deployment/docker/Dockerfile.prometheus text eol=lf
 deployment/vendors/loki/** text eol=lf
 deployment/vendors/loki/prometheus-query-range-infos.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
 deployment/vendors/prometheus/** text eol=lf
+deployment/vendors/prometheus/libopenapi-yaml-v4.patch whitespace=-space-before-tab
 deployment/vendors/runtime-data/** text eol=lf
 deployment/vendors/backend-busybox-r35/** text eol=lf
 deployment/vendors/backend-busybox-r35/*.patch -text -whitespace
@@ -169,3 +172,9 @@ deployment/vendors/pillow-13.0.0/*.py text eol=lf
 deployment/vendors/pillow-13.0.0/*.toml text eol=lf
 deployment/vendors/pillow-13.0.0/*.json text eol=lf
 deployment/vendors/pillow-13.0.0/README.md text eol=lf
+deployment/security/go-runtime-contexts-20261230/*.json text eol=lf
+deployment/security/go-runtime-contexts-20261230/*.json.gz binary
+deployment/security/milvus-go-source-20261230.json text eol=lf
+deployment/security/tempo-*-20270102*.json text eol=lf
+deployment/security/tempo-refresh-20270102-evidence/*.gz binary
+deployment/security/tempo-refresh-20270102-evidence/sse-regression.txt text eol=lf

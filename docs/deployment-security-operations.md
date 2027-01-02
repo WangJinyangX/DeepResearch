@@ -10,7 +10,7 @@
 
 历史基线 `b8153f5` 的[CI](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035398)、[Security 22个作业](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035403)及[告警规则检查](https://github.com/WangJinyangX/DeepResearch/actions/runs/42370035381)均通过。运行镜像分别验证OS、应用依赖、解释器／JVM和原生组件。
 
-Python采用签名CPython 3.11.18源码构建与锁定的SQLite、zlib运行库；Java 后端当前源码采用签名索引锁定的 Wolfi OpenJDK 21.0.13.1-r3 无头运行时，实际镜像必须再次核验安装库、JRE 文件、ELF 来源与完整包清单；前端构建使用固定摘要的 Node.js 22.23.4，运行层为锁定来源自行构建的 Wolfi/Nginx。实际正式应用镜像身份与兼容性仍以对应版本验收为准。运行时信任数据、JVM和Milvus的维护说明分别见[运行层打包](runtime-trust-packaging.md)、[JVM门禁](native-jvm-security-gate.md)与[Milvus打包](milvus-image-packaging.md)。
+Python采用签名CPython 3.11.18源码构建与锁定的SQLite、zlib运行库；Java 后端当前源码采用签名索引锁定的 Wolfi OpenJDK 21.0.13.1-r3 无头运行时，实际镜像必须再次核验安装库、JRE 文件、ELF 来源与完整包清单；前端构建使用固定摘要的 Node.js 22.24.0 和经 SHA-256 校验的 npm 11.21.3，运行层为锁定来源自行构建的 Wolfi/Nginx。Grafana 的 CSV 构建使用同一 Node.js 基础镜像，直接执行脚本，不调用 npm。实际正式应用镜像身份与兼容性仍以对应版本验收为准。运行时信任数据、JVM和Milvus的维护说明分别见[运行层打包](runtime-trust-packaging.md)、[JVM门禁](native-jvm-security-gate.md)与[Milvus打包](milvus-image-packaging.md)。
 
 该历史基线使用以下归档加载命令。
 
@@ -40,6 +40,10 @@ MinIO 当时使用独立请求与发布。该阶段的 Grafana 标签为 `deepre
 ## 现有数据升级
 
 ### 冻结原部署
+
+先停止 Grafana 和其他客户端发起新的追踪查询，等在途查询结束。旧版 Tempo 2.10.10 未配置停机延迟时，最后一次查询结束后至少留出 35 秒，再停止 Tempo。其查询前端每 30 秒清理一次空队列，过早停止清理器可能使进程一直等待，最终被强制终止。新版在收到停止信号后保留 35 秒清理时间，Compose 给 Tempo 60 秒退出。覆盖配置应保留这两个时间设置。
+
+确认 Tempo 在期限内以 0 退出且 `OOMKilled=false`。日志中的 `Tempo stopped` 可辅助核对，正常退出时也可能缺少这一行。若退出码为 137，保留原卷和恢复材料，检查是否超时或内存耗尽。升级或恢复后，按已记录的追踪 ID 验证原数据可查，再写入一条测试追踪并在重启后复查。
 
 升级前暂停新写入，确认研究队列、文档扫描与索引任务已排空。即使容器已停止，也要检查库中是否仍有待执行任务，避免恢复或启动时触发外部调用。记录项目名、Docker 上下文、原服务状态、实际镜像、挂载、端口和网络，以及私密配置的加载顺序。所有快照、冷备和恢复日志均保存在受限目录，禁止提交或随构建上下文外发。
 
@@ -83,7 +87,7 @@ v1.0.2 到 v1.0.3 的维护范围为本地 Milvus legacy 中间构建软件包�
 | MinIO 和 Redis | 沿用了原标签。MinIO 更新了 Silo 的 Go 依赖和 BusyBox r35 构建，Redis 的 BusyBox、busybox-binsh 和 ssl_client 更新至 1.37.0-r24。仅当实际镜像与本版构建记录和运行包清单一致时才可复用。 |
 | etcd、Milvus 和 Keycloak | 两个 Go 服务更新了共用的网关依赖，身份服务升级到 Keycloak 26.8.4。保持独立身份库和原账号/权限，检查原覆盖文件没有把新标签改回旧镜像。 |
 | PostgreSQL（业务与身份库）、storage-init、ClamAV、alert-token-init | 按目标版本构建记录核对本地配方与软件包清单；同名旧标签不是复用依据。保留独立数据卷、挂载和原告警配置。 |
-| Grafana（完整观测栈） | 使用本地构建的 `deepresearch-grafana-source:20261222`，在 13.2.8 上重建 CSV 模块。保留原镜像和 `grafana-data` 卷的恢复点。 |
+| Grafana（完整观测栈） | 使用本地构建的 `deepresearch-grafana-source:20270102`，在 13.2.9 上重建 CSV 模块。保留原镜像和 `grafana-data` 卷的恢复点。 |
 
 1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。若使用[生产覆盖](#配置档与资源边界)，将本次启动路径改为 `deployment/compose/compose.production.yaml`，不要修改已冻结的回退配置。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v103-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
 2. 根据升级前各容器的实际镜像 ID 为旧镜像保留独立的本机回退标签，保存旧标签与 ID 的对照。尤其要在构建前保护 MinIO 和 Redis 同名标签指向的旧内容。核实 MinIO 的业务挂载和镜像声明的 `/data` 卷，记录并保留原匿名卷的实际名称。依赖没有匹配的构建记录时，先准备 MinIO，再构建 Milvus。新版本要求两个镜像使用同一份 curl 8.24.0。旧镜像即使标签相同，也要核对[二进制摘要](../deployment/security/milvus-noble-20261225-shared-curl-identity.json)。

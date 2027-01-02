@@ -1,29 +1,22 @@
 # Official Keycloak26.8.4 rootfs; legally remove the old JDK RPM and install verified Temurin JRE.
 # JVM CPE inventory is verified separately; Trivy Java scanning alone cannot cover tarball JREs.
-FROM golang@sha256:b8c9b82affbbb82a020bbcf998dad2ba9516944ac7e883524642a481a9505e9c AS extract
-# Exact Temurin21.0.13+9 Linux JRE asset; retain the independent SHA check below.
-RUN apk add --no-cache curl \
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS extract
+# Exact Temurin 21.0.13.1+2 Linux JRE asset; retain the independent SHA check below.
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' curl \
     && curl --fail --location --connect-timeout 20 --max-time 180 --retry 2 --retry-max-time 180 --retry-all-errors \
-        https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jre_x64_linux_hotspot_21.0.13_9.tar.gz \
+        https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz \
         --output /tmp/jre.tar.gz
-RUN echo 'a535a1df9c6284d9618872984e026ae0352d1f7e9e0605425c0e6114f47351dd  /tmp/jre.tar.gz' | sha256sum -c - && mkdir /out && tar -xzf /tmp/jre.tar.gz --strip-components=1 -C /out
-# Official Guava bytes; keep the path recorded in Keycloak's Quarkus bootstrap.
-# The embedded Maven metadata, not that compatibility basename, identifies 33.7.2-jre.
-# Reject incomplete or substituted responses before trying the other Maven Central endpoint.
-RUN set -eu; \
-    jar=/tmp/guava-33.7.2-jre.jar; \
-    for repo in https://repo.maven.apache.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do \
-        if curl --fail --silent --show-error --connect-timeout 15 --max-time 90 \
-            "$repo/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar" -o "$jar" \
-            && echo "b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c  $jar" | sha256sum -c -; then \
-            chmod 0644 "$jar"; \
-            exit 0; \
-        fi; \
-        echo "Guava download or SHA-256 verification failed at $repo" >&2; \
-    done; \
-    exit 1
+RUN echo '18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0  /tmp/jre.tar.gz' | sha256sum -c - && mkdir /out && tar -xzf /tmp/jre.tar.gz --strip-components=1 -C /out
 FROM quay.io/keycloak/keycloak@sha256:0e7db0ed311b10b5e379c6a6315a6c107b05e58e4b2eeb3ee551a9d2c8400f4f AS original
-FROM registry.access.redhat.com/ubi9/ubi@sha256:3c3fa194551e503333f03a017bf418fc1f658545db1e2df1e58ccc67e203c324 AS zlib-fixed
+FROM registry.access.redhat.com/ubi9/ubi:9.9@sha256:68cb9b63bd19260a232c95dd24878dbe663b3f813b202701789698c850886cb2 AS otel-fixed
+# Keep the Quarkus module set. Only the W3C parser class comes from the patched release.
+COPY --from=original /opt/keycloak/lib/lib/main/io.opentelemetry.opentelemetry-api-1.62.0.jar /build/api.jar
+COPY deployment/vendors/keycloak/backport_otel.py deployment/vendors/keycloak/opentelemetry.LICENSE /build/
+ADD --checksum=sha256:538d1dff2f9a37aecbc0ef98fd17273a3affb058e734e6763a3a07a38a5fdc59 https://repo.maven.apache.org/maven2/io/opentelemetry/opentelemetry-api/1.67.0/opentelemetry-api-1.67.0.jar /build/upstream.jar
+RUN --network=none python3 -I -B /build/backport_otel.py /build/api.jar /build/upstream.jar /build/fixed.jar \
+    && echo '779cd3d72c473feea0dc32b39aaf847b5ae3b8a6d3d141773bb0eaecbdd8ab56  /build/fixed.jar' | sha256sum -c -
+FROM registry.access.redhat.com/ubi9/ubi:9.9@sha256:68cb9b63bd19260a232c95dd24878dbe663b3f813b202701789698c850886cb2 AS zlib-fixed
 RUN dnf install -y gcc make rpm-build binutils && mkdir -p /build/rpmbuild/{SOURCES,SPECS} /out
 ADD --checksum=sha256:02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584 --chmod=0644 https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz /build/rpmbuild/SOURCES/zlib-1.4.tar.gz
 COPY deployment/vendors/keycloak/zlib/zlib.spec /build/rpmbuild/SPECS/zlib.spec
@@ -36,8 +29,9 @@ RUN rpmbuild --define '_topdir /build/rpmbuild' -bb /build/rpmbuild/SPECS/zlib.s
     && readelf --version-info libz.so.1.4 > /out/library-versions.txt \
     && rpm -qa | sort > /out/build-packages.txt \
     && sha256sum /out/zlib.rpm libz.so.1.4 > /out/payload.sha256
-FROM alpine@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS remove
-RUN apk add --no-cache rpm=4.19.1.1-r5
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS remove
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' rpm=4.19.1.1-r5
 COPY --from=original / /rootfs/
 RUN rpm --root /rootfs --dbpath /var/lib/rpm -qa > /before.txt && rpm --root /rootfs --dbpath /var/lib/rpm -ql java-21-openjdk-headless > /jdk-owned.txt && rpm --root /rootfs --dbpath /var/lib/rpm -e --nodeps --noscripts java-21-openjdk-headless && rpm --root /rootfs --dbpath /var/lib/rpm -qa > /after.txt && ! grep java-21-openjdk /after.txt
 # Remove the old JDK's NSS, NSPR and SQLite packages in a single dependency-checked transaction.
@@ -51,8 +45,12 @@ RUN rpm --root /rootfs --dbpath /var/lib/rpm -e --noscripts \
     && test ! -e /rootfs/usr/lib64/libfreeblpriv3.so
 COPY --from=extract /out/ /rootfs/opt/temurin-jre/
 RUN for f in /rootfs/opt/temurin-jre/bin/*; do ln -sfn /opt/temurin-jre/bin/$(basename "$f") /rootfs/usr/bin/$(basename "$f"); done
-COPY --from=extract --chown=1000:0 /tmp/guava-33.7.2-jre.jar /rootfs/opt/keycloak/lib/lib/main/com.google.guava.guava-33.7.2-jre.jar
-RUN echo 'b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c  /rootfs/opt/keycloak/lib/lib/main/com.google.guava.guava-33.7.2-jre.jar' | sha256sum -c -
+# Keycloak already ships the locked Guava JAR. Restrict its group-writable mode.
+RUN jar=/rootfs/opt/keycloak/lib/lib/main/com.google.guava.guava-33.7.2-jre.jar \
+    && echo "b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c  $jar" | sha256sum -c - \
+    && chmod 0644 "$jar" \
+    && test "$(stat -c '%u:%g:%a' "$jar")" = '1000:0:644'
+COPY --from=otel-fixed --chown=1000:0 --chmod=0644 /build/fixed.jar /rootfs/opt/keycloak/lib/lib/main/io.opentelemetry.opentelemetry-api-1.62.0.jar
 COPY --from=zlib-fixed /out/zlib.rpm /tmp/zlib.rpm
 RUN rpm --root /rootfs --dbpath /var/lib/rpm -U --noscripts /tmp/zlib.rpm \
     && test "$(rpm --root /rootfs --dbpath /var/lib/rpm -q --qf '%{VERSION}-%{RELEASE}' zlib)" = '1.4-1.deepresearch.el9'

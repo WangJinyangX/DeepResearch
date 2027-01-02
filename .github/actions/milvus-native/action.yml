@@ -19,8 +19,8 @@ runs:
         echo "prefix=milvus-native-v1-linux-amd64-$fingerprint-" >> "$GITHUB_OUTPUT"
         # Main job 161041076445 verified this archive. Moving the legacy recipe
         # and excluding backend/Dockerfile changed no native compiler inputs.
-        # Jammy runtime curl maintenance does not change native library compilation.
-        if [[ "$fingerprint" == f9708002020e9a34607d3cd7e57b524e23d9bc658f50750b823bfb5b8265f371 || "$fingerprint" == 06035509f6ebc024a4ff40de4afa04b01533a4660564e01638e36ecd1219e6f2 ]]; then
+        # Jammy runtime curl and glibc maintenance does not change native library compilation.
+        if [[ "$fingerprint" == f9708002020e9a34607d3cd7e57b524e23d9bc658f50750b823bfb5b8265f371 || "$fingerprint" == 06035509f6ebc024a4ff40de4afa04b01533a4660564e01638e36ecd1219e6f2 || "$fingerprint" == 6459e24831ec55bc995d24be6860d89ea8df8cf7f184324c59deb7e900e3175d ]]; then
           echo "previous=milvus-native-v1-linux-amd64-d0fafe6d5d4d0f4e103743e988062b11153ccb38afe2f7ad2edc9682ca09cca9-aec2b7fb2350e95b0056e7ca42559f5e014e5ac96eca64b071f117ba3066d3be" >> "$GITHUB_OUTPUT"
         fi
     - id: restore
@@ -48,7 +48,7 @@ runs:
         [[ -f "$archive" && ! -L "$archive" ]]
         digest=$(sha256sum "$archive" | cut -d ' ' -f1)
         if [[ -n "$MATCH" && "$MATCH" == "$PREVIOUS" ]]; then
-          [[ "$PREFIX" == milvus-native-v1-linux-amd64-f9708002020e9a34607d3cd7e57b524e23d9bc658f50750b823bfb5b8265f371- || "$PREFIX" == milvus-native-v1-linux-amd64-06035509f6ebc024a4ff40de4afa04b01533a4660564e01638e36ecd1219e6f2- ]]
+          [[ "$PREFIX" == milvus-native-v1-linux-amd64-f9708002020e9a34607d3cd7e57b524e23d9bc658f50750b823bfb5b8265f371- || "$PREFIX" == milvus-native-v1-linux-amd64-06035509f6ebc024a4ff40de4afa04b01533a4660564e01638e36ecd1219e6f2- || "$PREFIX" == milvus-native-v1-linux-amd64-6459e24831ec55bc995d24be6860d89ea8df8cf7f184324c59deb7e900e3175d- ]]
           [[ "$PREVIOUS" == "milvus-native-v1-linux-amd64-d0fafe6d5d4d0f4e103743e988062b11153ccb38afe2f7ad2edc9682ca09cca9-$digest" ]]
         elif [[ -n "$MATCH" ]]; then
           [[ "$MATCH" == "$PREFIX$digest" ]]

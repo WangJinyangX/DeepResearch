@@ -128,10 +128,10 @@ def test_archive_transport_identifies_pinned_grype_and_requests_identity_encodin
     assert len(state["requests"]) == 1
     request = state["requests"][0]
     headers = {name.lower(): value for name, value in request.header_items()}
-    assert headers == {"user-agent": "grype/0.121.0", "accept-encoding": "identity"}
+    assert headers == {"user-agent": "grype/0.124.0", "accept-encoding": "identity"}
     assert request.full_url == "https://example.invalid/fixed.tar.zst"
     assert evidence["archive"]["request_headers"] == {
-        "User-Agent": "grype/0.121.0", "Accept-Encoding": "identity"}
+        "User-Agent": "grype/0.124.0", "Accept-Encoding": "identity"}
 
 
 def test_verified_archive_fresh_import_ignores_historical_hydrated_reference_and_old_cache(controlled_import):

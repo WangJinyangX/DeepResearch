@@ -123,12 +123,12 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
     # Both local distributions keep their upstream name and version. Include every
     # marker-specific version, development package and bundled Cargo component.
     python_inventories = verify_source_inventory(root, scan)
-    current.require(current.digest(prior_build.checked(root, 'uv.lock')) == '748ba068d66422afbfe70b4579b38ef798fc1402e496d32ccb3c359ef4009842'
+    current.require(current.digest(prior_build.checked(root, 'uv.lock')) == '368e40bf0265d6f7c6c7e4b0c938bea3576d9fadba13bf7a81b86dbc2d1d18f7'
                     and current.digest(prior_build.checked(root, CARGO)) == 'e8c03f5c333e8638cb801f41ee54c23e31e9e275147e029667dcfe345b1009d1'
                     and inventories['uv.lock'] == '283c667e69da74e1743fc3b8e6c87be79a3da48c5a6d3559d6f7ec48ab80a75b'
                     and CARGO not in inventories
                     and python_inventories == {
-                        'uv.lock': '8af00907c97e2a52910a5035528338a978b2dcfe9ebe0c01124f25c28e50ae3e',
+                        'uv.lock': '90c7fc8504ddec52bb3f5d509e2883b7365b292c532384f453de580e28e5e84b',
                         CARGO: '20933bf69d09669121d409320e16abf433f7116f99d63a72e299002c7fb5f3a0',
                     }, 'The reviewed Python or Rust lock and full inventory differ')
     inventories.update(python_inventories)
@@ -143,19 +143,19 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
             '3f806b066462f51fc0fff71c6a62a3821f4aaab8a3b88e9d711c7cfe7bb61ccf',
         ),
         'deployment/vendors/prometheus/go.mod': (
-            'bc6621e494f23199145bb82af7daeac3c0dec3feb5eddfaf8d48dbf305f540a6',
-            '7f61e93d12e5daafbf39c5b866fe8844ba61929602fd2dcd01a1b38c48d811ec',
-            'a768a7e14e750113a731f3adde9ce5b23231e07e377be41daf14bcc709f80f13',
+            'a69fd0eccdbb34df80543a87c5690dedff698f90c2c4c52daec377bf70c94a3e',
+            'cb87227b288f4cc9d18e7abbcd47836aef93be03870f0475a3e45313ceb70032',
+            'dcc80268c0d650d490d70f3362bccaac221a4d9c747a213cbcc4189d631c146c',
         ),
         'deployment/vendors/otel-collector/source/go.mod': (
-            '4aaf237b12488f093364b977d5c8a1a84aaafa6074eb1b9fd70a2c96026109bf',
-            '15127a3f50d8386153f84d98b16021a29978c08122e9d6e2235b16d23da5f8dd',
-            '044e34f678fe375e0ef95fddb9431302edcd18a16241d2bc375c45df24ed5cbb',
+            'e3006d8778483aa08d63a228dd536005ea31599b10b07b1449f99cd4331daffa',
+            '0c42aa5f639d2b4f1bd27bfc3930f18a9ae871f5fe01808bd88b25a3ef92e038',
+            '4bae9b984a8d8b5305a777eef265a0e06cd1c10659223bc2b14f0a545aff9b9a',
         ),
         'deployment/vendors/tempo/go.mod': (
-            '25a98b46c8efd2805f37b1e92fab7dd0417faef0a3b286f60a2bc1633967ab0d',
-            '31241e2f007d43619365b4e0cc223be7dedddf84d897aea2c1899beb8f5a1558',
-            '5d472eee5a7af4dcffe0cdc359663e826ccd8d72035b2c1c67fa68ce7966c951',
+            'ab0579e71675f5b6b6eea63b0f57610358baaf7cff0e84e75815ed016a457c24',
+            '5176f3dd1d37908253a8c8cde0817c0c4b75d905ce5d15e760ebb5c441acb2c8',
+            '4c2194e2b9a9418772416ed7ab84512597492500f9c97ca6ac6f9a7a8e1b97ba',
         ),
         'scripts/storage-bootstrap/go.mod': (
             '42283d9631647fd8409ab1fe217ccf5aeda425a5b66dd305e3223303f7d486ca',
@@ -163,9 +163,9 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
             '7e553b8dd9ad476f92d4a6eb8ca98445bc88a3317d06b90017b6b6118944dfda',
         ),
         'deployment/vendors/alertmanager/go.mod': (
-            'cfc409ce568ad556964bf61ca07ba8373501141102cc4ca2744fb916f516d17c',
-            'cfdd8e19214d4fb9bcbd1956af7017fe23f6d6eace3156ba541bd6685dbb1db8',
-            'a383b37edb05ba7e4e971d932aa14d8d00192b23b7c180abe9bf464f6e641b10',
+            'f470135aa1bdfe258f797d4da6d54193fdc664819204cb2a8b917b29316242eb',
+            'd704e76ff037cc3b28065b3dffe3a1e6e8c6b749bf7a8811abcc427fd4a560f1',
+            'b7206499d26fa69601557b04cbb06c43b031c4d9747873dc5eb39fa5825b7c95',
         ),
         'deployment/vendors/etcd/modules/api/go.mod': (
             '443159e33e7be6d4f8d6f4cf29623aeebd49b6f0e94688959515d11a98fbbb8d',
@@ -178,19 +178,19 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
             '03db5563602982cd7ac263b51b58cad275e3f39a4d31d24be3eb9a5fe30c481e',
         ),
         'deployment/vendors/etcd/modules/etcdctl/go.mod': (
-            '7ec75db4f315bc87e9327d7d91bc07dd69f0b6bf6243145b5faa310b7da2bcbc',
-            'a53f81539066b2a8f0f370301650018ee7223c63b69fb3c6c8a0a7fb3a3fe3d9',
-            '997a0e0d9f5e3a0f914270d84a2f2ab31838241db32495effd8e339dae8f0aee',
+            'c98905704de9d5e86ab937aa024bd8931c2a9b785ff307bc2229b559ac6c1fa0',
+            '7f7fa71663d11b087806037e82230c296abfce0b025cef58cd552ce128890096',
+            'd25800aa08814561e31787b36c3d13fb68d7e45faf892b7991215de3df93bd97',
         ),
         'deployment/vendors/etcd/modules/etcdutl/go.mod': (
-            'f1d8b32cae5ad8c4ea5aa4965faa87a89d31ad0277635788b09078d817e7fc10',
-            'ccb16d83885430d94674715f4c0d2328d7b69afd4c2128d7699c8bd9a3b2c4b6',
-            '81b8fb687a65fdc3dc8b514556bb08c3577fdc867f674e921c66f20124a662bb',
+            '40af50a40ecdc501eadc73de3dccbd359f433d13ea6c512c39c59a55a45f0f3c',
+            'da23e4895d60e5393189c17bb2450bc184b6eb817bca5b7a4bb3b11c2db9c62f',
+            'ac842467ca82fc30fa8224a04240172ca083ad59572a2d3bf42ad8823cd25c23',
         ),
         'deployment/vendors/etcd/modules/go.mod': (
-            '8818592496d2bad28024414e7bf3425b5169e190e1a504a42b4d8f372593eb07',
-            '20fcaa16176cf3f8e738e21b6529d68bce3fb10258ff6950efc664049c4ae16a',
-            '2c016f685af1b533c6f18c59bc73b1e936727326a5dd494f7e7ab7c7fc7ec03d',
+            'f9da86a766f657f2983f391f9d8d4b7cd1cec4d207cc89b6c2b90387f1edf1cc',
+            '01c70c7cdd3c03d8b50ea0e825c1508e1f376b0cc4737c56ff04f14b51e267e0',
+            'e862c6394f331d320a74f00fa23c8317f5c47070f1f0e60e78c377b88de224ff',
         ),
         'deployment/vendors/etcd/modules/pkg/go.mod': (
             '12efdc6346c66623adc3bb4a402156471f37b33c8928507c468dc67f3b17dda3',
@@ -198,14 +198,14 @@ def collect(scan, receipt, original, candidate, *, raw_sha256, original_sha256,
             '1989005afd748c83a4c49b46eece601096a61d623bb1055d4d4dd6538491862a',
         ),
         'deployment/vendors/etcd/modules/server/go.mod': (
-            'c781ebdeb0bba8f90d2ad3865fbf4fce5d3058f47d8233334f074e08e0f5a036',
-            '2c74b44bfc5e161564a1f1a2e38085846d152f30fa4ea2c38b861608c954f02f',
-            'b3acac11c88e98e4862bb2d29dd0a5a36ab6185fe88bfbd4e305c084bb96889b',
+            '9b6435d3f63598fdadd8040d2c6de31f1c1b6fd6a3c3ebb0d40fb801c20b9665',
+            '670f7d8534a9a0a892b3cbcb8195cb69a5bcf00ad6c9f31cf68bb8335cf3afc2',
+            '67535e9ca030ec7c31ea23cb1723d067f46c5e1a519ee7916749e23ea5b79f1d',
         ),
         'deployment/vendors/etcd/modules/tests/go.mod': (
-            '2867d89ce2c248a325a1e70f6772468c98573be38168a1f7dce55daeb16fc17c',
-            '4b9477619652d69fe36c0f816d89428df6490e2dd4628b33a6bfc3a530f02478',
-            '1dda30bfc212e719c0418ccc97f22981a360d124f52a305ecdae03a719cb42ac',
+            '0e682e062d146962125b29d851da8131dd1502436b54d574b37db8221bd795f3',
+            'b6ff51e3787c6d08dffe915c550c1c9e9336469fb0ba7b614d03ef1e862aa607',
+            'e8c466884a583b19d278f3a1cfb01a85a490e09140b20540ad7c2b3f7f4c44e7',
         ),
         'deployment/vendors/etcd/modules/tools/mod/go.mod': (
             'dfd805a81575db9b30b6520a8a63f11732bc51b7cdbe1fa8554a42253d21d441',
@@ -359,7 +359,7 @@ def evaluate(scan, receipt, original, candidate, inventory, *, raw_sha256, origi
         source_commit=source_commit, tracked_clean=tracked_clean,
         historical=historical, historical_root=historical_root, root=root)
     current.require(inventory == runtime_ci_inventory.build_record(root)
-                    and inventory['grafana_selection']['profile'] == runtime_ci_inventory.GRAFANA_1328_PROFILE
+                    and inventory['grafana_selection']['profile'] == runtime_ci_inventory.GRAFANA_1329_PROFILE
                     and inventory['grafana_selection']['mode'] == 'source_build'
                     and inventory['grafana_selection']['retained_asset_source']['build_profile'] == current.PROFILE,
                     'Actual current Compose/CI selection differs from the new source subject')

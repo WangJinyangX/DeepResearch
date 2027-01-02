@@ -6,7 +6,7 @@
 
 Python 使用 3.11.5 至 3.13 和 `uv`，Java 使用 JDK 21 与 Maven，前端使用与 [CI](.github/workflows/ci.yml) 一致的 Node.js 22。运行集成测试需要 Docker Linux 容器环境。测试使用独立项目和 Testcontainers 依赖。
 
-同步 Python 环境前准备 Rust 1.95 或更高版本、Cargo 和兼容的 C 编译工具链。项目通过 [uv 配置](pyproject.toml) 固定构建工具 `maturin==1.16.0` 和仓内的 `meteorjson` 回移源码。另用同一套 C 工具链编译 [Pillow 的 ImageMath 回移](deployment/vendors/pillow-13.0.0/README.md)。请勿用 PyPI 同版本包替代。Windows 工具链与验证范围见[原生依赖](docs/source-release.md#原生依赖)。
+同步 Python 环境前准备 Rust 1.95 或更高版本、Cargo 和兼容的 C 编译工具链。项目通过 [uv 配置](pyproject.toml) 固定构建工具 `maturin==1.17.3` 和仓内的 `meteorjson` 回移源码。另用同一套 C 工具链编译 [Pillow 的 ImageMath 回移](deployment/vendors/pillow-13.0.0/README.md)。请勿用 PyPI 同版本包替代。Windows 工具链与验证范围见[原生依赖](docs/source-release.md#原生依赖)。
 
 ```powershell
 uv sync --all-groups --frozen
@@ -28,7 +28,7 @@ python scripts/local.py stop --project-name deepresearch-dev --compose-file depl
 
 覆盖文件只把 Python `backend/` 只读挂入 Agent／Worker，并让 Agent 使用 `--reload`；Java 和 Web 仍按正常 Docker 配方构建。新项目名不能避免宿主端口冲突，端口覆盖需显式追加，启动与停止保持同一顺序。
 
-需要观测组件时，启动和停止都追加 `--observability`。源码启动器准备 MinIO 和 Milvus，观测栈还会构建本地镜像 `deepresearch-grafana-source:20261222`。从旧版升级时先备份 Grafana 数据卷，重新构建并检查仪表板与 CSV 导出。新配方更新网页资源、源码映射及完整性摘要，旧标签不能代替新镜像。使用 `--no-build` 仍要校验已有镜像和构建收据。Grafana 没有作为公开第三方 Packages 分发，具体依赖与命令见[源码启动](docs/source-release.md#运行依赖如何获取)。
+需要观测组件时，启动和停止都追加 `--observability`。源码启动器准备 MinIO 和 Milvus，观测栈还会构建本地镜像 `deepresearch-grafana-source:20270102`。从旧版升级时先备份 Grafana 数据卷，重新构建并检查仪表板与 CSV 导出。新配方更新网页资源、源码映射及完整性摘要，旧标签不能代替新镜像。使用 `--no-build` 仍要校验已有镜像和构建收据。Grafana 没有作为公开第三方 Packages 分发，具体依赖与命令见[源码启动](docs/source-release.md#运行依赖如何获取)。
 
 前端联调时先启动独立开发栈，再执行 `npm run dev --prefix frontend`，使用 `http://localhost:5173` 登录。Vite 默认通过 `http://127.0.0.1:8080` 访问 Java 业务入口。网关使用其他端口时，在运行前将环境变量 `DEEPRESEARCH_DEV_PROXY_TARGET` 设为网关的 HTTP(S) 源地址。直接连接 Python 会缺少研究预检、成员管理和审核接口。不要将开发进程指向日常数据库。
 
@@ -63,6 +63,8 @@ npm run build --prefix frontend
 Python、Java 和前端由三个独立作业执行。完整自动检查由 [CI](.github/workflows/ci.yml)、[Security](.github/workflows/security.yml) 和[告警规则工作流](.github/workflows/observability.yml)执行。提交后检查对应提交的结果，记录条件跳过和仍需目标环境验证的项目。
 
 Go 依赖锁审查和下方 Grafana 重放命令使用仓库外的系统临时目录。运行前请检查 `TMPDIR`、`TEMP` 或 `TMP` 的有效路径。两个入口均从固定提交读取快照，核对 Git 树和工作文件后只在当前进程内复用，正常退出会释放临时目录，不登记持久工作树。异常中断后若有残留，先确认进程已退出及目录归属。
+
+构建 Grafana 时，使用 `scripts/ci_reviewed_image_cache.py` 的 `run --artifact grafana --output-dir .cache/grafana-donor` 入口准备供体镜像，每次使用新的输出目录。缓存键包含供体使用的 28 份插件锁。冷构建分别从对应 Git 树提取 20261112 和 20261114 的构建输入，在输出目录中保存各自的 `input-manifest.json`。两代插件锁不同，复核时请按清单核对文件与摘要。缓存命中后仍需验证镜像实际内容和运行配置。
 
 Grafana 旧版第三方源码和许可映射保存在[原始审核提交](https://github.com/WangJinyangX/DeepResearch/tree/78a19df9dfa6f072af6ebe40ff99cf164d0c4ff8/deployment/security/grafana-source-20261110-evidence/extra22)。可在仓库根目录运行以下命令，重新核验原始源码、依赖及全部编译目标。
 

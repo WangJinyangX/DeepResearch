@@ -6,13 +6,13 @@ from scripts.review_snapshot import GO_SOURCE as PREVIOUS, review_snapshot
 
 
 LOCKS = {
-    'deployment/vendors/loki/go.mod': '1e3b70d0f4f326e4646470c5c5933a8794cda1f3a605954d956d2e09d004309c',
-    'deployment/vendors/loki/go.sum': '660c2227c740d1a8ad45a17a1c32ddb5c11a6450263f976fa5f651ed0f6a2010',
+    'deployment/vendors/loki/go.mod': 'c86cde42589ea045f9d3bf125585bff33e63c05656ef7556be01f13feb63c60b',
+    'deployment/vendors/loki/go.sum': '3a5773d95eef182e84c636a354384039133963c171a275549ebd361554434c6f',
     'deployment/vendors/minio-otel-20261115/go.mod': '4970cda9fc43179cb7013ca32da738306ffb8f4766e46dc830a3c8079f5d96b2',
     'deployment/vendors/minio-otel-20261115/go.sum': '0681d490638b719b87f58e018faabee29b2b3904d5b19d900f642c0542e70ee7',
 }
 SCAN_INVENTORIES = {
-    'deployment/vendors/loki/go.mod': '316c8f03f2b2d9b3faafdec046396fd7d0619568d8ae9c16f9bf01b60f15a63b',
+    'deployment/vendors/loki/go.mod': '8018f1e35556ca6878b795dd2e3f6bb2a20dfc936fee90117f0cff14edb0ad7d',
     'deployment/vendors/minio-otel-20261115/go.mod': '54acd3e95cb5fc774bfd7f160dae3587cbe059b6ffea665bf9fc56b9988f6d59',
 }
 
