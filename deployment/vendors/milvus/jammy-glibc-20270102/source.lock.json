@@ -1,0 +1,59 @@
+{
+  "schema": "milvus-jammy-legacy-glibc-inputs-v1",
+  "scope": "Jammy intermediate runtime-security stage only. The Noble runtime installs its own glibc.",
+  "source_package": "glibc",
+  "version": "2.35-0ubuntu3.20",
+  "architecture": "amd64",
+  "ubuntu_archive_verification": {
+    "archive_signing_key_fingerprint": "F6ECB3762474EDA9D21B7022871920D1991BC93C",
+    "inrelease_url": "https://archive.ubuntu.com/ubuntu/dists/jammy-updates/InRelease",
+    "inrelease_sha256": "d3370fe3c322c03ba42f61fc68f3384e389f7ca7b80bbcc742c8bdf89497c213",
+    "inrelease_date": "2027-01-01T21:18:17Z",
+    "binary_index_url": "https://archive.ubuntu.com/ubuntu/dists/jammy-updates/main/binary-amd64/by-hash/SHA256/8d26b2adf879ec45f2e05ddc1cc83eeccc7195c6035c0370eee3dc3c626cc221",
+    "binary_index_sha256": "8d26b2adf879ec45f2e05ddc1cc83eeccc7195c6035c0370eee3dc3c626cc221",
+    "binary_index_bytes": 4134080
+  },
+  "corresponding_source_index": {
+    "signed_index_url": "https://archive.ubuntu.com/ubuntu/dists/jammy-updates/main/source/by-hash/SHA256/3b7c0a68d9bc3d2baae81576d61817dd5fe782d22f5688ddbf68c402af559fb5",
+    "signed_index_sha256": "3b7c0a68d9bc3d2baae81576d61817dd5fe782d22f5688ddbf68c402af559fb5",
+    "signed_index_bytes": 644024
+  },
+  "packages": {
+    "libc-bin": {
+      "filename": "pool/main/g/glibc/libc-bin_2.35-0ubuntu3.20_amd64.deb",
+      "sha256": "23019bd7851d7d9adb6811bac04cdd767325ce302364b7c71e20860bb93273de",
+      "size": 706228,
+      "depends": "libc6 (>> 2.35), libc6 (<< 2.36)",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc-bin_2.35-0ubuntu3.20_amd64.deb"
+    },
+    "libc6": {
+      "filename": "pool/main/g/glibc/libc6_2.35-0ubuntu3.20_amd64.deb",
+      "sha256": "14ab238f55befd2808dad0a9b6ac1b2de5217fcd0ec9ea437b46c78de7bcf0c5",
+      "size": 3235276,
+      "depends": "libgcc-s1, libcrypt1 (>= 1:4.4.10-10ubuntu4)",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc6_2.35-0ubuntu3.20_amd64.deb"
+    }
+  },
+  "sources": {
+    "glibc_2.35.orig.tar.xz": {
+      "sha256": "5123732f6b67ccd319305efd399971d58592122bcc2a6518a1bd2510dd0cf52e",
+      "size": 18165952,
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/glibc_2.35.orig.tar.xz"
+    },
+    "glibc_2.35.orig.tar.xz.asc": {
+      "sha256": "853aaaf17d7366817e814057a467625ee7c0b26240e8b878db0f33c389c7bcb6",
+      "size": 833,
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/glibc_2.35.orig.tar.xz.asc"
+    },
+    "glibc_2.35-0ubuntu3.20.debian.tar.xz": {
+      "sha256": "7ff6f0b06d9db4fa18c5a428a0065854c2f39fb16b959baf93e43d99318852ba",
+      "size": 990496,
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/glibc_2.35-0ubuntu3.20.debian.tar.xz"
+    },
+    "glibc_2.35-0ubuntu3.20.dsc": {
+      "sha256": "04c1cdcd8af98271064e567d18623078151db6ee4bc4341c969f51d918b1f95d",
+      "size": 8888,
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/glibc_2.35-0ubuntu3.20.dsc"
+    }
+  }
+}

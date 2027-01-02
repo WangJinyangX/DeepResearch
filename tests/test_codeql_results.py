@@ -1283,6 +1283,7 @@ INPUT_PREVIOUS_TREE = "098eacbf162c81f74f6a98648757003fada5c715"
 INPUT_CURRENT_REVIEW = Path("deployment/security/codeql-reviewed-findings-20270101-build-inputs-current.json")
 INPUT_REVIEW_CHANGES = {
     ".gitattributes",
+    ".github/actions/milvus-native/action.yml",
     ".github/workflows/ci.yml",
     ".github/workflows/rag-quality.yml",
     ".github/workflows/security.yml",
@@ -1294,6 +1295,7 @@ INPUT_REVIEW_CHANGES = {
     "deployment/vendors/keycloak/zlib/source.lock.json",
     "frontend/Dockerfile",
     "scripts/build_grafana_20261211.py",
+    "scripts/build_milvus_legacy.py",
     "scripts/check_agent_full_scope.py",
     "scripts/check_grafana_source_scan_20261121.py",
     "scripts/check_keycloak_zlib_20261113.py",
@@ -1310,6 +1312,7 @@ INPUT_REVIEW_CHANGES = {
     "tests/test_fetch_approved_image.py",
     "tests/test_fs_workflow_gate.py",
     "tests/test_local_delivery.py",
+    "tests/test_milvus_packaging.py",
     "tests/test_native_database_preparation.py",
     "tests/test_tempo_app_exact1.py",
     "uv.lock",
@@ -1324,7 +1327,7 @@ INPUT_REVIEW_CHANGES = {
          {"3": MILVUS_CURL_REVIEW_CHANGES}, {"3": {MILVUS_CURL_PROVENANCE}}, INPUT_PREVIOUS_SOURCE),
         (INPUT_PREVIOUS_SOURCE, INPUT_PREVIOUS_TREE, MILVUS_CURL_CURRENT_REVIEW,
          INPUT_CURRENT_REVIEW, "build_inputs_continuation_20270101",
-         {"3": INPUT_REVIEW_CHANGES}, {}, None),
+         {"3": INPUT_REVIEW_CHANGES}, {"3": {"deployment/vendors/milvus/jammy-glibc-20270102/source.lock.json"}}, None),
     ],
 )
 def test_exact_review_preserves_previous_findings_and_bindings(

@@ -93,7 +93,7 @@
         "deployment/security/agent-native-fixed-code-supplement-20261107.json": "f0960cbc117072656b5038706634e11f79281fe876f84642fa234953f25338df",
         "scripts/check_agent_native_packages.py": "f58993e9d958b39e8dad90883cd1af2ece225fcc2ee6f0f5d60ed8df92a04ac7",
         "compose.yaml": "a0e261c2fd2243f389512f1bbb58095059c2bb862076ae71f356f316c106eeeb",
-        "frontend/Dockerfile": "f5f7c1c3a4f60e80fb7aabc217a51f6b6791e5c9cba3a636ce4c2b442fec70cd",
+        "frontend/Dockerfile": "437dfd247b334f6e7d66b18e745e59df0c0f64e035514b7b3716117889303263",
         "frontend/nginx.conf": "9dfa67b7fe4d3159b2dabf772c51a82e625b3757de35ca37bd36db297c15ccb2",
         "backend/Dockerfile": "a4ada40ffec5fae5dbfca73b1aa64482b9558b0fa967777be2a2979b134a0a6a",
         "deployment/security/codeql-continuation-review-20261111.json": "ab47a6c04b523a9f45396a04cc0199ddb83f21b07ad5677030ce1e4441488e4f",
@@ -474,7 +474,7 @@
         "backend/research/evidence_policy.py": "f5e53c73c17744986fe89fe28df8a6162f0885e3b80482af9f105cdbed0e3e62",
         "backend/core/provider_keys.py": "68fae2ecf1e4e65fbd4ba345dd2f9965b9dfa8b2a5097497e3a756d8e19989ac",
         "deployment/security/codeql-reviewed-findings-20261205-collector-crypto.json": "14d44b22f1be10e6d52369aea6779f868c391954f244baa01d360b9ee5a9656c",
-        ".github/actions/milvus-native/action.yml": "0f3588bb50da0c270f51c725d1fb43658e21aa63ca2d869740e5e72d8478c854",
+        ".github/actions/milvus-native/action.yml": "73c7d84c7b945a0a460d6f1f52f33c25b712306a1b336cc45d13c4fa6402b65b",
         "deployment/docker/Dockerfile.postgres": "0652c57b0913ac344feb45daef9e5b60cf1747c9089da72c5cfbceb121f3936c",
         "deployment/compose/compose.production.yaml": "19bd47fbd4cade3c1e9a7d24172848f8d3132a6144301d50351dd4c44518c704",
         "business-backend/runtime/HealthProbe.java": "0ef2c7e52f4d66a14617f328aee2fef001c9bbcd8fae1dca2584bbc86035dbd7",
@@ -494,7 +494,7 @@
         "tests/test_web_wolfi_build.py": "9351d2f174a311d23e269b017f5541e6e48cc08782971fc4b244ea51ccce9e04",
         "tests/test_web_wolfi_scope.py": "b0fade99c3e88d68db8066ab3c17b85a7532035f5dd56d40bbcd8167d6b3e5df",
         "tests/test_application_package_publication.py": "02312881a52ca4fef883a80ec75cd14be813d9f200a8a6daf743f97501d5bb07",
-        "tests/test_codeql_results.py": "e223660da7c8eeb4d60ef3d00872042daf0be4b6ad5ef4c9ef709da3a63b2366",
+        "tests/test_codeql_results.py": "a0004b6727bfc9098ec7c16e49aa7203f8000dbed43f4917807c936ab2c33821",
         "tests/test_web_runtime_source_contract.py": "46be7303b7a739cae2bfa26a9fa58359e4f733bf2c84c644460125f0825ae58e",
         "frontend/.dockerignore": "30fc8514f197660adce37724c73a2eea81e11d72c8936f6e896524978fb5bbb4",
         "frontend/docker/web_health_probe.go": "600fdd1289603f2065f3dd0f2dbf45c4ec4e07bdea277ef5a9a9c066b2a8301a",
@@ -524,7 +524,7 @@
         "frontend/e2e/research-context.e2e.ts": "97d2c1251d592cf759975f33e61453862dd4d674b5bdea578d2967f3c5550b79",
         ".github/workflows/answer-quality.yml": "99636127afeb1cafda4336124026ad2aa99890a579b876d25c935edd59c0915a",
         "deployment/docker/Dockerfile.milvus": "5f2f080c248e2fdb14c0e5da5ec8662376d87d2b25c407c9260643284d2e62bb",
-        "scripts/build_milvus_legacy.py": "e4bc65948aa644e03d4fe2b7e819c48bee2b9cbe88483d2fd982a06bc0e4d7c4",
+        "scripts/build_milvus_legacy.py": "793e9aeb53fda21c6291e1ee8908a0e6a7e847389d297f17025b88fda6fabffb",
         "scripts/check_artifact_source_reuse.py": "28a8f3a7d41665e971bf078483f0afee037cb07ba918a7118c8fd334838eb2e3",
         "scripts/gateway_backport.py": "690e1814ec30a33947c9f0ed1b37fcc681e682742951a7ebdb868f0b8216a3e0",
         "scripts/grafana_image_disposition.py": "2e2166f3df6990ec3dc97fb6af0a4579176f9e7d8ee44d70f359d2f3f9e8c0ed",
@@ -533,7 +533,7 @@
         "tests/integration/test_verification_image.py": "076c0f72ec70921bdbfd050d07330d5e209596623d78434ff8ab1efff941ad72",
         "tests/test_quality_evidence_reuse.py": "507fa8f3f75d1fea91a6957b4d609a6400966e973f9ce4ddb34971ea22023484",
         "tests/test_fetch_approved_image.py": "24c6ba45d0938ecc106b6a600388e3b95ee76bb8c7aaf7071e4229671908aedd",
-        "tests/test_milvus_packaging.py": "5ca7e788151508d0ea4bafc23f865d6b7efe86a8c78bd37ff295a0eeb61aaed5",
+        "tests/test_milvus_packaging.py": "c478a9c81e60614ea02d9342f7bafc3b4e797f7d472f7667b68caa5a9b86be5e",
         "scripts/build_ci_image.py": "243427c5d9ed4b550688ff1b79c02912688fa80cbbe72577918cbe4cef2a45a9",
         "scripts/check_tempo_app_exact1.py": "72ff173aabfc4b2f712364d66b3218b428aecb9db253d91063eac0d5486abc6d",
         "tests/test_tempo_app_exact1.py": "29d405b498d86c594f86f0a8811b03d49ac68c6f382dd90f69f1276c07073a72",
@@ -542,7 +542,8 @@
         "scripts/build_grafana_20261211.py": "fbc8f1d724181b3079a13167fcbc1253ed325281509ac80eb640590d9410ebae",
         "tests/test_local_delivery.py": "9ccd90dd86d53dd8adad6c3d5e54a918387df9bcd2a691189037d62755a3b5a9",
         "tests/test_package_version_defaults.py": "5cfeef266067358967e717e51d7331821e8cef609ac74a9073a9183b1e628405",
-        "deployment/vendors/milvus/jammy-curl-20261228/source.lock.json": "78109f06dab67d5e5b355356e419abfd962eec98a741ebe3b42d7b627d017fe5"
+        "deployment/vendors/milvus/jammy-curl-20261228/source.lock.json": "78109f06dab67d5e5b355356e419abfd962eec98a741ebe3b42d7b627d017fe5",
+        "deployment/vendors/milvus/jammy-glibc-20270102/source.lock.json": "19bd0163850588ec74be103028d2a266a227373469e5625d8297f97f24fe7064"
       },
       "historical_evidence_paths": [
         "deployment/security/agent-gap-coverage-20261115-evidence/scan-scan-receipt.json",
@@ -1159,12 +1160,16 @@
     "new_findings_exempted": false,
     "final_codeql_gate_claimed": false,
     "new_real_codeql_scan_required": true,
-    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates Debian and Alpine build inputs, Node.js and the pinned npm CLI. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Grafana now uses the upstream 13.2.9 source, public assets and logger implementation. Both live CodeQL scans are required.",
+    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates Debian and Alpine build inputs, Node.js and the pinned npm CLI. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Grafana now uses the upstream 13.2.9 source, public assets and logger implementation. The Milvus Jammy intermediate stage verifies updated glibc packages. The native cache recognizes the exact revised script fingerprint without changing compilation. Both live CodeQL scans are required.",
     "current_source_binding_changes": {
       "3": {
         ".gitattributes": {
           "before_sha256": "94fed420d7ac437285bddb01c825df41ed9d2d29ad48c7d670540008027c0b61",
           "after_sha256": "6098d47aa8d9c7cbcfea3a5196cc13f1bf215907739072f67a3bccbcd2842569"
+        },
+        ".github/actions/milvus-native/action.yml": {
+          "before_sha256": "0f3588bb50da0c270f51c725d1fb43658e21aa63ca2d869740e5e72d8478c854",
+          "after_sha256": "73c7d84c7b945a0a460d6f1f52f33c25b712306a1b336cc45d13c4fa6402b65b"
         },
         ".github/workflows/ci.yml": {
           "before_sha256": "f4540186a1cdf74c34217c5ed0c3965b37ed00469309233cac667f9be38d8b47",
@@ -1204,11 +1209,15 @@
         },
         "frontend/Dockerfile": {
           "before_sha256": "92593e06333af997774f0a9ecba8196d69f8741ef22f6397e6f4fda11df12431",
-          "after_sha256": "f5f7c1c3a4f60e80fb7aabc217a51f6b6791e5c9cba3a636ce4c2b442fec70cd"
+          "after_sha256": "437dfd247b334f6e7d66b18e745e59df0c0f64e035514b7b3716117889303263"
         },
         "scripts/build_grafana_20261211.py": {
           "before_sha256": "e5d87a4c4fa494f408a820939b8040616c832f0267781a2f3aa94f0e02883711",
           "after_sha256": "fbc8f1d724181b3079a13167fcbc1253ed325281509ac80eb640590d9410ebae"
+        },
+        "scripts/build_milvus_legacy.py": {
+          "before_sha256": "e4bc65948aa644e03d4fe2b7e819c48bee2b9cbe88483d2fd982a06bc0e4d7c4",
+          "after_sha256": "793e9aeb53fda21c6291e1ee8908a0e6a7e847389d297f17025b88fda6fabffb"
         },
         "scripts/check_agent_full_scope.py": {
           "before_sha256": "12aca2862149db3f7767cc8ca2540c2f55124ded2228e33823ea6e44d78dc035",
@@ -1260,7 +1269,7 @@
         },
         "tests/test_codeql_results.py": {
           "before_sha256": "34d6328d95bdfa99c19c3d7ef01d7af19fb6de368b6a9b90f7a34bbdc0570e8c",
-          "after_sha256": "e223660da7c8eeb4d60ef3d00872042daf0be4b6ad5ef4c9ef709da3a63b2366"
+          "after_sha256": "a0004b6727bfc9098ec7c16e49aa7203f8000dbed43f4917807c936ab2c33821"
         },
         "tests/test_fetch_approved_image.py": {
           "before_sha256": "6095daab31e2c6f67dd155a2d9943198edb9056a9e31e00c8fa9170ace8a2510",
@@ -1273,6 +1282,10 @@
         "tests/test_local_delivery.py": {
           "before_sha256": "5d32a15bfaa4b7f14f8cbc736dadfd676711f48a297fa2eff8982bd054a19559",
           "after_sha256": "9ccd90dd86d53dd8adad6c3d5e54a918387df9bcd2a691189037d62755a3b5a9"
+        },
+        "tests/test_milvus_packaging.py": {
+          "before_sha256": "5ca7e788151508d0ea4bafc23f865d6b7efe86a8c78bd37ff295a0eeb61aaed5",
+          "after_sha256": "c478a9c81e60614ea02d9342f7bafc3b4e797f7d472f7667b68caa5a9b86be5e"
         },
         "tests/test_native_database_preparation.py": {
           "before_sha256": "cb971937b32666b11828bef261ee1ce2d5f23b03af70db2680e518b133fc140f",
@@ -1288,6 +1301,10 @@
         }
       }
     },
-    "additional_strict_current_source_bindings": {}
+    "additional_strict_current_source_bindings": {
+      "3": {
+        "deployment/vendors/milvus/jammy-glibc-20270102/source.lock.json": "19bd0163850588ec74be103028d2a266a227373469e5625d8297f97f24fe7064"
+      }
+    }
   }
 }
