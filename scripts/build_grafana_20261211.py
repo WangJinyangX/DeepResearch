@@ -1,4 +1,4 @@
-"""Rebuild the Grafana 13.2.8 security profile from pinned publisher inputs."""
+"""Rebuild the Grafana 13.2.9 security profile from pinned publisher inputs."""
 from __future__ import annotations
 
 import argparse
@@ -28,21 +28,21 @@ PUBLIC_BUILD = 'usr/share/grafana/public/build/'
 CSV_ASSETS = {
     PUBLIC_BUILD + '6026.d5d1a0356af9ae41bb1f.js': 'a198529ba44735f16b5251e409ce29d60ef5c4122a2766e81a9986750e214b54',
     PUBLIC_BUILD + '6026.d5d1a0356af9ae41bb1f.js.map': 'f4a07951c4d4c10773528ea6cbd72d84d4236015ad9b6dcb9cea22fab278002e',
-    PUBLIC_BUILD + 'assets-manifest.json': 'fa4bcfbac224ec7cb70b32d8acaaa666bf29d4a40fa7390128591b4ef3c648bc',
+    PUBLIC_BUILD + 'assets-manifest.json': '08887ff1fda5ef669c51ae0e8c72b83f38202372eab7615d0dcdefd9f3712dde',
     'usr/share/doc/papaparse/LICENSE': '99aa68e4b42758b09828a46515f70369e5463458ab7a990189f641af2b8d9b4e',
 }
 MAIN = 'usr/share/grafana/bin/grafana'
 EMPTY_LAYER = 'sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef'
-PROFILE = 'grafana-source-20261222'
-IMAGE = 'deepresearch-grafana-source:20261222'
+PROFILE = 'grafana-source-20270102'
+IMAGE = 'deepresearch-grafana-source:20270102'
 DOCKERFILE = 'deployment/docker/Dockerfile.grafana-20261211'
-VERSION = '13.2.8'
-COMMIT = 'db943fe6f93c5dcb22699c02e4afa046369dd8cf'
+VERSION = '13.2.9'
+COMMIT = 'f90462b4df7762d4c6b5b2d7216dca927829c919'
 SOURCE_URL = 'https://codeload.github.com/grafana/grafana/tar.gz/' + COMMIT
 SOURCE_MAX_BYTES = 60 * 1024 * 1024
-SOURCE_TREE = (26835, '7a07f71d5aff1d753a51180046cc6cae2fdd139584e3760a45d8593f6fab999c')
+SOURCE_TREE = (26842, '3acd6a3c9c45f9699dfbe9ce9cbef370453fae5fe56f774cacbbe485d9e19910')
 INPUTS = 'deployment/vendors/grafana-20261211'
-EVIDENCE_PATH = 'usr/share/deepresearch/grafana-13.2.8-candidate/'
+EVIDENCE_PATH = 'usr/share/deepresearch/grafana-13.2.9-candidate/'
 REVIEW = 'deployment/security/grafana-1328-20261211-security.json'
 
 MODULES = [
@@ -215,7 +215,7 @@ def verify_image(output):
             and inspection['Architecture'] == 'amd64' and inspection['Os'] == 'linux'
             and config['Entrypoint'] == ['/run.sh'] and config['User'] == '472'
             and config['WorkingDir'] == '/usr/share/grafana' and set(config['ExposedPorts']) == {'3000/tcp'}
-            and config['Labels']['org.opencontainers.image.version'] == VERSION + '-source-maintenance-20261222'
+            and config['Labels']['org.opencontainers.image.version'] == VERSION + '-source-maintenance-20270102'
             and config['Labels']['org.deepresearch.upstream.grafana_revision'] == COMMIT
             and config['Labels']['org.deepresearch.binary-redistribution-approved'] == 'false',
             'Grafana platform, runtime contract or source revision differs')

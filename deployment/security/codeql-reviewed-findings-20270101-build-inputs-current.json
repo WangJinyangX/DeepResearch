@@ -92,7 +92,7 @@
         "deployment/security/agent-native-evidence/supplement-20261107/sqlite-release-3_54_1.html": "69bf98f8cb8730c88b01414cdc4436fb3c65443dae405957b40efab9976f1e12",
         "deployment/security/agent-native-fixed-code-supplement-20261107.json": "f0960cbc117072656b5038706634e11f79281fe876f84642fa234953f25338df",
         "scripts/check_agent_native_packages.py": "f58993e9d958b39e8dad90883cd1af2ece225fcc2ee6f0f5d60ed8df92a04ac7",
-        "compose.yaml": "d67058301a36a862824427f768c7567c3e7b2d1e418073cf519f95668323dc3f",
+        "compose.yaml": "a0e261c2fd2243f389512f1bbb58095059c2bb862076ae71f356f316c106eeeb",
         "frontend/Dockerfile": "d3100db29d588b36833f552d05e6b0bff4ebe0e2e39b6222d3d116fee35ecdde",
         "frontend/nginx.conf": "9dfa67b7fe4d3159b2dabf772c51a82e625b3757de35ca37bd36db297c15ccb2",
         "backend/Dockerfile": "a4ada40ffec5fae5dbfca73b1aa64482b9558b0fa967777be2a2979b134a0a6a",
@@ -176,9 +176,9 @@
         "deployment/vendors/grafana-20261110/busybox/wget-http-request-boundary.patch": "2c0e1249492901997598679ad17f381b7ca8fb1c13c0ae3872abb9da6b6c2602",
         "deployment/vendors/grafana-20261110/busybox/write_metadata.py": "1c0bf813198bf3acfaf9aff0259cacc6377c7d6863f51d38a130bc3e52966448",
         "deployment/security/codeql-backend-busybox-addendum-20261113.json": "ca5e0acfd4223d764f934be226a5e5de8e6ebb36efaae3cdafd1a087e3ffa396",
-        ".github/workflows/ci.yml": "f24ebdeb1a5d78f8760ba29c70a58345b7caf0576e145fa00697b6c7115bb0bc",
+        ".github/workflows/ci.yml": "681889f7db4ad77766c91f543e5aeaff812a3791a84aff9152df7554039ca5b2",
         ".github/workflows/rag-quality.yml": "8ff21737b992e9328013756d557746ac8735663b9dfb00a8bb816320c1cbc204",
-        ".github/workflows/security.yml": "9b12cdfb46f7a0a9129df420a0de8cc31c4055a9d1196247c84240b91acf3579",
+        ".github/workflows/security.yml": "d1b35acd7d1bfa512fac690694ccba1adfa92121dc4be21e4511dba2999b427e",
         "deployment/compose/compose.cloud.yaml": "a574f570dff2e0c6c2fe5b2e49f7c2384dca0789914ad643aed212ba96da48f7",
         "deployment/compose/compose.verify.yaml": "219b0155f54c13475caa644c355e45a1fe8cc4c70a20a12f6fec76e80b8f03db",
         "deployment/docker/Dockerfile.minio-20261112.dockerignore": "c2da2af78d20ac5746524327f5f42b0eb6dd65b0cf3ca82c388cf812f19b7e23",
@@ -205,7 +205,7 @@
         "scripts/prefetch_go_security_modules_20261112.py": "2b6864129c0f8e1d2b555cd135eef9f1aba90a0146af06f22bd7d21b15bad391",
         "scripts/prefetch_minio_os_inputs_20261113.py": "2cb68b0a148f496c37aa42cd066d9e62702ebfff1d5d3a4daad33c6e6d6fac34",
         "scripts/prefetch_minio_source_20261112.py": "97f8de995d1fb62e8210b778193b9571c2bf5f86a9011640959531676e4b859b",
-        "scripts/runtime_ci_inventory.py": "3bc4e13760bec4e71743ce23eaa83c913c3f0afff3624afac307f1f91aea3b77",
+        "scripts/runtime_ci_inventory.py": "781c13d313fc8b7ade533c9a1021e3f9c29020ed874e43920e909674d56a242a",
         "deployment/security/codeql-native-defaults-addendum-20261113.json": "f6cfccdfe4cac220810a059e64d1d58f8da5deaa959d300cc350e4cea12fc77f",
         ".env.example": "bd40d42bb12c7075cb63d83372492580e1337135f6410c967cb2e737f81a9882",
         "deployment/security/codeql-search-timeout-defaults-addendum-20261113.json": "60c012109985248c7409d87d289e1458098eb2884e6fcfe0c6c708496982ea77",
@@ -414,7 +414,7 @@
         "deployment/security/grafana-source-20261110-evidence/runtime/runtime-manifest-canonical.json.gz": "e7eac53d6007f52858ba1e8c8cdfa33bc4e387a8e2e500bfe8b4e394ff8d559a",
         "scripts/ci_compose_build.py": "5f8228753e251d3904ad493b3a46dcb0fd72ea980c2fd100d0ec0eac969783b2",
         "tests/test_ci_compose_build.py": "2fe8a509ad1fc39e536ff7f3642d4d3b5920d97f4fbf63cd05f6868eb68610f3",
-        "tests/test_fs_workflow_gate.py": "32f91c6c11da85ada880621777d879f41c034e9133baadf7eb69f1d6ad6d3d33",
+        "tests/test_fs_workflow_gate.py": "51d67ae8a25946b7aa4c7d91df3805fb328fb3e5f803620909662e690ee99a0d",
         "scripts/build_codeql_ci_disk_review_20261114.py": "c3957cb702e9d93b1d0b276277c71d21b95266daa7bd7dab9acd4926879379a7",
         ".gitattributes": "6098d47aa8d9c7cbcfea3a5196cc13f1bf215907739072f67a3bccbcd2842569",
         "deployment/security/codeql-reviewed-findings-20261113-exact-image-cache.json": "1648a79bd36430717a266da278afe733711d28ec183893335d01f140cc4bdb78",
@@ -467,7 +467,7 @@
         "deployment/vendors/agent-native-20261122/CVE-2026-84785.patch": "7b6bdb5946612d7a0f6e6a920a92af3fab3ba625c91f205dacd55aa6e3233298",
         "deployment/vendors/busybox-20261127/archives.lock": "db96ee99d576fab4873dd9988b1d563861d95caa35df35c2ac7e28c33374c8f1",
         "deployment/vendors/busybox-20261127/source.lock.json": "179019e43a9123c20ee14546dd33cabca3644164537c23c58d4223d760ab62e6",
-        "scripts/check_grafana_source_scan_20261121.py": "12c1eae7aea07be672743377614f7e633f7aa4f443e7adbc4c75fefb412135c5",
+        "scripts/check_grafana_source_scan_20261121.py": "1efe56c6b7c381ecdbbbc1006859fa8f08fb08714a5a7d32cb5fa367c9110e27",
         "deployment/security/backend-jetty-source-inventory-20261127.json": "568958dc206ba8065080cb38fb7c6721232d19ab8c4653c55afe6822dd0839d9",
         "frontend/src/useWorkspaceMembers.ts": "557bb598f6ad2b126e22afda69b004b3644ae42ac11cf9f8c85cad29ac6a997f",
         "frontend/vite.config.ts": "59401cd82a12f249bcc1d93a6ca2650391c51eb88b81fa0c0d6da675747bb257",
@@ -494,7 +494,7 @@
         "tests/test_web_wolfi_build.py": "9351d2f174a311d23e269b017f5541e6e48cc08782971fc4b244ea51ccce9e04",
         "tests/test_web_wolfi_scope.py": "b0fade99c3e88d68db8066ab3c17b85a7532035f5dd56d40bbcd8167d6b3e5df",
         "tests/test_application_package_publication.py": "02312881a52ca4fef883a80ec75cd14be813d9f200a8a6daf743f97501d5bb07",
-        "tests/test_codeql_results.py": "2b03084febf38cd13bf3595f3c8fd7b91726d140370a03a96db4102a28f123cf",
+        "tests/test_codeql_results.py": "e223660da7c8eeb4d60ef3d00872042daf0be4b6ad5ef4c9ef709da3a63b2366",
         "tests/test_web_runtime_source_contract.py": "46be7303b7a739cae2bfa26a9fa58359e4f733bf2c84c644460125f0825ae58e",
         "frontend/.dockerignore": "30fc8514f197660adce37724c73a2eea81e11d72c8936f6e896524978fb5bbb4",
         "frontend/docker/web_health_probe.go": "600fdd1289603f2065f3dd0f2dbf45c4ec4e07bdea277ef5a9a9c066b2a8301a",
@@ -532,14 +532,14 @@
         "scripts/verify_components.py": "a557cc822b6c8e23b010e5142ba3730e0b640221f8a189a9c4d481bc7dd6d681",
         "tests/integration/test_verification_image.py": "076c0f72ec70921bdbfd050d07330d5e209596623d78434ff8ab1efff941ad72",
         "tests/test_quality_evidence_reuse.py": "507fa8f3f75d1fea91a6957b4d609a6400966e973f9ce4ddb34971ea22023484",
-        "tests/test_fetch_approved_image.py": "6095daab31e2c6f67dd155a2d9943198edb9056a9e31e00c8fa9170ace8a2510",
+        "tests/test_fetch_approved_image.py": "24c6ba45d0938ecc106b6a600388e3b95ee76bb8c7aaf7071e4229671908aedd",
         "tests/test_milvus_packaging.py": "5ca7e788151508d0ea4bafc23f865d6b7efe86a8c78bd37ff295a0eeb61aaed5",
         "scripts/build_ci_image.py": "243427c5d9ed4b550688ff1b79c02912688fa80cbbe72577918cbe4cef2a45a9",
         "scripts/check_tempo_app_exact1.py": "72ff173aabfc4b2f712364d66b3218b428aecb9db253d91063eac0d5486abc6d",
         "tests/test_tempo_app_exact1.py": "29d405b498d86c594f86f0a8811b03d49ac68c6f382dd90f69f1276c07073a72",
         "tests/test_source_gate_cli_20261115.py": "eba88938174982c91d795edbd25c78723c69257f92645c19e7d53a52542f8beb",
         "tests/test_grafana_source_candidate4.py": "28561e937a097719cc4ed29d1d215c74e98425699c779eddd5c87e8d3237c913",
-        "scripts/build_grafana_20261211.py": "bd1f699c4cf1a746a9e5b954f3f08eb9ac3d39cfd8678329aeeb4f1e60f295e2",
+        "scripts/build_grafana_20261211.py": "9e001bd16a3e01de6a28a2a9c00ea63826e2398d2370e12178b4949fb156b5c7",
         "tests/test_local_delivery.py": "9ccd90dd86d53dd8adad6c3d5e54a918387df9bcd2a691189037d62755a3b5a9",
         "tests/test_package_version_defaults.py": "5cfeef266067358967e717e51d7331821e8cef609ac74a9073a9183b1e628405",
         "deployment/vendors/milvus/jammy-curl-20261228/source.lock.json": "78109f06dab67d5e5b355356e419abfd962eec98a741ebe3b42d7b627d017fe5"
@@ -1159,7 +1159,7 @@
     "new_findings_exempted": false,
     "final_codeql_gate_claimed": false,
     "new_real_codeql_scan_required": true,
-    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates a Debian builder and Alpine packages only. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Both live CodeQL scans are required.",
+    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates a Debian builder and Alpine packages only. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Grafana now uses the upstream 13.2.9 source, public assets and logger implementation. Both live CodeQL scans are required.",
     "current_source_binding_changes": {
       "3": {
         ".gitattributes": {
@@ -1168,7 +1168,7 @@
         },
         ".github/workflows/ci.yml": {
           "before_sha256": "f4540186a1cdf74c34217c5ed0c3965b37ed00469309233cac667f9be38d8b47",
-          "after_sha256": "f24ebdeb1a5d78f8760ba29c70a58345b7caf0576e145fa00697b6c7115bb0bc"
+          "after_sha256": "681889f7db4ad77766c91f543e5aeaff812a3791a84aff9152df7554039ca5b2"
         },
         ".github/workflows/rag-quality.yml": {
           "before_sha256": "198d312a1674c41cace39d74fd3b0a7f99c36195c1d7e70b8bb5094d36038887",
@@ -1176,7 +1176,7 @@
         },
         ".github/workflows/security.yml": {
           "before_sha256": "0b956320694ae47fa163dda0281409af86eb63a1622d566529202d94093bbc43",
-          "after_sha256": "9b12cdfb46f7a0a9129df420a0de8cc31c4055a9d1196247c84240b91acf3579"
+          "after_sha256": "d1b35acd7d1bfa512fac690694ccba1adfa92121dc4be21e4511dba2999b427e"
         },
         "backend/Dockerfile": {
           "before_sha256": "7ae748631e04eb4abf28fa712112d01063db163c2a35c61d712c785cbfa8e6b4",
@@ -1188,7 +1188,7 @@
         },
         "compose.yaml": {
           "before_sha256": "91f380c155b0baadf10deb3ba73132f5d1890f0763a555787c2c3153a7fed521",
-          "after_sha256": "d67058301a36a862824427f768c7567c3e7b2d1e418073cf519f95668323dc3f"
+          "after_sha256": "a0e261c2fd2243f389512f1bbb58095059c2bb862076ae71f356f316c106eeeb"
         },
         "deployment/docker/Dockerfile.keycloak": {
           "before_sha256": "19fdac7bbc43d868d2feeeeb1597ac51705ac9924c8d8d75e2d9c1c292ddae48",
@@ -1208,7 +1208,7 @@
         },
         "scripts/build_grafana_20261211.py": {
           "before_sha256": "e5d87a4c4fa494f408a820939b8040616c832f0267781a2f3aa94f0e02883711",
-          "after_sha256": "bd1f699c4cf1a746a9e5b954f3f08eb9ac3d39cfd8678329aeeb4f1e60f295e2"
+          "after_sha256": "9e001bd16a3e01de6a28a2a9c00ea63826e2398d2370e12178b4949fb156b5c7"
         },
         "scripts/check_agent_full_scope.py": {
           "before_sha256": "12aca2862149db3f7767cc8ca2540c2f55124ded2228e33823ea6e44d78dc035",
@@ -1216,7 +1216,7 @@
         },
         "scripts/check_grafana_source_scan_20261121.py": {
           "before_sha256": "2ca8ddf8c30ad4eb28d03a54863657ae55fc7492e5f60f421b18bd5383c9270c",
-          "after_sha256": "12c1eae7aea07be672743377614f7e633f7aa4f443e7adbc4c75fefb412135c5"
+          "after_sha256": "1efe56c6b7c381ecdbbbc1006859fa8f08fb08714a5a7d32cb5fa367c9110e27"
         },
         "scripts/check_keycloak_zlib_20261113.py": {
           "before_sha256": "4c287575237fe3c139ea22c4aeab1c2e48fa57276d25c7abba25283dc6e9db24",
@@ -1242,6 +1242,10 @@
           "before_sha256": "feb90694cec4cb34914e38b5ad12ead749c558be9d89fa1454e3a2fd6406180e",
           "after_sha256": "f90e979f72eda63d750c8c21c2a4d9fc948aa621549732950f52b875ed81b504"
         },
+        "scripts/runtime_ci_inventory.py": {
+          "before_sha256": "3bc4e13760bec4e71743ce23eaa83c913c3f0afff3624afac307f1f91aea3b77",
+          "after_sha256": "781c13d313fc8b7ade533c9a1021e3f9c29020ed874e43920e909674d56a242a"
+        },
         "tests/test_agent_full_scope.py": {
           "before_sha256": "d9b92708fdddbb08198455e6b64155d99e48a9d97b647e697fc50927292cc79e",
           "after_sha256": "ce3a0f6632398ce9397ab521093a01e87782ea9fd2b1e6d294ff7a110693add2"
@@ -1256,11 +1260,15 @@
         },
         "tests/test_codeql_results.py": {
           "before_sha256": "34d6328d95bdfa99c19c3d7ef01d7af19fb6de368b6a9b90f7a34bbdc0570e8c",
-          "after_sha256": "2b03084febf38cd13bf3595f3c8fd7b91726d140370a03a96db4102a28f123cf"
+          "after_sha256": "e223660da7c8eeb4d60ef3d00872042daf0be4b6ad5ef4c9ef709da3a63b2366"
+        },
+        "tests/test_fetch_approved_image.py": {
+          "before_sha256": "6095daab31e2c6f67dd155a2d9943198edb9056a9e31e00c8fa9170ace8a2510",
+          "after_sha256": "24c6ba45d0938ecc106b6a600388e3b95ee76bb8c7aaf7071e4229671908aedd"
         },
         "tests/test_fs_workflow_gate.py": {
           "before_sha256": "cf8ea3e686b76eb8e1b87e2bd688f140486cf7ce51461bb076da98b6af97349a",
-          "after_sha256": "32f91c6c11da85ada880621777d879f41c034e9133baadf7eb69f1d6ad6d3d33"
+          "after_sha256": "51d67ae8a25946b7aa4c7d91df3805fb328fb3e5f803620909662e690ee99a0d"
         },
         "tests/test_local_delivery.py": {
           "before_sha256": "5d32a15bfaa4b7f14f8cbc736dadfd676711f48a297fa2eff8982bd054a19559",

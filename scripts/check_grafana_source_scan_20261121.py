@@ -359,7 +359,7 @@ def evaluate(scan, receipt, original, candidate, inventory, *, raw_sha256, origi
         source_commit=source_commit, tracked_clean=tracked_clean,
         historical=historical, historical_root=historical_root, root=root)
     current.require(inventory == runtime_ci_inventory.build_record(root)
-                    and inventory['grafana_selection']['profile'] == runtime_ci_inventory.GRAFANA_1328_PROFILE
+                    and inventory['grafana_selection']['profile'] == runtime_ci_inventory.GRAFANA_1329_PROFILE
                     and inventory['grafana_selection']['mode'] == 'source_build'
                     and inventory['grafana_selection']['retained_asset_source']['build_profile'] == current.PROFILE,
                     'Actual current Compose/CI selection differs from the new source subject')

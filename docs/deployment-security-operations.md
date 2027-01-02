@@ -87,7 +87,7 @@ v1.0.2 到 v1.0.3 的维护范围为本地 Milvus legacy 中间构建软件包�
 | MinIO 和 Redis | 沿用了原标签。MinIO 更新了 Silo 的 Go 依赖和 BusyBox r35 构建，Redis 的 BusyBox、busybox-binsh 和 ssl_client 更新至 1.37.0-r24。仅当实际镜像与本版构建记录和运行包清单一致时才可复用。 |
 | etcd、Milvus 和 Keycloak | 两个 Go 服务更新了共用的网关依赖，身份服务升级到 Keycloak 26.8.4。保持独立身份库和原账号/权限，检查原覆盖文件没有把新标签改回旧镜像。 |
 | PostgreSQL（业务与身份库）、storage-init、ClamAV、alert-token-init | 按目标版本构建记录核对本地配方与软件包清单；同名旧标签不是复用依据。保留独立数据卷、挂载和原告警配置。 |
-| Grafana（完整观测栈） | 使用本地构建的 `deepresearch-grafana-source:20261222`，在 13.2.8 上重建 CSV 模块。保留原镜像和 `grafana-data` 卷的恢复点。 |
+| Grafana（完整观测栈） | 使用本地构建的 `deepresearch-grafana-source:20270102`，在 13.2.9 上重建 CSV 模块。保留原镜像和 `grafana-data` 卷的恢复点。 |
 
 1. 将原 `--project-directory`、`--env-file`、`-p` 和所有 `-f` 参数按顺序放入 PowerShell 数组 `$deployment`。若使用[生产覆盖](#配置档与资源边界)，将本次启动路径改为 `deployment/compose/compose.production.yaml`，不要修改已冻结的回退配置。保持原项目名、环境文件、身份域、账号权限、数据库、对象存储和索引。缺少独立服务凭据时，先完成[旧版服务凭据迁移](#旧版服务凭据迁移)。使用原文件顺序，在最后的镜像覆盖中按[角色映射](container-packages.md#v103-启动入口)统一固定目标版本的三个平台摘要。不要用新安装的默认配置覆盖存量参数。
 2. 根据升级前各容器的实际镜像 ID 为旧镜像保留独立的本机回退标签，保存旧标签与 ID 的对照。尤其要在构建前保护 MinIO 和 Redis 同名标签指向的旧内容。核实 MinIO 的业务挂载和镜像声明的 `/data` 卷，记录并保留原匿名卷的实际名称。依赖没有匹配的构建记录时，先准备 MinIO，再构建 Milvus。新版本要求两个镜像使用同一份 curl 8.24.0。旧镜像即使标签相同，也要核对[二进制摘要](../deployment/security/milvus-noble-20261225-shared-curl-identity.json)。

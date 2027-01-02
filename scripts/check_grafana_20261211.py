@@ -85,8 +85,8 @@ def verify_payload(path, proof, graph_output=None):
     native = json.loads(info)
     versions = {d['Path']: d['Version'] for d in native['Deps'] if not d.get('Replace')}
     require(native['GoVersion'] == 'go1.27.5'
-            and versions.get('golang.org/x/net') == 'v0.64.0'
-            and versions.get('golang.org/x/crypto') == 'v0.60.0'
+            and versions.get('golang.org/x/net') == 'v0.65.0'
+            and versions.get('golang.org/x/crypto') == 'v0.61.0'
             and versions.get('github.com/klauspost/compress') == 'v1.20.3'
             and versions.get('github.com/openfga/openfga') == 'v1.23.0',
             'Grafana compiler or required fixed library differs')
