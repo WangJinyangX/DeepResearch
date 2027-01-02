@@ -28,31 +28,31 @@
     "etcd": {
       "receipt": "deployment/security/go-runtime-contexts-20261230/etcd.receipt.json",
       "graph": "deployment/security/go-runtime-contexts-20261230/etcd.json.gz",
-      "receipt_sha256": "2fe227007300c7cad4d744f1e275b9bdd78a344626825700781629f890193677",
+      "receipt_sha256": "43ae1a3730ebc656f32cd42dbe88f7c620cc059f02b194367a5e79ea90927538",
       "graph_sha256": "cfc6c8b27a3450b202608cdf5692c605451fb5b4a10bbe0a72667435310a8026"
     },
     "etcdctl": {
       "receipt": "deployment/security/go-runtime-contexts-20261230/etcdctl.receipt.json",
       "graph": "deployment/security/go-runtime-contexts-20261230/etcdctl.json.gz",
-      "receipt_sha256": "114c1339068fb96b23768dfb9638b798d1d73d525c36a4430cdaa7e1da64174c",
+      "receipt_sha256": "b3670ce7950b1b2c272ff2b5deabfceca1da0716177bdd5109497e205c9f71bd",
       "graph_sha256": "b8887c5137fe8ef1d856fda0f1db523e5b1e88c1ba8448c92a518dc701a04bac"
     },
     "etcdutl": {
       "receipt": "deployment/security/go-runtime-contexts-20261230/etcdutl.receipt.json",
       "graph": "deployment/security/go-runtime-contexts-20261230/etcdutl.json.gz",
-      "receipt_sha256": "b74fc22b5b6e05f965f64a441b8b8d36ffe6b94514e4168ed387701622d7a8bb",
+      "receipt_sha256": "8d33a1a02d6b11b43899aec35da8488c054cc3031af929b0c74e79979277285a",
       "graph_sha256": "e0f099b2cd9ef1e2fcac1eb0a2ac59c18446de83782efa32c3eb3d5d91e7a3b5"
     },
     "prometheus": {
       "receipt": "deployment/security/go-runtime-contexts-20261230/prometheus.receipt.json",
       "graph": "deployment/security/go-runtime-contexts-20261230/prometheus.json.gz",
-      "receipt_sha256": "6308e4ed8fb42dd071b20b70801b868aca2244cbdac7ea5b79f1ee35505b8a53",
-      "graph_sha256": "b41b0cb6fc275a7331b91c2487079b025e06668380575259f84f2edb0e5d6fc8"
+      "receipt_sha256": "14600194f5975b63105939e40b3913fe6a92f253f3e46e4304fb61322953d25c",
+      "graph_sha256": "5a6f8529a032ed101728b7d568b86c9478f6f037b0f60af11dd5e59a0f8fbf6c"
     },
     "promtool": {
       "receipt": "deployment/security/go-runtime-contexts-20261230/promtool.receipt.json",
       "graph": "deployment/security/go-runtime-contexts-20261230/promtool.json.gz",
-      "receipt_sha256": "07c20eeeb1456a877b4e625c2697b3feb1f05834f0dc250af6c71a0c6592f359",
+      "receipt_sha256": "b5e33e6de3a0668b2b78c5795b353d59fed578f9518be37eb9b24b177f4362aa",
       "graph_sha256": "e09897178c1aab3e5fb9a8c9d8d983c2f239099e874df162416ae31f9941a39a"
     },
     "loki": {

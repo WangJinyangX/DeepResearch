@@ -26,7 +26,7 @@
     "deployment/vendors/etcd/modules/tools/mod/go.mod": "dfd805a81575db9b30b6520a8a63f11732bc51b7cdbe1fa8554a42253d21d441",
     "deployment/vendors/etcd/modules/tools/mod/go.sum": "361b9e8e7ac612c38d76a9b11d5f100113fed8ccf932eaa670c77e6856007cf4",
     "deployment/vendors/etcd/source.lock.json": "daf9b121038086c26b4fd505b17e20d1b0d015bca485aec8d2fe1a396bc63ac5",
-    "deployment/docker/Dockerfile.etcd": "694e92fef3417916cb08267833e884e747a862e3f8a0b3e8a790adbba7d33e03",
+    "deployment/docker/Dockerfile.etcd": "d2989ddcf45a207a78d28ee83e359aa1dfae280a57720cb2543b210e2b560c5b",
     "deployment/vendors/grpc-gateway/prepare.sh": "6cf669566f4f22ffe25e4e67b39f45af5637503df26f711b40543bade5343711",
     "deployment/vendors/grpc-gateway/disable-method-override.patch": "6b9310dc67795df24602093df87f95165631029ae31b4fb034c92a9ff12bfad0"
   },

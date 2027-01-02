@@ -1262,6 +1262,415 @@
       "prior_raw_sha256": "78b08599adf760afe11bf40b4db8d48a6af28da0b3fb3218e77a2d52efe2298c",
       "current_run": 50803412683,
       "current_raw_sha256": "2fa2a3652ae2017a9344c5f9ffbc7566ca1b14898484c2d117d16dd6912a8961"
+    },
+    "review_20270102": {
+      "scope": "352 additional raw findings remain on archived builds and asset donors. Their Go binaries are not shipped. Require the reviewed module locations and fixed versions on all 14 rebuilt binaries.",
+      "groups": [
+        {
+          "package": "github.com/andybalholm/brotli",
+          "version": "v1.2.2",
+          "severity": "LOW",
+          "ids": [
+            "GHSA-c9gr-gmg4-2vqv"
+          ],
+          "targets": [
+            "deployment/vendors/grafana-security/plugins/jaeger/go.mod",
+            "deployment/vendors/grafana/plugins/jaeger/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc",
+          "version": "v0.21.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162186",
+            "CVE-2026-162188",
+            "CVE-2026-162195"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/main/main/go.mod",
+            "deployment/security/grafana-source-20261110-evidence/main/locks/go.mod",
+            "deployment/vendors/grafana-20261107/main/go.mod",
+            "deployment/vendors/grafana-20261110/main/go.mod",
+            "deployment/vendors/grafana-security/main/go.mod",
+            "deployment/vendors/grafana/main/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc",
+          "version": "v0.22.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162186",
+            "CVE-2026-162188",
+            "CVE-2026-162195"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/loki/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/loki/go.mod",
+            "deployment/vendors/grafana-security/plugins/loki/go.mod",
+            "deployment/vendors/grafana/plugins/loki/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp",
+          "version": "v0.21.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162186",
+            "CVE-2026-162188",
+            "CVE-2026-162195"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/main/main/go.mod",
+            "deployment/security/grafana-source-20261110-evidence/main/locks/go.mod",
+            "deployment/vendors/grafana-20261107/main/go.mod",
+            "deployment/vendors/grafana-20261110/main/go.mod",
+            "deployment/vendors/grafana-security/main/go.mod",
+            "deployment/vendors/grafana/main/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp",
+          "version": "v0.22.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162186",
+            "CVE-2026-162188",
+            "CVE-2026-162195"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/loki/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/loki/go.mod",
+            "deployment/vendors/grafana-security/plugins/loki/go.mod",
+            "deployment/vendors/grafana/plugins/loki/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc",
+          "version": "v1.46.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162186",
+            "CVE-2026-162188",
+            "CVE-2026-162195"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/main/main/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/loki/go.mod",
+            "deployment/security/grafana-source-20261110-evidence/main/locks/go.mod",
+            "deployment/vendors/grafana-20261107/main/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/loki/go.mod",
+            "deployment/vendors/grafana-20261110/main/go.mod",
+            "deployment/vendors/grafana-security/main/go.mod",
+            "deployment/vendors/grafana-security/plugins/loki/go.mod",
+            "deployment/vendors/grafana/main/go.mod",
+            "deployment/vendors/grafana/plugins/loki/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp",
+          "version": "v1.46.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162186",
+            "CVE-2026-162188",
+            "CVE-2026-162195"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/main/main/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/loki/go.mod",
+            "deployment/security/grafana-source-20261110-evidence/main/locks/go.mod",
+            "deployment/vendors/grafana-20261107/main/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/loki/go.mod",
+            "deployment/vendors/grafana-20261110/main/go.mod",
+            "deployment/vendors/grafana-security/main/go.mod",
+            "deployment/vendors/grafana-security/plugins/loki/go.mod",
+            "deployment/vendors/grafana/main/go.mod",
+            "deployment/vendors/grafana/plugins/loki/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+          "version": "v1.45.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162188"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/grafana-postgresql-datasource/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/influxdb/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/jaeger/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/stackdriver/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/grafana-postgresql-datasource/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/influxdb/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/jaeger/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/stackdriver/go.mod",
+            "deployment/vendors/grafana-security/plugins/grafana-postgresql-datasource/go.mod",
+            "deployment/vendors/grafana-security/plugins/influxdb/go.mod",
+            "deployment/vendors/grafana-security/plugins/jaeger/go.mod",
+            "deployment/vendors/grafana/plugins/grafana-postgresql-datasource/go.mod",
+            "deployment/vendors/grafana/plugins/influxdb/go.mod",
+            "deployment/vendors/grafana/plugins/jaeger/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+          "version": "v1.46.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162188"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/main/main/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/grafana-pyroscope-datasource/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/loki/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/mssql/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/mysql/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/opentsdb/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/tempo/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/zipkin/go.mod",
+            "deployment/security/grafana-source-20261110-evidence/main/locks/go.mod",
+            "deployment/vendors/grafana-20261107/main/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/grafana-pyroscope-datasource/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/loki/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/mssql/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/mysql/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/opentsdb/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/tempo/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/zipkin/go.mod",
+            "deployment/vendors/grafana-20261110/main/go.mod",
+            "deployment/vendors/grafana-security/main/go.mod",
+            "deployment/vendors/grafana-security/plugins/grafana-pyroscope-datasource/go.mod",
+            "deployment/vendors/grafana-security/plugins/loki/go.mod",
+            "deployment/vendors/grafana-security/plugins/mssql/go.mod",
+            "deployment/vendors/grafana-security/plugins/mysql/go.mod",
+            "deployment/vendors/grafana-security/plugins/opentsdb/go.mod",
+            "deployment/vendors/grafana/main/go.mod",
+            "deployment/vendors/grafana/plugins/grafana-pyroscope-datasource/go.mod",
+            "deployment/vendors/grafana/plugins/loki/go.mod",
+            "deployment/vendors/grafana/plugins/mssql/go.mod",
+            "deployment/vendors/grafana/plugins/mysql/go.mod",
+            "deployment/vendors/grafana/plugins/opentsdb/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+          "version": "v1.47.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162188"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/elasticsearch/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/prometheus/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/prometheus/pkg/promlib/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/elasticsearch/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/prometheus/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/prometheus/pkg/promlib/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
+          "version": "v1.45.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162186",
+            "CVE-2026-162188",
+            "CVE-2026-162195"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/grafana-postgresql-datasource/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/influxdb/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/jaeger/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/stackdriver/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/grafana-postgresql-datasource/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/influxdb/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/jaeger/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/stackdriver/go.mod",
+            "deployment/vendors/grafana-security/plugins/grafana-postgresql-datasource/go.mod",
+            "deployment/vendors/grafana-security/plugins/influxdb/go.mod",
+            "deployment/vendors/grafana-security/plugins/jaeger/go.mod",
+            "deployment/vendors/grafana/plugins/grafana-postgresql-datasource/go.mod",
+            "deployment/vendors/grafana/plugins/influxdb/go.mod",
+            "deployment/vendors/grafana/plugins/jaeger/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
+          "version": "v1.46.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162186",
+            "CVE-2026-162188",
+            "CVE-2026-162195"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/main/main/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/grafana-pyroscope-datasource/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/loki/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/mssql/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/mysql/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/opentsdb/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/tempo/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/zipkin/go.mod",
+            "deployment/security/grafana-source-20261110-evidence/main/locks/go.mod",
+            "deployment/vendors/grafana-20261107/main/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/grafana-pyroscope-datasource/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/loki/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/mssql/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/mysql/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/opentsdb/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/tempo/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/zipkin/go.mod",
+            "deployment/vendors/grafana-20261110/main/go.mod",
+            "deployment/vendors/grafana-security/main/go.mod",
+            "deployment/vendors/grafana-security/plugins/grafana-pyroscope-datasource/go.mod",
+            "deployment/vendors/grafana-security/plugins/loki/go.mod",
+            "deployment/vendors/grafana-security/plugins/mssql/go.mod",
+            "deployment/vendors/grafana-security/plugins/mysql/go.mod",
+            "deployment/vendors/grafana-security/plugins/opentsdb/go.mod",
+            "deployment/vendors/grafana/main/go.mod",
+            "deployment/vendors/grafana/plugins/grafana-pyroscope-datasource/go.mod",
+            "deployment/vendors/grafana/plugins/loki/go.mod",
+            "deployment/vendors/grafana/plugins/mssql/go.mod",
+            "deployment/vendors/grafana/plugins/mysql/go.mod",
+            "deployment/vendors/grafana/plugins/opentsdb/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
+          "version": "v1.47.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162186",
+            "CVE-2026-162188",
+            "CVE-2026-162195"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/elasticsearch/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/prometheus/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/prometheus/pkg/promlib/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/elasticsearch/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/prometheus/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/prometheus/pkg/promlib/go.mod"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp",
+          "version": "v1.46.0",
+          "severity": "MEDIUM",
+          "ids": [
+            "CVE-2026-162186",
+            "CVE-2026-162188",
+            "CVE-2026-162195"
+          ],
+          "targets": [
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/main/main/go.mod",
+            "deployment/security/grafana-fixed-20261107-evidence/native/build-evidence/actual-locks/plugins/loki/go.mod",
+            "deployment/security/grafana-source-20261110-evidence/main/locks/go.mod",
+            "deployment/vendors/grafana-20261107/main/go.mod",
+            "deployment/vendors/grafana-20261107/plugins/loki/go.mod",
+            "deployment/vendors/grafana-20261110/main/go.mod",
+            "deployment/vendors/grafana-security/main/go.mod",
+            "deployment/vendors/grafana-security/plugins/loki/go.mod",
+            "deployment/vendors/grafana/main/go.mod",
+            "deployment/vendors/grafana/plugins/loki/go.mod"
+          ]
+        }
+      ],
+      "rebuilt_modules": [
+        {
+          "package": "github.com/andybalholm/brotli",
+          "version": "v1.2.7",
+          "paths": [
+            "usr/share/grafana/bin/grafana",
+            "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc",
+          "version": "v0.24.0",
+          "paths": [
+            "usr/share/grafana/bin/grafana",
+            "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp",
+          "version": "v0.24.0",
+          "paths": [
+            "usr/share/grafana/bin/grafana",
+            "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc",
+          "version": "v1.48.0",
+          "paths": [
+            "usr/share/grafana/bin/grafana",
+            "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp",
+          "version": "v1.48.0",
+          "paths": [
+            "usr/share/grafana/bin/grafana",
+            "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+          "version": "v1.48.0",
+          "paths": [
+            "usr/share/grafana/bin/grafana",
+            "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
+          "version": "v1.48.0",
+          "paths": [
+            "usr/share/grafana/bin/grafana",
+            "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+            "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64"
+          ]
+        },
+        {
+          "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp",
+          "version": "v1.48.0",
+          "paths": [
+            "usr/share/grafana/bin/grafana",
+            "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64"
+          ]
+        }
+      ]
     }
   },
   "graph_identity_sha256": "d2c23b68bdd1d84077237c6396a5259407602b4c9dde650610428bc16c0578bb",

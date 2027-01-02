@@ -44,11 +44,11 @@ FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a63
 # stage; its Python/APT tooling never enters the runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends python3
 ADD --checksum=sha256:c10585ac22c7f617a73d394eea29ba71d0356f350ae973b19043d1b017f80f54 https://security.debian.org/debian-security/pool/updates/main/c/ca-certificates/ca-certificates_20250419+deb13u1_all.deb /tmp/ca-certificates.deb
-COPY deployment/vendors/etcd/runtime-data/tzdata_2026e-0+deb13u1_all.deb /tmp/tzdata.deb
-COPY deployment/vendors/etcd/runtime-data/tzdata-legacy_2026e-0+deb13u1_all.deb /tmp/tzdata-legacy.deb
+COPY deployment/vendors/etcd/runtime-data/tzdata_2026f-0+deb13u1_all.deb /tmp/tzdata.deb
+COPY deployment/vendors/etcd/runtime-data/tzdata-legacy_2026f-0+deb13u1_all.deb /tmp/tzdata-legacy.deb
 RUN printf '%s\n' \
-      '165fbf909c02150f62091c64f751ae84c66ff86da124a46a58614d8e174a6acd  /tmp/tzdata.deb' \
-      'bc1912d3e805b6071bcc3fbe55c171e0d9c8cf44eeebafcaa825a724577cf8de  /tmp/tzdata-legacy.deb' \
+      '2c1c561091402883430d0d47c57a3c0aa00b44afc8a6239265065a87211a5c11  /tmp/tzdata.deb' \
+      '92bb8f5ee8f87e6ee641ec3b24876d2d83b64dd1d7fe864b1cceac4cea7f1549  /tmp/tzdata-legacy.deb' \
       | sha256sum -c - \
     && DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt-get install -y --no-install-recommends /tmp/ca-certificates.deb /tmp/tzdata.deb /tmp/tzdata-legacy.deb \
     && update-ca-certificates --fresh \
@@ -59,7 +59,7 @@ COPY scripts/prepare_runtime_trust.py /tmp/prepare_runtime_trust.py
 FROM trust-source AS runtime-package
 COPY --from=runtime-base / /runtime-root/
 RUN python3 /tmp/prepare_runtime_trust.py --runtime-root /runtime-root --kind ca \
-    && python3 /tmp/prepare_runtime_trust.py --runtime-root /runtime-root --kind tz-with-legacy
+    && python3 /tmp/prepare_runtime_trust.py --runtime-root /runtime-root --kind tz-with-legacy --expected-version 2026f-0+deb13u1
 FROM scratch
 COPY --from=runtime-package /runtime-root/ /
 COPY --from=build /out/etcd /out/etcdctl /out/etcdutl /usr/local/bin/

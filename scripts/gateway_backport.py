@@ -14,7 +14,7 @@ MUX = '8c905184cd2f07bdb9ede57a9c855f65abd5ee3f979577340ca71ff577610c0d'
 ETCD_RECIPE = 'deployment/docker/Dockerfile.etcd'
 PREVIOUS_ETCD = '1ddbd673a2ca5253d0195c71b1d3a846a753cb61f15046c1fcacb5c0ea8c3822'
 BUILD_INPUTS = {
-    ETCD_RECIPE: '694e92fef3417916cb08267833e884e747a862e3f8a0b3e8a790adbba7d33e03',
+    ETCD_RECIPE: 'd2989ddcf45a207a78d28ee83e359aa1dfae280a57720cb2543b210e2b560c5b',
     'deployment/docker/Dockerfile.milvus': '5f2f080c248e2fdb14c0e5da5ec8662376d87d2b25c407c9260643284d2e62bb',
     'deployment/vendors/grpc-gateway/prepare.sh': '6cf669566f4f22ffe25e4e67b39f45af5637503df26f711b40543bade5343711',
     'deployment/vendors/grpc-gateway/disable-method-override.patch':

@@ -135,6 +135,7 @@ deployment/docker/Dockerfile.prometheus text eol=lf
 deployment/vendors/loki/** text eol=lf
 deployment/vendors/loki/prometheus-query-range-infos.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
 deployment/vendors/prometheus/** text eol=lf
+deployment/vendors/prometheus/libopenapi-yaml-v4.patch whitespace=-space-before-tab
 deployment/vendors/runtime-data/** text eol=lf
 deployment/vendors/backend-busybox-r35/** text eol=lf
 deployment/vendors/backend-busybox-r35/*.patch -text -whitespace

@@ -1,11 +1,13 @@
 {
   "profile": "prometheus",
   "source_inputs": {
-    "deployment/docker/Dockerfile.prometheus": "c36c125dbd5e7b2fd9163728372a001945dae02bea8a1cdc647fecbcd76177fb",
-    "deployment/docker/Dockerfile.prometheus-direct-20261122": "58a5f885b51f24b4f9e5996ffe6d6ea3ab133d9ee9c33f39833442ea1c11caba",
+    "deployment/docker/Dockerfile.prometheus": "7b519d5a81b115876f5f6265e657e59e697ccc2a23326acb9209c2fc676e0d92",
+    "deployment/docker/Dockerfile.prometheus-direct-20261122": "c8f1d1d89b3e42fe53d0d4f4b9363e6ddcd8353820d12a63e35fb37f75e106e7",
     "deployment/vendors/prometheus/go.mod": "a69fd0eccdbb34df80543a87c5690dedff698f90c2c4c52daec377bf70c94a3e",
     "deployment/vendors/prometheus/go.sum": "cb87227b288f4cc9d18e7abbcd47836aef93be03870f0475a3e45313ceb70032",
-    "deployment/vendors/prometheus/source.lock.json": "4cfdd7f7bc0d42b524fa16338661fce9e18ac7459abeb25f9abbf0d375e80514"
+    "deployment/vendors/prometheus/source.lock.json": "b0594cdfc53cc7b8601818e114d4154eaabdc733d1eb72c731826c95e7909c0d",
+    "deployment/vendors/prometheus/libopenapi.LICENSE": "7c119da422b6d9c6498f2df86d4fd6935f5b2b32d92df640ad8e9b60a8c3dac6",
+    "deployment/vendors/prometheus/libopenapi-yaml-v4.patch": "92674525bd4a207b222fc8b3307332a7c8fb5bc23c3899bdda4888a686528ccb"
   },
   "source_provenance": {
     "Path": "github.com/prometheus/prometheus",
@@ -40,10 +42,10 @@
   },
   "compiler": "go version go1.27.5 windows/amd64",
   "exit_code": 0,
-  "raw_sha256": "2625b8d0c678a5e959d2dba9f60446eead1a5e8e8f4fc9bd3e28646a6fcbe9cb",
-  "raw_bytes": 9946948,
-  "projection_sha256": "b41b0cb6fc275a7331b91c2487079b025e06668380575259f84f2edb0e5d6fc8",
-  "projection_raw_sha256": "c760ee71dd9f2bfc4bd30df0a329d0eaccdcd1ce26f157390913a542be2f8829",
+  "raw_sha256": "43b8425001d1a25e8df1eb746060ae72b4c13989501de0b16c985a04a836896a",
+  "raw_bytes": 9900666,
+  "projection_sha256": "5a6f8529a032ed101728b7d568b86c9478f6f037b0f60af11dd5e59a0f8fbf6c",
+  "projection_raw_sha256": "e108e79cde08fd1780d985bac203d2ebd75d15c70c12a86dea042e13a5a01e37",
   "package_count": 1531,
   "raw_graph_modified": false,
   "projection_preserves_all_packages_imports_and_module_identities": true,

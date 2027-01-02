@@ -1282,6 +1282,9 @@ INPUT_PREVIOUS_SOURCE = "6b1592de8842275e91b3f9d6f3cde84c0e3b5567"
 INPUT_PREVIOUS_TREE = "098eacbf162c81f74f6a98648757003fada5c715"
 INPUT_CURRENT_REVIEW = Path("deployment/security/codeql-reviewed-findings-20270101-build-inputs-current.json")
 INPUT_REVIEW_CHANGES = {
+    "deployment/security/backend-wolfi-runtime.json",
+    "scripts/check_backend_wolfi_runtime.py",
+    "tests/test_backend_wolfi_runtime.py",
     ".gitattributes",
     ".github/actions/milvus-native/action.yml",
     ".github/workflows/ci.yml",

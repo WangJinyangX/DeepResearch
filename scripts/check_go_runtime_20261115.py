@@ -40,7 +40,7 @@ OBSERVABILITY_CONTEXTS = (
 )
 REFRESHED_CONTEXTS = (
     'deployment/security/go-runtime-contexts-20261230/contexts.json',
-    '88d6cebd955c32b0c6b1025063c10c684dee5a51c996cc5779e1e26ccec4de18',
+    '624d14d3ebca2e05460e2a442e20531ec640da12a5925f6368c2a0de62cf95ff',
 )
 REFRESHED_COMPILERS = dict.fromkeys(
     ('storage-bootstrap', 'otel', 'alertmanager', 'amtool', 'etcd', 'etcdctl', 'etcdutl', 'prometheus', 'promtool',
@@ -197,7 +197,9 @@ def load_observability_context(profile, root=ROOT):
     elif profile in {'prometheus', 'promtool'}:
         required_inputs = {'deployment/vendors/prometheus/go.mod', 'deployment/vendors/prometheus/go.sum',
                            'deployment/vendors/prometheus/source.lock.json', 'deployment/docker/Dockerfile.prometheus',
-                           'deployment/docker/Dockerfile.prometheus-direct-20261122'}
+                           'deployment/docker/Dockerfile.prometheus-direct-20261122',
+                           'deployment/vendors/prometheus/libopenapi-yaml-v4.patch',
+                           'deployment/vendors/prometheus/libopenapi.LICENSE'}
     elif profile == 'tempo':
         required_inputs = {'deployment/vendors/tempo/go.mod', 'deployment/vendors/tempo/go.sum',
                            'deployment/vendors/tempo/source.lock.json', 'deployment/docker/Dockerfile.tempo',

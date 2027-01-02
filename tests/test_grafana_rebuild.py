@@ -140,3 +140,22 @@ def test_grafana_prefetch_preserves_both_reviewed_lz4_versions():
     assert ("github.com/pierrec/lz4/v4", "v4.1.29") in pairs
     assert ("github.com/pierrec/lz4/v4", "v4.1.33") in pairs
     assert len(pairs) == len(set(pairs))
+
+
+def test_retained_grafana_locks_and_rebuilt_plugin_modules_are_separate():
+    from scripts import check_grafana_20261211 as gate
+
+    proof = gate.load_proof()
+    assert len(gate.retained_source_findings(proof)) == 470
+    review = proof['retained_source_inputs']['review_20270102']
+    review['groups'][0]['targets'].pop()
+    with pytest.raises(ValueError, match='Retained Grafana'):
+        gate.retained_source_findings(proof)
+    artifacts = [{'type': 'go-module', 'name': row['package'], 'version': row['version'],
+                  'locations': [{'path': '/' + path}]} for row in review['rebuilt_modules'] for path in row['paths']]
+    gate.verify_rebuilt_modules({'artifacts': artifacts}, proof)
+    first = artifacts[0]
+    for changed in ([*artifacts, first], artifacts[1:], [{**first, 'version': 'v1.2.2'}, *artifacts[1:]],
+                    [{**first, 'locations': [{'path': '/wrong'}]}, *artifacts[1:]]):
+        with pytest.raises(ValueError, match='Rebuilt Grafana'):
+            gate.verify_rebuilt_modules({'artifacts': changed}, proof)

@@ -17,8 +17,16 @@ RUN curl --fail --location --connect-timeout 20 --max-time 180 --retry 2 --retry
 RUN tar -xzf /tmp/ui.tar.gz -C /source/web/ui \
     && bash scripts/compress_assets.sh
 COPY deployment/vendors/prometheus/go.mod deployment/vendors/prometheus/go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    go build -p=2 -mod=readonly -buildvcs=true -trimpath -tags=netgo,builtinassets \
+COPY deployment/vendors/prometheus/libopenapi-yaml-v4.patch /tmp/libopenapi.patch
+# Apply the upstream API fix to a private extraction. The shared proxy remains read-only.
+ENV GOMODCACHE=/tmp/build-modules GOPROXY="file:///go/pkg/mod/cache/download|$GOPROXY"
+RUN --mount=type=cache,target=/go/pkg/mod,ro --mount=type=cache,target=/root/.cache/go-build \
+    go mod download github.com/pb33f/libopenapi@v0.38.7 \
+    && lib="$GOMODCACHE/github.com/pb33f/libopenapi@v0.38.7" \
+    && echo "da4b8f8e0035a2f9c2e0bf903cf8b03e487a15d75caf699e89d0dda458dbda5d  $lib/datamodel/high/v3/document.go" | sha256sum -c - \
+    && git -C "$lib" apply --no-index /tmp/libopenapi.patch \
+    && echo "08bd4c667fbd6dcec7a71537c4e5c0cc7e4274e7e1ed90db1d970f006fe364a8  $lib/datamodel/high/v3/document.go" | sha256sum -c - \
+    && go build -p=2 -mod=readonly -buildvcs=true -trimpath -tags=netgo,builtinassets \
       -ldflags='-s -w -X github.com/prometheus/common/version.Version=3.15.1 -X github.com/prometheus/common/version.Revision=bae3eced0a5369e050e83ea73bc381d7c4b1a719 -X github.com/prometheus/common/version.Branch=v3.15.1-security' \
       -o /out/prometheus ./cmd/prometheus \
     && go build -p=2 -mod=readonly -buildvcs=true -trimpath -tags=netgo,builtinassets \
@@ -33,3 +41,4 @@ COPY --from=build /out/prometheus /bin/prometheus
 COPY --from=build /out/promtool /bin/promtool
 COPY --from=build /out/build-info.txt /usr/share/deepresearch/prometheus-build-info.txt
 COPY deployment/vendors/prometheus/source.lock.json /usr/share/deepresearch/prometheus-source.lock.json
+COPY deployment/vendors/prometheus/libopenapi.LICENSE /usr/share/deepresearch/libopenapi.LICENSE

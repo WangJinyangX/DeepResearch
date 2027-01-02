@@ -416,7 +416,7 @@
         "tests/test_ci_compose_build.py": "2fe8a509ad1fc39e536ff7f3642d4d3b5920d97f4fbf63cd05f6868eb68610f3",
         "tests/test_fs_workflow_gate.py": "51d67ae8a25946b7aa4c7d91df3805fb328fb3e5f803620909662e690ee99a0d",
         "scripts/build_codeql_ci_disk_review_20261114.py": "c3957cb702e9d93b1d0b276277c71d21b95266daa7bd7dab9acd4926879379a7",
-        ".gitattributes": "6098d47aa8d9c7cbcfea3a5196cc13f1bf215907739072f67a3bccbcd2842569",
+        ".gitattributes": "f52712313a91996e862a01eef122c6a486cc93754e5af7a09a487547cce65f28",
         "deployment/security/codeql-reviewed-findings-20261113-exact-image-cache.json": "1648a79bd36430717a266da278afe733711d28ec183893335d01f140cc4bdb78",
         "deployment/security/codeql-ci-disk-addendum-20261114.json": "f6bab1cb29d50ce0e664bd39960aeb7ee9c9f012fc1574f72722f871a04b7aee",
         "scripts/.gitattributes": "f7a9218293e8ad763661f4bf871725525c05760a303036345bc6bd5b63227d26",
@@ -494,7 +494,7 @@
         "tests/test_web_wolfi_build.py": "9351d2f174a311d23e269b017f5541e6e48cc08782971fc4b244ea51ccce9e04",
         "tests/test_web_wolfi_scope.py": "b0fade99c3e88d68db8066ab3c17b85a7532035f5dd56d40bbcd8167d6b3e5df",
         "tests/test_application_package_publication.py": "02312881a52ca4fef883a80ec75cd14be813d9f200a8a6daf743f97501d5bb07",
-        "tests/test_codeql_results.py": "a0004b6727bfc9098ec7c16e49aa7203f8000dbed43f4917807c936ab2c33821",
+        "tests/test_codeql_results.py": "934fe631337cbc1eb81187d3fe539866cbfae46d15e99a8e42d0b64767ee0bd6",
         "tests/test_web_runtime_source_contract.py": "46be7303b7a739cae2bfa26a9fa58359e4f733bf2c84c644460125f0825ae58e",
         "frontend/.dockerignore": "30fc8514f197660adce37724c73a2eea81e11d72c8936f6e896524978fb5bbb4",
         "frontend/docker/web_health_probe.go": "600fdd1289603f2065f3dd0f2dbf45c4ec4e07bdea277ef5a9a9c066b2a8301a",
@@ -507,10 +507,10 @@
         "business-backend/runtime/wolfi-backend-packages.lock.json": "584b0cdff52a54acd32582e3b75c8025c8c9ee0936197fe74531314eeedc5a8e",
         "business-backend/runtime/wolfi-backend.apko.yaml": "96bca055b918fe0eac5235023876461f1b4750017f0194fe71c59435e563b5d9",
         "business-backend/runtime/wolfi_backend_build.py": "614ebfb4fd1be498a2a80317dbf74a101b51ddc835548eea22751b1b71598824",
-        "deployment/security/backend-wolfi-runtime.json": "c35d0c49e080af69b546e023fecdf4b711eb3f38f1f2d4d59933d764c1433f59",
-        "scripts/check_backend_wolfi_runtime.py": "910bb0ffeec45f710464a7f60bc50c549691d096bd51fd16842141ea0ac3b3cb",
+        "deployment/security/backend-wolfi-runtime.json": "92f8c78d4311f5301e4162eefc8454d77fbb66ec5c5a57ddf7b9dabfc51a1ae7",
+        "scripts/check_backend_wolfi_runtime.py": "614adcb06ca931233110e8f3e47b4252a37415df2475fd2fcc180ac4da68a09d",
         "tests/test_backend_wolfi_integration.py": "f2f9de482766c0fe770e2d0a4b1386d42eac49b33819f5e63f2565a6f21335c6",
-        "tests/test_backend_wolfi_runtime.py": "7cf97390acc411360d3fbf3f0f272ac389fc7e864949feb17a9a9d3aa92d20aa",
+        "tests/test_backend_wolfi_runtime.py": "591e77bd75ef1f0f5ad9fdba5b1567f787e24dc82745dfc1a10e842207264603",
         "tests/test_native_database_preparation.py": "4200b2306f157dadd228e2cd571da52b5a77a27b72f35920c6fbd2e65708833e",
         "tests/research/test_research_performance.py": "c2845c648cb5ab0c8fdf16f846ba917b31a761a1047c8394e6eefcf25d4a5110",
         "tests/test_agent_full_scope.py": "ce3a0f6632398ce9397ab521093a01e87782ea9fd2b1e6d294ff7a110693add2",
@@ -526,7 +526,7 @@
         "deployment/docker/Dockerfile.milvus": "5f2f080c248e2fdb14c0e5da5ec8662376d87d2b25c407c9260643284d2e62bb",
         "scripts/build_milvus_legacy.py": "793e9aeb53fda21c6291e1ee8908a0e6a7e847389d297f17025b88fda6fabffb",
         "scripts/check_artifact_source_reuse.py": "28a8f3a7d41665e971bf078483f0afee037cb07ba918a7118c8fd334838eb2e3",
-        "scripts/gateway_backport.py": "690e1814ec30a33947c9f0ed1b37fcc681e682742951a7ebdb868f0b8216a3e0",
+        "scripts/gateway_backport.py": "78b9d289fbd6a56364feb76c41a97f67c54e380e5afb4c6a96f422861d9bd366",
         "scripts/grafana_image_disposition.py": "2e2166f3df6990ec3dc97fb6af0a4579176f9e7d8ee44d70f359d2f3f9e8c0ed",
         "scripts/image_disposition.py": "56adcf49119cad844298a4a9db0454085467f640322f2175edfad2caf3be89af",
         "scripts/verify_components.py": "a557cc822b6c8e23b010e5142ba3730e0b640221f8a189a9c4d481bc7dd6d681",
@@ -1160,12 +1160,12 @@
     "new_findings_exempted": false,
     "final_codeql_gate_claimed": false,
     "new_real_codeql_scan_required": true,
-    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates Debian and Alpine build inputs, Node.js and the pinned npm CLI. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Grafana now uses the upstream 13.2.9 source, public assets and logger implementation. The Milvus Jammy intermediate stage verifies updated glibc packages. The native cache recognizes the exact revised script fingerprint without changing compilation. Both live CodeQL scans are required.",
+    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates Debian and Alpine build inputs, Node.js and the pinned npm CLI. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Grafana now uses the upstream 13.2.9 source, public assets and logger implementation. The Milvus Jammy intermediate stage verifies updated glibc packages. The native cache recognizes the exact revised script fingerprint without changing compilation. Both live CodeQL scans are required. The signed JRE tree and CA content are unchanged. Syft 1.58.0 reports the resolved cacerts path in both independent inventories. The gate requires that exact identity.",
     "current_source_binding_changes": {
       "3": {
         ".gitattributes": {
           "before_sha256": "94fed420d7ac437285bddb01c825df41ed9d2d29ad48c7d670540008027c0b61",
-          "after_sha256": "6098d47aa8d9c7cbcfea3a5196cc13f1bf215907739072f67a3bccbcd2842569"
+          "after_sha256": "f52712313a91996e862a01eef122c6a486cc93754e5af7a09a487547cce65f28"
         },
         ".github/actions/milvus-native/action.yml": {
           "before_sha256": "0f3588bb50da0c270f51c725d1fb43658e21aa63ca2d869740e5e72d8478c854",
@@ -1245,7 +1245,7 @@
         },
         "scripts/gateway_backport.py": {
           "before_sha256": "1154d96d6f041ec67bf4ce0f0ce14de31c447371420f20416f1f9ae66d1e560b",
-          "after_sha256": "690e1814ec30a33947c9f0ed1b37fcc681e682742951a7ebdb868f0b8216a3e0"
+          "after_sha256": "78b9d289fbd6a56364feb76c41a97f67c54e380e5afb4c6a96f422861d9bd366"
         },
         "scripts/run_history_aware_quality.py": {
           "before_sha256": "feb90694cec4cb34914e38b5ad12ead749c558be9d89fa1454e3a2fd6406180e",
@@ -1269,7 +1269,7 @@
         },
         "tests/test_codeql_results.py": {
           "before_sha256": "34d6328d95bdfa99c19c3d7ef01d7af19fb6de368b6a9b90f7a34bbdc0570e8c",
-          "after_sha256": "a0004b6727bfc9098ec7c16e49aa7203f8000dbed43f4917807c936ab2c33821"
+          "after_sha256": "934fe631337cbc1eb81187d3fe539866cbfae46d15e99a8e42d0b64767ee0bd6"
         },
         "tests/test_fetch_approved_image.py": {
           "before_sha256": "6095daab31e2c6f67dd155a2d9943198edb9056a9e31e00c8fa9170ace8a2510",
@@ -1298,6 +1298,18 @@
         "uv.lock": {
           "before_sha256": "748ba068d66422afbfe70b4579b38ef798fc1402e496d32ccb3c359ef4009842",
           "after_sha256": "368e40bf0265d6f7c6c7e4b0c938bea3576d9fadba13bf7a81b86dbc2d1d18f7"
+        },
+        "deployment/security/backend-wolfi-runtime.json": {
+          "before_sha256": "c35d0c49e080af69b546e023fecdf4b711eb3f38f1f2d4d59933d764c1433f59",
+          "after_sha256": "92f8c78d4311f5301e4162eefc8454d77fbb66ec5c5a57ddf7b9dabfc51a1ae7"
+        },
+        "scripts/check_backend_wolfi_runtime.py": {
+          "before_sha256": "910bb0ffeec45f710464a7f60bc50c549691d096bd51fd16842141ea0ac3b3cb",
+          "after_sha256": "614adcb06ca931233110e8f3e47b4252a37415df2475fd2fcc180ac4da68a09d"
+        },
+        "tests/test_backend_wolfi_runtime.py": {
+          "before_sha256": "7cf97390acc411360d3fbf3f0f272ac389fc7e864949feb17a9a9d3aa92d20aa",
+          "after_sha256": "591e77bd75ef1f0f5ad9fdba5b1567f787e24dc82745dfc1a10e842207264603"
         }
       }
     },
