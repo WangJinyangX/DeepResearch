@@ -93,7 +93,7 @@
         "deployment/security/agent-native-fixed-code-supplement-20261107.json": "f0960cbc117072656b5038706634e11f79281fe876f84642fa234953f25338df",
         "scripts/check_agent_native_packages.py": "f58993e9d958b39e8dad90883cd1af2ece225fcc2ee6f0f5d60ed8df92a04ac7",
         "compose.yaml": "a0e261c2fd2243f389512f1bbb58095059c2bb862076ae71f356f316c106eeeb",
-        "frontend/Dockerfile": "d3100db29d588b36833f552d05e6b0bff4ebe0e2e39b6222d3d116fee35ecdde",
+        "frontend/Dockerfile": "f5f7c1c3a4f60e80fb7aabc217a51f6b6791e5c9cba3a636ce4c2b442fec70cd",
         "frontend/nginx.conf": "9dfa67b7fe4d3159b2dabf772c51a82e625b3757de35ca37bd36db297c15ccb2",
         "backend/Dockerfile": "a4ada40ffec5fae5dbfca73b1aa64482b9558b0fa967777be2a2979b134a0a6a",
         "deployment/security/codeql-continuation-review-20261111.json": "ab47a6c04b523a9f45396a04cc0199ddb83f21b07ad5677030ce1e4441488e4f",
@@ -1159,7 +1159,7 @@
     "new_findings_exempted": false,
     "final_codeql_gate_claimed": false,
     "new_real_codeql_scan_required": true,
-    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates a Debian builder and Alpine packages only. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Grafana now uses the upstream 13.2.9 source, public assets and logger implementation. Both live CodeQL scans are required.",
+    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates Debian and Alpine build inputs, Node.js and the pinned npm CLI. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Grafana now uses the upstream 13.2.9 source, public assets and logger implementation. Both live CodeQL scans are required.",
     "current_source_binding_changes": {
       "3": {
         ".gitattributes": {
@@ -1204,7 +1204,7 @@
         },
         "frontend/Dockerfile": {
           "before_sha256": "92593e06333af997774f0a9ecba8196d69f8741ef22f6397e6f4fda11df12431",
-          "after_sha256": "d3100db29d588b36833f552d05e6b0bff4ebe0e2e39b6222d3d116fee35ecdde"
+          "after_sha256": "f5f7c1c3a4f60e80fb7aabc217a51f6b6791e5c9cba3a636ce4c2b442fec70cd"
         },
         "scripts/build_grafana_20261211.py": {
           "before_sha256": "e5d87a4c4fa494f408a820939b8040616c832f0267781a2f3aa94f0e02883711",
