@@ -12,7 +12,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.verify_python_runtime import handshake  # noqa:E402
+from scripts.verify_python_runtime import handshake, verify_sqlite  # noqa:E402
 
 VERSION = (3, 11, 18)
 SOURCE_SHA = '9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290'
@@ -62,6 +62,7 @@ def valid_tls(root):
 
 def verify(root=ROOT):
     identity = runtime_identity()
+    verify_sqlite()
     data = (root/'eval/python-runtime/distrusted.zip').read_bytes()
     if hashlib.sha256(data).hexdigest() != FIXTURE_SHA:
         raise ValueError('Official CA regression fixture bytes differ')

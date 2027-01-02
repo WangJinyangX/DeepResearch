@@ -1,7 +1,8 @@
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS build
 ARG GOPROXY=https://proxy.golang.org
 ENV GOPROXY=${GOPROXY} GOTOOLCHAIN=local GOWORK=off CGO_ENABLED=0 GOMAXPROCS=2 GOMEMLIMIT=1024MiB
-RUN apk add --no-cache git bash gzip curl
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' git bash gzip curl
 WORKDIR /source
 RUN --mount=type=cache,target=/go/pkg/mod \
     go mod download -json github.com/prometheus/prometheus@v0.315.1 > /tmp/source.json \
@@ -16,8 +17,16 @@ RUN curl --fail --location --connect-timeout 20 --max-time 180 --retry 2 --retry
 RUN tar -xzf /tmp/ui.tar.gz -C /source/web/ui \
     && bash scripts/compress_assets.sh
 COPY deployment/vendors/prometheus/go.mod deployment/vendors/prometheus/go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    go build -p=2 -mod=readonly -buildvcs=true -trimpath -tags=netgo,builtinassets \
+COPY deployment/vendors/prometheus/libopenapi-yaml-v4.patch /tmp/libopenapi.patch
+# Apply the upstream API fix to a private extraction. The shared proxy remains read-only.
+ENV GOMODCACHE=/tmp/build-modules GOPROXY="file:///go/pkg/mod/cache/download|$GOPROXY"
+RUN --mount=type=cache,target=/go/pkg/mod,ro --mount=type=cache,target=/root/.cache/go-build \
+    go mod download github.com/pb33f/libopenapi@v0.38.7 \
+    && lib="$GOMODCACHE/github.com/pb33f/libopenapi@v0.38.7" \
+    && echo "da4b8f8e0035a2f9c2e0bf903cf8b03e487a15d75caf699e89d0dda458dbda5d  $lib/datamodel/high/v3/document.go" | sha256sum -c - \
+    && git -c core.autocrlf=false -C "$lib" apply --no-index /tmp/libopenapi.patch \
+    && echo "bbd94c0194175b2a013b12e8f36939c6ab35daef994f5ff1261254096049d4a2  $lib/datamodel/high/v3/document.go" | sha256sum -c - \
+    && go build -p=2 -mod=readonly -buildvcs=true -trimpath -tags=netgo,builtinassets \
       -ldflags='-s -w -X github.com/prometheus/common/version.Version=3.15.1 -X github.com/prometheus/common/version.Revision=bae3eced0a5369e050e83ea73bc381d7c4b1a719 -X github.com/prometheus/common/version.Branch=v3.15.1-security' \
       -o /out/prometheus ./cmd/prometheus \
     && go build -p=2 -mod=readonly -buildvcs=true -trimpath -tags=netgo,builtinassets \
@@ -32,3 +41,4 @@ COPY --from=build /out/prometheus /bin/prometheus
 COPY --from=build /out/promtool /bin/promtool
 COPY --from=build /out/build-info.txt /usr/share/deepresearch/prometheus-build-info.txt
 COPY deployment/vendors/prometheus/source.lock.json /usr/share/deepresearch/prometheus-source.lock.json
+COPY deployment/vendors/prometheus/libopenapi.LICENSE /usr/share/deepresearch/libopenapi.LICENSE

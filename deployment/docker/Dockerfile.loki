@@ -1,7 +1,8 @@
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS build
 ARG GOPROXY=https://proxy.golang.org
 ENV GOPROXY=${GOPROXY} GOTOOLCHAIN=local CGO_ENABLED=0 GOMAXPROCS=2 GOMEMLIMIT=1024MiB
-RUN apk add --no-cache git
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' git
 WORKDIR /source
 RUN --mount=type=cache,target=/go/pkg/mod \
     go mod download -json github.com/grafana/loki/v3@v3.7.9 > /tmp/source.json \
@@ -25,7 +26,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     && grep -F 'golang.org/x/net' /out/build-info.txt | grep -F 'v0.64.0' \
     && /out/loki -version
 FROM grafana/loki:3.7.9@sha256:569e5cab050b7705eb82080335ff9a8bd329650b358bb0d42131e3ced8d9492e AS runtime-base
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS trust-source
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS trust-source
 RUN apt-get update && apt-get install -y --no-install-recommends python3 openssl
 ADD --checksum=sha256:c10585ac22c7f617a73d394eea29ba71d0356f350ae973b19043d1b017f80f54 https://security.debian.org/debian-security/pool/updates/main/c/ca-certificates/ca-certificates_20250419+deb13u1_all.deb /tmp/ca-certificates.deb
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends /tmp/ca-certificates.deb \

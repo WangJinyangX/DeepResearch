@@ -1,13 +1,35 @@
+FROM scratch AS tempo-git-input
+WORKDIR /input
+
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS build
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOWORK=off GOMAXPROCS=2 GOMEMLIMIT=1024MiB
 RUN test "$(go env GOVERSION)" = go1.27.5
-RUN apk add --no-cache git
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' git
 WORKDIR /source
-RUN git init && git remote add origin https://github.com/grafana/tempo.git \
-    && git -c http.version=HTTP/1.1 fetch --depth=1 origin refs/tags/v2.10.10:refs/tags/v2.10.10 \
-    && test "$(git rev-parse refs/tags/v2.10.10)" = bbe3be0e055f387b13a3ce45ecbecb0a9c997ae2 \
-    && test "$(git rev-parse 'refs/tags/v2.10.10^{commit}')" = f317720e7e5191a7f282e8f7d6fe5387ae6015b4 \
-    && git checkout --detach f317720e7e5191a7f282e8f7d6fe5387ae6015b4
+ARG TEMPO_GIT_TRANSPORT=github
+RUN --mount=type=bind,from=tempo-git-input,target=/verified,readonly <<'EOF'
+set -eu
+git init
+git remote add origin https://github.com/grafana/tempo.git
+case "$TEMPO_GIT_TRANSPORT" in
+    github)
+        git -c http.version=HTTP/1.1 fetch --depth=1 origin refs/tags/v2.10.10:refs/tags/v2.10.10
+        ;;
+    pack)
+        echo '2fbe818d5f322dedfb4aaccb510fe7e669984c430a9d026c6d7991f649fea2fe  /verified/tempo.pack' | sha256sum -c -
+        git index-pack --stdin < /verified/tempo.pack
+        echo f317720e7e5191a7f282e8f7d6fe5387ae6015b4 > .git/shallow
+        git update-ref refs/tags/v2.10.10 bbe3be0e055f387b13a3ce45ecbecb0a9c997ae2
+        git fsck --full --strict
+        ;;
+    *) echo "Unsupported Tempo Git transport" >&2; exit 1 ;;
+esac
+test "$(git rev-parse refs/tags/v2.10.10)" = bbe3be0e055f387b13a3ce45ecbecb0a9c997ae2
+test "$(git rev-parse 'refs/tags/v2.10.10^{commit}')" = f317720e7e5191a7f282e8f7d6fe5387ae6015b4
+test "$(git rev-parse 'refs/tags/v2.10.10^{tree}')" = 548c8e0390794a8f6f985a70dfa591fb31ff96c5
+git checkout --detach f317720e7e5191a7f282e8f7d6fe5387ae6015b4
+EOF
 COPY deployment/vendors/tempo/go.mod deployment/vendors/tempo/go.sum /source/
 COPY deployment/vendors/tempo/otlp-http-metadata.patch /tmp/otlp-http-metadata.patch
 RUN git apply /tmp/otlp-http-metadata.patch
@@ -23,23 +45,28 @@ RUN --mount=type=cache,target=/go/pkg/mod,id=dr-telemetry-go-mod-20261028 \
     && grep -F 'golang.org/x/net' /out/buildinfo.txt | grep -F 'v0.64.0' \
     && grep -F 'github.com/andybalholm/brotli' /out/buildinfo.txt | grep -F 'v1.2.7' \
     && grep -F 'github.com/mark3labs/mcp-go' /out/buildinfo.txt | grep -F 'v1.5.1-0.20261109144041-2f5b9637ea84'
-FROM grafana/tempo:2.10.10@sha256:12b0820f13ffa10ce956b6e9acc3b03f3cffded99109be6cc09d106fe56e5d38 AS runtime-base
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS timezone-data
-RUN apt-get update && apt-get install -y --no-install-recommends python3
-ADD --checksum=sha256:3254eb870c8a949518214805aee5e4276af7699988ea8b9a3a583cd0f1eab31c https://security.debian.org/debian-security/pool/updates/main/t/tzdata/tzdata_2026f-0+deb12u1_all.deb /tmp/tzdata.deb
-RUN dpkg-deb -x /tmp/tzdata.deb /package-source \
-    && dpkg-deb -e /tmp/tzdata.deb /package-control \
-    && mkdir -p /package-source/var/lib/dpkg/info \
-    && cp /package-control/md5sums /package-source/var/lib/dpkg/info/tzdata.md5sums
-COPY scripts/prepare_runtime_trust.py deployment/vendors/runtime-data/prepare_tempo_overlay.py /tmp/
-COPY --from=runtime-base / /runtime-root/
-RUN python3 /tmp/prepare_tempo_overlay.py
-FROM timezone-data AS timezone-package
-COPY --from=build /out/buildinfo.txt /runtime-overlay/usr/share/tempo/security-buildinfo.txt
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS runtime-base
+# Construct the same numeric identity and writable volume on the static base.
+# Copying only these files keeps the upstream executable out of every runtime layer.
+FROM build AS runtime-files
+COPY --from=runtime-base /etc/passwd /etc/group /runtime/etc/
+RUN --network=none set -eu; \
+    echo 'tempo:x:10001:10001:Linux User,,,:/home/tempo:/bin/false' >> /runtime/etc/passwd; \
+    echo 'tempo:x:10001:tempo' >> /runtime/etc/group; \
+    ln -s /usr/share/zoneinfo/Etc/UTC /runtime/etc/localtime; \
+    echo 'Etc/UTC' > /runtime/etc/timezone; \
+    mkdir -p /runtime/var/tempo /runtime/usr/share/tempo; \
+    chmod 0755 /runtime/var/tempo; chown 10001:10001 /runtime/var/tempo; \
+    cp /out/buildinfo.txt /runtime/usr/share/tempo/security-buildinfo.txt
 FROM runtime-base
 COPY --from=build /out/tempo /tempo
 COPY --from=build /source/LICENSE /usr/share/licenses/tempo/LICENSE
-COPY --from=timezone-package /runtime-overlay/ /
+COPY --from=runtime-files /runtime/ /
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+USER 10001:10001
+WORKDIR /
+ENTRYPOINT ["/tempo"]
 LABEL org.opencontainers.image.source="https://github.com/WangJinyangX/DeepResearch" \
-      org.opencontainers.image.version="2.10.10-security-20261204" \
+      org.opencontainers.image.version="2.10.10-security-20261230" \
       org.opencontainers.image.description="Tempo 2.10.10 maintainer rebuild with locked security dependencies"

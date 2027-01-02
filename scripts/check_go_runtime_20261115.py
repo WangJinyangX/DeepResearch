@@ -39,16 +39,16 @@ OBSERVABILITY_CONTEXTS = (
     '74f1a6cda197d506d57356301e5661cf79ecac22cb1ffdcfa0c9956f95b8b887',
 )
 REFRESHED_CONTEXTS = (
-    'deployment/security/go-runtime-contexts-20261210/contexts-20261217.json',
-    'c5c20f31161c0682efaf30da8d86d045bc55bca3a58afe3ce94221e0d3eabc81',
+    'deployment/security/go-runtime-contexts-20261230/contexts.json',
+    'b661f897bc852bb8efd56b1eb54b26869c52cdc20eb9b889e3df4ba158a9d852',
 )
 REFRESHED_COMPILERS = dict.fromkeys(
     ('storage-bootstrap', 'otel', 'alertmanager', 'amtool', 'etcd', 'etcdctl', 'etcdutl', 'prometheus', 'promtool',
      'loki', 'tempo'),
     'go1.27.5',
 )
-TEMPO_PROOF = 'deployment/security/tempo-all-severity-20261217-proof.json'
-TEMPO_PROOF_SHA256 = '250c714f7437688f6246d0acaf069add644a689c83b72459ae8f2ab84fb054c1'
+TEMPO_PROOF = 'deployment/security/tempo-all-severity-20270102-proof.json'
+TEMPO_PROOF_SHA256 = 'caf2d8fcb9817fa468a268dba93867ae02acd693678cdd9429ec5287d7184a2f'
 
 
 def module_identity(module):
@@ -188,11 +188,18 @@ def load_observability_context(profile, root=ROOT):
     elif profile in {'etcd', 'etcdctl', 'etcdutl'}:
         source = root / 'deployment/vendors/etcd/modules'
         required_inputs = {path.relative_to(root).as_posix() for path in source.rglob('*') if path.is_file()}
-        required_inputs.update({'deployment/vendors/etcd/source.lock.json', 'deployment/docker/Dockerfile.etcd'})
+        required_inputs.update({'deployment/vendors/etcd/source.lock.json', gateway.ETCD_RECIPE,
+                                'deployment/vendors/grpc-gateway/prepare.sh',
+                                'deployment/vendors/grpc-gateway/disable-method-override.patch'})
+        gateway.verify_build(root)
+        require(receipt['source_provenance']['gateway_mux_sha256'] == gateway.MUX,
+                'The etcd source graph must include the reviewed gateway patch')
     elif profile in {'prometheus', 'promtool'}:
         required_inputs = {'deployment/vendors/prometheus/go.mod', 'deployment/vendors/prometheus/go.sum',
                            'deployment/vendors/prometheus/source.lock.json', 'deployment/docker/Dockerfile.prometheus',
-                           'deployment/docker/Dockerfile.prometheus-direct-20261122'}
+                           'deployment/docker/Dockerfile.prometheus-direct-20261122',
+                           'deployment/vendors/prometheus/libopenapi-yaml-v4.patch',
+                           'deployment/vendors/prometheus/libopenapi.LICENSE'}
     elif profile == 'tempo':
         required_inputs = {'deployment/vendors/tempo/go.mod', 'deployment/vendors/tempo/go.sum',
                            'deployment/vendors/tempo/source.lock.json', 'deployment/docker/Dockerfile.tempo',
@@ -205,11 +212,6 @@ def load_observability_context(profile, root=ROOT):
         required_inputs.update(path.relative_to(root).as_posix() for path in source.iterdir() if path.is_file())
     require(required_inputs <= receipt['source_inputs'].keys(), 'A shipped observability source input is unbound')
     for name, expected in receipt['source_inputs'].items():
-        if name == gateway.ETCD_RECIPE and profile in {'etcd', 'etcdctl', 'etcdutl'}:
-            # Retain the pre-backport dependency graph as an independent baseline.
-            require(expected == gateway.PREVIOUS_ETCD, 'Unexpected previous etcd recipe')
-            gateway.verify_build(root)
-            expected = gateway.BUILD_INPUTS[name]
         require(shared.digest(shared.checked(root, name)) == expected, 'Current Go source input changed: ' + name)
     projection = gzip.decompress(graph_path.read_bytes())
     require(receipt['projection_sha256'] == spec['graph_sha256']

@@ -168,6 +168,43 @@
         "upstream_parent": "342372c5b4cc0c961af31f50bc7819bbbfe4785e",
         "upstream_mail_sha256": "2c2a48ed62307c0bddde95ee08f51b8becbd80cf54f42a602cc11a90a202bc7c",
         "origin": "Exact official maintenance production diff on the released 3.5.10 stable source; both pre/post source Git blobs matched with zero fuzz. No development version or handwritten changes."
+      },
+      {
+        "file": "CVE-2026-133887.patch",
+        "sha256": "c5df61ace7ffa7fa5888c00073403ea7dfebd49d27a83cd4919c2619d1bfd8ff",
+        "advisories": [
+          "CVE-2026-133887"
+        ],
+        "upstream": "https://github.com/openssl/openssl/commit/1de0360563458bbcef1f0411bef00824f04601e1",
+        "upstream_review_head": "1de0360563458bbcef1f0411bef00824f04601e1"
+      },
+      {
+        "file": "CVE-2026-72896.patch",
+        "sha256": "d5766465301e6dd7458a187e6ee4cdb73dfd3ad5c94d1c3347b5fda543aff332",
+        "advisories": [
+          "CVE-2026-72896"
+        ],
+        "upstream": "https://github.com/openssl/openssl/commit/9174ab1d126ac2b10b38c9ca825fa7330f4250f1",
+        "upstream_review_head": "9174ab1d126ac2b10b38c9ca825fa7330f4250f1"
+      },
+      {
+        "file": "CVE-2026-107495.patch",
+        "sha256": "3ca68559c0ce72dbfb9a66ef9a95c1ed9727db634ae230875d0f12f80e3b864f",
+        "advisories": [
+          "CVE-2026-107495"
+        ],
+        "upstream": "https://github.com/openssl/openssl/commit/f89bf3e87a0927178b054f1de40df9b84c83b2f2",
+        "upstream_review_head": "f89bf3e87a0927178b054f1de40df9b84c83b2f2"
+      },
+      {
+        "file": "CVE-2026-136763.patch",
+        "sha256": "613e19febc5b1caf040f128699d62fd6c3e312da48e3c1c9dac5bf74dbc5366f",
+        "advisories": [
+          "CVE-2026-136763"
+        ],
+        "upstream": "https://github.com/openssl/openssl/commit/03ac1828829ae7f5cc5a382cf91856ec474dd3b0",
+        "upstream_review_head": "03ac1828829ae7f5cc5a382cf91856ec474dd3b0",
+        "origin": "Official 3.5 maintenance change. The released source retains two older RFC references in comments."
       }
     ]
   }

@@ -43,7 +43,7 @@ class BackendWolfiContracts(unittest.TestCase):
         self.assertEqual(manifest['entries']['lib/security/cacerts']['target'], '/etc/ssl/certs/java/cacerts')
         self.assertEqual(profile['schema'], 'deepresearch-backend-wolfi-runtime-v1')
         self.assertEqual(profile['verified_native_identity_sha256'],
-                         '041248ddbb410113c821071d242504d9cd441f8368a481fbd1b1b7aca3383f91')
+                         '95dff1f7abff68fd01e88d3e12b552c47506afb6e95a11d21f275be17beecc97')
         self.assertEqual(set(build.SOURCE_PATHS), gate.SOURCE_PATHS)
 
     def test_exact_original_apko_receipt_at_both_build_paths(self):
@@ -316,7 +316,7 @@ class BackendWolfiContracts(unittest.TestCase):
         release = {**profile['expected_actual_signed_release_identity'], 'semanticVersion': 'synthetic',
                    'sourceRepo': 'https://example.invalid/synthetic', 'imageType': 'JRE'}
         a = {'name': 'synthetic', 'version': '21.0.13.1', 'type': 'binary', 'foundBy': 'java-jvm-cataloger',
-             'metadataType': 'java-jvm-installation', 'metadata': {'release': release},
+             'metadataType': 'java-jvm-installation', 'metadata': {'release': release, 'files': ['/etc/ssl/certs/java/cacerts']},
              'cpes': [{'cpe': profile['expected_declared_openjdk_cpe'], 'source': 'declared'}],
              'locations': [{'path': profile['jre_release_file']}], 'purl': 'pkg:generic/synthetic'}
         native_identity = gate.actual_cataloged_jvm_identity({'artifacts': [a]}, profile)
@@ -325,7 +325,9 @@ class BackendWolfiContracts(unittest.TestCase):
                                                                profile, native_identity))
         for full in ([], [unrelated], [a, a], [{**a, 'version':'different'}],
                      [{**a, 'locations': []}], [{**a, 'purl':'pkg:generic/other'}],
-                     [{**a, 'metadata': {'release': {**release, 'semanticVersion':'different'}}}]):
+                     [{**a, 'metadata': {'release': release}}],
+                     [{**a, 'metadata': {'release': release, 'files': ['/different/cacerts']}}],
+                     [{**a, 'metadata': {**a['metadata'], 'release': {**release, 'semanticVersion':'different'}}}]):
             with self.assertRaises(ValueError):
                 gate.require_same_actual_cataloged_jvm({'artifacts': full}, profile, native_identity)
         with self.assertRaises(ValueError):

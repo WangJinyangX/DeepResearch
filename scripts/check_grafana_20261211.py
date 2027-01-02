@@ -13,6 +13,7 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts import build_grafana_20261211 as runtime  # noqa: E402
+from scripts import check_minio_alpine_20261121 as shell_review  # noqa: E402
 from scripts import check_minio_os_20261113 as scans  # noqa: E402
 from scripts.check_native_jvm import validate_source  # noqa: E402
 from scripts.go_stdlib_rebuild_20261112 import require  # noqa: E402
@@ -20,7 +21,7 @@ from scripts.go_stdlib_rebuild_20261112 import require  # noqa: E402
 
 def load_proof(root=ROOT):
     proof = scans.read(root / runtime.REVIEW)
-    require(proof['schema'] == 'grafana-1328-exact-security-v1'
+    require(proof['schema'] == 'grafana-1329-exact-security-v1'
             and proof['version'] == runtime.VERSION and proof['revision'] == runtime.COMMIT
             and proof['binary_redistribution_approved'] is False,
             'Grafana security review identity differs')
@@ -43,7 +44,33 @@ def retained_source_findings(proof, root=ROOT):
         ('CVE-2026-97044', 'golang.org/x/net'), ('CVE-2026-97047', 'golang.org/x/net'),
         ('CVE-2026-116591', 'github.com/klauspost/compress'),
     } for row in retained['findings']), 'An unreviewed retained Grafana finding changed')
-    return retained['findings']
+    extra = [(advisory, target, group['package'], group['version'], group['severity'])
+             for group in retained['review_20270102']['groups']
+             for target in group['targets'] for advisory in group['ids']]
+    require(all(row[1] in paths for row in extra)
+            and inventory_digest(extra) == '937ac97e86b5ee58a3abf2f0d2941adfe3f8cc5cdfa129794158054c5454b537',
+            'Retained Grafana OTLP or Brotli findings differ')
+    return retained['findings'] + [
+        dict(id=advisory, target=target, package=package, version=version, severity=severity)
+        for advisory, target, package, version, severity in extra
+    ]
+
+
+def inventory_digest(rows):
+    return hashlib.sha256(json.dumps(sorted(rows), separators=(',', ':')).encode()).hexdigest()
+
+
+def verify_rebuilt_modules(sbom, proof):
+    modules = proof['retained_source_inputs']['review_20270102']['rebuilt_modules']
+    expected = [(path, row['package'], row['version']) for row in modules for path in row['paths']]
+    names = {row['package'] for row in modules}
+    actual = [(loc['path'].removeprefix('/'), artifact['name'], artifact['version'])
+              for artifact in sbom['artifacts'] if artifact['type'] == 'go-module' and artifact['name'] in names
+              for loc in artifact['locations']]
+    require(inventory_digest(expected) == '2e4f9a457d8b8dcd45766f1b9d81916fa4822ef98ab11888cae96a89db912eef'
+            and {row[0] for row in expected} == proof['native_sha256'].keys()
+            and sorted(actual) == sorted(expected),
+            'Rebuilt Grafana OTLP or Brotli module inventory differs')
 
 
 def graph_fingerprint(packages):
@@ -68,6 +95,7 @@ def verify_payload(path, proof, graph_output=None):
             with image.extractfile(name) as asset:
                 files[name] = hashlib.file_digest(asset, 'sha256').hexdigest()
         runtime.verify_csv_assets(files)
+        runtime.verify_shell_payload(image)
         for name, expected in {**proof['native_sha256'], 'bin/busybox': proof['busybox_sha256']}.items():
             with image.extractfile(name) as binary:
                 require(hashlib.file_digest(binary, 'sha256').hexdigest() == expected,
@@ -83,8 +111,8 @@ def verify_payload(path, proof, graph_output=None):
     native = json.loads(info)
     versions = {d['Path']: d['Version'] for d in native['Deps'] if not d.get('Replace')}
     require(native['GoVersion'] == 'go1.27.5'
-            and versions.get('golang.org/x/net') == 'v0.64.0'
-            and versions.get('golang.org/x/crypto') == 'v0.60.0'
+            and versions.get('golang.org/x/net') == 'v0.65.0'
+            and versions.get('golang.org/x/crypto') == 'v0.61.0'
             and versions.get('github.com/klauspost/compress') == 'v1.20.3'
             and versions.get('github.com/openfga/openfga') == 'v1.23.0',
             'Grafana compiler or required fixed library differs')
@@ -118,20 +146,22 @@ def assess(args):
             and scans.row_counter(trivy_rows) == scans.row_counter(proof['trivy_findings']),
             'Complete Grafana Trivy inventory or raw finding tuples changed')
     validate_source(sbom, inspect)
+    verify_rebuilt_modules(sbom, proof)
     config = base64.b64decode(sbom['source']['metadata']['config'], validate=True)
     require('sha256:' + hashlib.sha256(config).hexdigest() == receipt['config_digest']
             and runtime.runtime_config(json.loads(config)['config']) == receipt['runtime_config']
             and grype['source']['target']['imageID'] == receipt['config_digest']
-            and grype['descriptor']['name'] == 'grype' and grype['descriptor']['version'] == '0.121.0'
             and grype['descriptor']['db']['status']['valid'] is True
             and not grype.get('ignoredMatches') and not grype.get('errors'),
             'Grafana Grype scan is incomplete, filtered or bound to another image')
-    require(scans.scanner_controls(grype, sbom) == proof['scanner_controls'],
+    require(scans.current_scanner_controls(grype, sbom) == proof['scanner_controls'],
             'Full native scanner controls differ')
     scans.bind_matches(grype, sbom)
     grype_rows = scans.grype_rows(grype)
     require(scans.row_counter(grype_rows) == scans.row_counter(proof['grype_findings']),
             'Complete Grafana Grype finding tuples changed')
+    shell_review.verify_grype_rows([row for row in grype_rows
+                                   if row['package'] in ('busybox', 'busybox-binsh')])
     for row in trivy_rows:
         fix = proof['tempo_fixes'][row['id']]
         require(row['package'] == 'github.com/grafana/tempo'

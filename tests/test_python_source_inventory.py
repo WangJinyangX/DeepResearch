@@ -37,10 +37,22 @@ def scan():
 def test_complete_source_inventories_preserve_raw_report(scan):
     original = deepcopy(scan)
     assert verify_source_inventory(ROOT, scan) == {
-        "uv.lock": "8af00907c97e2a52910a5035528338a978b2dcfe9ebe0c01124f25c28e50ae3e",
+        "uv.lock": "90c7fc8504ddec52bb3f5d509e2883b7365b292c532384f453de580e28e5e84b",
         CARGO: "20933bf69d09669121d409320e16abf433f7116f99d63a72e299002c7fb5f3a0",
     }
     assert scan == original
+
+
+@pytest.mark.parametrize("name, old_version", [
+    ("cryptography", "50.0.1"),
+    ("pydantic", "2.13.5"), ("pydantic-core", "2.46.5"), ("ruff", "0.16.6"),
+])
+def test_matching_identity_from_previous_lock_is_rejected(scan, name, old_version):
+    package = next(p for p in scan["Results"][0]["Packages"] if p["Name"] == name)
+    identity = f"{name}@{old_version}"
+    package.update(Version=old_version, ID=identity, Identifier={"PURL": f"pkg:pypi/{identity}"})
+    with pytest.raises(ValueError, match="inventory"):
+        verify_source_inventory(ROOT, scan)
 
 
 @pytest.mark.parametrize("index, name", [

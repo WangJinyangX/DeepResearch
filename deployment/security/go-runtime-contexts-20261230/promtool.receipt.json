@@ -1,0 +1,53 @@
+{
+  "profile": "promtool",
+  "source_inputs": {
+    "deployment/docker/Dockerfile.prometheus": "845af2fe27816fc3c11931ccfc14928a66d1aa578f31babc52a93a8a946b3d4e",
+    "deployment/docker/Dockerfile.prometheus-direct-20261122": "cd032a8373a765495050de58aaaf054a77ea1fad7a79a9592c1129a959376e50",
+    "deployment/vendors/prometheus/go.mod": "a69fd0eccdbb34df80543a87c5690dedff698f90c2c4c52daec377bf70c94a3e",
+    "deployment/vendors/prometheus/go.sum": "cb87227b288f4cc9d18e7abbcd47836aef93be03870f0475a3e45313ceb70032",
+    "deployment/vendors/prometheus/source.lock.json": "dc912a3ae4cdbfbd6684e38684a22afafa4e61a71b5686798af672cd7a097055",
+    "deployment/vendors/prometheus/libopenapi.LICENSE": "7c119da422b6d9c6498f2df86d4fd6935f5b2b32d92df640ad8e9b60a8c3dac6",
+    "deployment/vendors/prometheus/libopenapi-yaml-v4.patch": "92674525bd4a207b222fc8b3307332a7c8fb5bc23c3899bdda4888a686528ccb"
+  },
+  "source_provenance": {
+    "Path": "github.com/prometheus/prometheus",
+    "Version": "v0.315.1",
+    "Sum": "h1:ZXaNKyUO5szJhhw7gKiP6b2jpx1QkS0S3CI1R1bPqIA=",
+    "GoModSum": "h1:6ISUXTjRxj9U2d8ssng8khR1b2dDJ+MpftZD190149I=",
+    "Origin": {
+      "VCS": "git",
+      "URL": "https://github.com/prometheus/prometheus",
+      "Hash": "bae3eced0a5369e050e83ea73bc381d7c4b1a719",
+      "Ref": "refs/tags/v0.315.1"
+    },
+    "ui_sha256": "adf30f35abf0d23ffd25616afe75d1966a7ceb18ddad4161fe8ad76e28f2b48f"
+  },
+  "command": [
+    "go",
+    "list",
+    "-deps",
+    "-json",
+    "-mod=readonly",
+    "-buildvcs=false",
+    "-tags=netgo,builtinassets",
+    "./cmd/promtool"
+  ],
+  "environment": {
+    "GOOS": "linux",
+    "GOARCH": "amd64",
+    "GOAMD64": "v1",
+    "CGO_ENABLED": "0",
+    "GOWORK": "off",
+    "GOTOOLCHAIN": "go1.27.5"
+  },
+  "compiler": "go version go1.27.5 windows/amd64",
+  "exit_code": 0,
+  "raw_sha256": "f84658985886f714766261d6d4965ddd5b1a555e93de50f6e08ba5633ce807f8",
+  "raw_bytes": 8860119,
+  "projection_sha256": "e09897178c1aab3e5fb9a8c9d8d983c2f239099e874df162416ae31f9941a39a",
+  "projection_raw_sha256": "9a766799b19420c02dbaca630cc9663f5ab653bb09a2d1e2008fad09badfb14a",
+  "package_count": 1373,
+  "raw_graph_modified": false,
+  "projection_preserves_all_packages_imports_and_module_identities": true,
+  "projection_entry_metadata_preserved": true
+}

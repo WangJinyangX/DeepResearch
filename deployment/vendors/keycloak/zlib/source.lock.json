@@ -7,7 +7,7 @@
     "version": "1.4",
     "license": "Zlib"
   },
-  "build_base": "registry.access.redhat.com/ubi9/ubi@sha256:3c3fa194551e503333f03a017bf418fc1f658545db1e2df1e58ccc67e203c324",
+  "build_base": "registry.access.redhat.com/ubi9/ubi:9.9@sha256:68cb9b63bd19260a232c95dd24878dbe663b3f813b202701789698c850886cb2",
   "runtime_abi": "Linux/amd64 UBI9 glibc2.34, libz.so.1",
   "package": "zlib-1.4-1.deepresearch.el9.x86_64",
   "vendor_signature_claim": false,

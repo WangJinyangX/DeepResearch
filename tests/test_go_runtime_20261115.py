@@ -1,12 +1,65 @@
 from copy import deepcopy
+import json
 
 import pytest
 
 from scripts import check_go_runtime_20261115 as gate
 
 
+def test_collector_source_lock_matches_the_current_graph_inputs():
+    receipt, _ = gate.load_observability_context('otel')
+    inputs = receipt['source_inputs']
+    vendor = 'deployment/vendors/otel-collector/'
+    lock = json.loads((gate.ROOT / vendor / 'source.lock.json').read_bytes())
+    assert lock['recipe_path'] == 'deployment/docker/Dockerfile.otel-collector'
+    assert lock['recipe_sha256'] == inputs[lock['recipe_path']]
+    for name, digest in lock['files'].items():
+        if name.startswith('source/'):
+            assert inputs[vendor + name] == digest
+
+
+def test_prometheus_embedded_ui_and_yaml_compatibility_patch():
+    receipt, graph = gate.load_observability_context('prometheus')
+    inputs = receipt['source_inputs']
+    vendor = 'deployment/vendors/prometheus/'
+    lock = json.loads((gate.ROOT / vendor / 'source.lock.json').read_bytes())
+    assert 'embed' in graph['github.com/prometheus/prometheus/web/ui']['Imports']
+    module = graph['github.com/pb33f/libopenapi/datamodel/high/v3']['Module']
+    patch = lock['libopenapi_yaml_v4']
+    assert module['Path'] + '@' + module['Version'] == patch['module']
+    assert graph['go.yaml.in/yaml/v4']['Module']['Version'] == 'v4.0.0'
+    assert inputs[vendor + 'libopenapi-yaml-v4.patch'] == patch['patch_sha256']
+    assert inputs[vendor + 'libopenapi.LICENSE'] == patch['license_sha256']
+    tool, tool_graph = gate.load_observability_context('promtool')
+    assert tool['source_inputs'] == inputs
+    assert 'github.com/pb33f/libopenapi/datamodel/high/v3' not in tool_graph
+
+
 def test_tempo_supplement_matches_current_review():
-    gate.load_tempo_proof()
+    proof = gate.load_tempo_proof()
+    receipt, _ = gate.load_observability_context("tempo")
+    assert proof["production_context"] == {
+        "raw_sha256": receipt["raw_sha256"],
+        "raw_bytes": receipt["raw_bytes"],
+    }
+
+
+def test_tempo_vcs_stamp_must_match_the_source_used_for_the_graph():
+    receipt, graph = gate.load_observability_context('tempo')
+    path = 'github.com/grafana/tempo/cmd/tempo'
+    # A shallow checkout of the annotated tag produced this pseudo-version.
+    native = {
+        'Path': path, 'GoVersion': 'go1.27.5', 'Deps': [],
+        'Main': {'Path': 'github.com/grafana/tempo', 'Version': 'v0.0.0-20261021135948-f317720e7e51+dirty'},
+        'Settings': [{'Key': 'GOOS', 'Value': 'linux'}, {'Key': 'GOARCH', 'Value': 'amd64'},
+                     {'Key': 'CGO_ENABLED', 'Value': '0'},
+                     {'Key': 'vcs.revision', 'Value': 'f317720e7e5191a7f282e8f7d6fe5387ae6015b4'}],
+    }
+    entry = {path: {'Name': 'main', 'Module': graph[path]['Module']}}
+    gate.verify_graph(native, receipt, entry)
+    native['Settings'][-1]['Value'] = '0' * 40
+    with pytest.raises(ValueError, match='VCS stamp differs'):
+        gate.verify_graph(native, receipt, entry)
 
 
 @pytest.fixture

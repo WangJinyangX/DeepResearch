@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:0.13.6@sha256:af22a52f5eafef3d78e551599d405c02df61919d18028f0cea8eda93bc9986d0 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:e792ab3d241a468a4fd7519ddbbebe66b49b5f365771716ea688ad40b6c6f1c2 AS runtime-base
 FROM scratch AS agent-native-sources
 ADD --checksum=sha256:a99e5beb8f568765d191f3d0d074cf6b60d2c89dec84f2f4bb70573e52e0a835 https://deb.debian.org/debian/pool/main/g/glibc/glibc_2.43-7.dsc /glibc_2.43-7.dsc
@@ -9,41 +9,52 @@ ADD --checksum=sha256:e162a5ef3f0077ecae598c6556908d2ab80841532df3398072a96a6df6
 ADD --checksum=sha256:31cbab4bafa48aa1c540497bd8098cbcf98e673778f927651ed944709f687781 https://ftp.debian.org/debian/pool/main/g/gcc-14/gcc-14_14.2.0-19.debian.tar.xz /gcc-14_14.2.0-19.debian.tar.xz
 ADD --checksum=sha256:809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03 https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz /openssl.tar.gz
 
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS native-toolchain
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential binutils bison gawk dpkg-dev texinfo python3 ca-certificates \
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS native-toolchain
+RUN apt-get -o APT::Update::Error-Mode=any update \
+    && apt-get install -y --no-install-recommends build-essential linux-libc-dev binutils bison gawk dpkg-dev texinfo python3 ca-certificates \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' linux-libc-dev)" ge 6.12.123-1 \
     && test "$(gcc -dumpfullversion)" = 14.2.0 && rm -rf /var/lib/apt/lists/*
 ENV SOURCE_DATE_EPOCH=1794873600 TZ=UTC LC_ALL=C
 
 # Build only the shared library with Debian flags and the pinned production changes.
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS sqlite-security
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS sqlite-security
 ENV SOURCE_DATE_EPOCH=1794873600 TZ=UTC LC_ALL=C
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential tcl8.6-dev pkg-config patch xz-utils \
+RUN apt-get -o APT::Update::Error-Mode=any update \
+    && apt-get install -y --no-install-recommends build-essential linux-libc-dev tcl8.6-dev pkg-config patch xz-utils \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' linux-libc-dev)" ge 6.12.123-1 \
     && test "$(gcc -dumpfullversion)" = 14.2.0
 WORKDIR /src
 ADD --checksum=sha256:6d39ea6d031ff37fbc48a1bd3e589f046b745700db0b806b4cf04f2231179f00 https://snapshot.debian.org/file/388993319559627352c5ff1b6c8f9e47f5ba45da /inputs/source.tar.xz
 ADD --checksum=sha256:3e2dcb4472f49f0407e93cbfe2854972e5f8d261ac1923dfec18024388542e93 https://snapshot.debian.org/file/dad3c90e291fc174de9cad019d2b64df5e6fef0b /inputs/sqlite3_3.55.0-1.debian.tar.xz
-COPY deployment/vendors/sqlite-3.55.0/fts5-production.patch /inputs/
+COPY deployment/vendors/sqlite-3.55.0/fts5-production.patch deployment/vendors/sqlite-3.55.0/maintenance.patch /inputs/
 RUN tar -xf /inputs/source.tar.xz --strip-components=1 \
     && tar -xf /inputs/sqlite3_3.55.0-1.debian.tar.xz \
     && for p in $(grep '^[^#]' debian/patches/series); do patch --fuzz=0 -p1 < "debian/patches/$p" || exit 1; done \
-    && echo '9cddd413b240f8dbffff806a7ae7595c7db48a129e6519474e68abed5046c64a  /inputs/fts5-production.patch' | sha256sum -c - \
+    && echo '1ccef46fccb3f3bd4be13722192b3074d509515aeceb543988735dd4d4fc149c  /inputs/fts5-production.patch' | sha256sum -c - \
     && patch --fuzz=0 -p1 < /inputs/fts5-production.patch \
+    && echo '5f940516cdaa38ea6052023fa9284a12cdfdf4f6a9769d8f8d2eb7eee0a7a5a6  /inputs/maintenance.patch' | sha256sum -c - \
+    && patch --fuzz=0 -p1 < /inputs/maintenance.patch \
     && printf '%s\n' \
-         'feec7cac35969e1614c154f71865b5206efe804c9932aa573240e16a495bd21c  ext/fts5/fts5Int.h' \
+         '4defb9f3fa039cc95a95746983bdd6b9f111b44d0b386f4e8ffa346219d39db7  ext/fts3/fts3_write.c' \
+         '53522694d3bf07d42ad1f744833bf5c2ddce73dc8d2b87be08b7ca4ef5efa899  ext/fts5/fts5Int.h' \
          '9179e2f6e9b2faf3466c072e9f83da0f68811a21e05fb0d503c4b617bf10eb75  ext/fts5/fts5_buffer.c' \
          '5af01ac83d1eccb04bab4713b7fbdcaebf1349f50245e9b632051defc6dcb049  ext/fts5/fts5_config.c' \
          'e73efb77ceedeecb251067e643e78bafd974f9f7e3045e2887e0061d1030cf26  ext/fts5/fts5_expr.c' \
-         '47ddfb98f4af7e8a0bd663ba202f6a1e50037813c0739e50448f87dcf9f4880f  ext/fts5/fts5_index.c' \
-         '1c0eb84f5de4b2d54b5706d62d6f95713a6bbff8e9d8e145c52356a255fa53cf  ext/fts5/fts5_main.c' \
+         '01fd67cf056368faa65b824c3ccafbde817709059758ac886f90e47f622b0aa2  ext/fts5/fts5_index.c' \
+         '7a0df83fa717c7ac952b796eb13a2886130491548df677780407a4e3b7776c2d  ext/fts5/fts5_main.c' \
+         '493867a247b4a4d9b11b692deb5983ff6937f939803b33e18abe437b8a481a63  ext/fts5/fts5_storage.c' \
+         '982545d56c222963e5de15513868d7ba7c12d746c90d2a8663470c663ba43b27  ext/fts5/fts5_vocab.c' \
+         '66e11a8cd8de8a4a5244a77b212c4436eabcd64307dfe78dd835751a2f455cfd  ext/rtree/rtree.c' \
+         'f6923b8a8d3ca5b4af0bf3383e41abd15fbd2663777edc7ef69456e13e95ff49  src/delete.c' \
+         'fbf9ab47fdce404f2a5240b4d2b83fef93d18084578cb0f796027095b2e9c1f1  src/expr.c' \
+         'b40c7b1757466bff9b3c188c2f70ff3c779b1fbe7df157be9031f0f3bb6fc418  src/json.c' \
        | sha256sum -c -
 RUN sed '/^\s*dh_testdir$/d' debian/rules > /tmp/library.mk \
     && printf '\nshared: configure\n\t$(MAKE) -C debian/8.6 -j2 libsqlite3.so\n' >> /tmp/library.mk \
     && make -f /tmp/library.mk TCLV_SECONDARY= shared \
     && install -D -m 0644 debian/8.6/libsqlite3.so /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
     && strip --strip-unneeded /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
-    && echo '68135083a8018d23af81891e1bf39f4947d2a920704d9c47796abc39093643f2  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
+    && echo '4d2f168bac45565b18497d9d76d78cc9a49d24369dc295c969860a8d0b666b05  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
 
 FROM native-toolchain AS glibc-security
 COPY --from=agent-native-sources /glibc_2.43-7.dsc /glibc_2.43.orig.tar.xz /glibc_2.43-7.debian.tar.xz /inputs/
@@ -91,17 +102,32 @@ RUN echo '7db1e202cce66617e9134a662c877a3a773de5b612fd52179815877e0ecfb847  /inp
     && install -D -m 0644 /src/COPYING3 /out/usr/share/licenses/gcc-source/COPYING3 \
     && install -D -m 0644 /src/COPYING.RUNTIME /out/usr/share/licenses/gcc-source/COPYING.RUNTIME
 
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS openssl-security
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS openssl-security
 # The fixed 3.5.10 release includes the preceding 3.5 fixes.
 COPY --from=agent-native-sources /openssl.tar.gz /tmp/openssl.tar.gz
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential perl && rm -rf /var/lib/apt/lists/*
-COPY deployment/vendors/agent-native-20261122/CVE-2026-95690.patch deployment/vendors/agent-native-20261122/CVE-2026-121481.patch deployment/vendors/agent-native-20261122/CVE-2026-120664.patch /patches/
+RUN apt-get -o APT::Update::Error-Mode=any update \
+    && apt-get install -y --no-install-recommends build-essential linux-libc-dev perl \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' linux-libc-dev)" ge 6.12.123-1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY deployment/vendors/agent-native-20261122/CVE-2026-95690.patch deployment/vendors/agent-native-20261122/CVE-2026-121481.patch deployment/vendors/agent-native-20261122/CVE-2026-120664.patch deployment/vendors/agent-native-20261122/CVE-2026-133887.patch deployment/vendors/agent-native-20261122/CVE-2026-72896.patch deployment/vendors/agent-native-20261122/CVE-2026-107495.patch deployment/vendors/agent-native-20261122/CVE-2026-136763.patch /patches/
 WORKDIR /src
 RUN echo '809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  /tmp/openssl.tar.gz' | sha256sum -c - \
     && tar -xzf /tmp/openssl.tar.gz --strip-components=1 \
     && patch -p1 --fuzz=0 < /patches/CVE-2026-95690.patch \
     && patch -p1 --fuzz=0 < /patches/CVE-2026-121481.patch \
     && patch -p1 --fuzz=0 < /patches/CVE-2026-120664.patch \
+    && patch -p1 --fuzz=0 < /patches/CVE-2026-133887.patch \
+    && patch -p1 --fuzz=0 < /patches/CVE-2026-72896.patch \
+    && patch -p1 --fuzz=0 < /patches/CVE-2026-107495.patch \
+    && patch -p1 --fuzz=0 < /patches/CVE-2026-136763.patch \
+    && printf '%s\n' \
+         'fecae64f51bfe03af5460e84d94a0e33bbfb404c3148935611b55aaea9c36ebf  crypto/rsa/rsa_ossl.c' \
+         '302d3087dbacf37ae85fca1d7e6685fe7941fd83972123f91d68f4717fd62508  providers/implementations/ciphers/cipher_aes_ccm_hw_s390x.inc' \
+         'c903d5754868133c9f0836486e015c0d1454ba96b46ac4ae93b49d7aee149b89  providers/implementations/ciphers/ciphercommon_ccm.c' \
+         '0cf00ea9f3599b04b46c58b93762bf262bda7e3ac93120259caa5f45e5544df9  providers/implementations/ciphers/ciphercommon_ccm_hw.c' \
+         'b8896e45ad51a717e1e781e6fbeb605bf62f56b2b4d8dee2733b484a4af1f672  providers/implementations/include/prov/ciphercommon_ccm.h' \
+         '76947587a096f3066f1270a6af9a4b09d7400caed53d459fad5f764fb2fe07c0  ssl/statem/statem_lib.c' \
+       | sha256sum -c - \
     && ./Configure linux-x86_64 shared no-tests --prefix=/usr --libdir=lib/x86_64-linux-gnu --openssldir=/usr/lib/ssl \
     && SOURCE_DATE_EPOCH=1794873600 make -j4 build_libs \
     && strip --strip-unneeded libcrypto.so.3 libssl.so.3 \
@@ -113,7 +139,19 @@ RUN echo '809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  /tmp
     && cd /out && sha256sum usr/lib/x86_64-linux-gnu/libcrypto.so.3 usr/lib/x86_64-linux-gnu/libssl.so.3 > usr/share/deepresearch/openssl-libraries.sha256
 # DockerHub3.11.18 tags were not published at verification time. Build the
 # official signed CPython release using its pinned upstream slim recipe.
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS python-security
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS python-toolchain
+# Keep the compiler packages inspectable before CPython removes its build dependencies.
+RUN apt-get -o APT::Update::Error-Mode=any update \
+    && apt-get install -y --no-install-recommends ca-certificates netbase tzdata \
+    && apt-mark showmanual > /tmp/python-runtime-packages \
+    && apt-get install -y --no-install-recommends \
+        dpkg-dev g++ gcc gnupg libbluetooth-dev libbz2-dev libc6-dev libdb-dev libffi-dev \
+        libgdbm-dev liblzma-dev libncursesw5-dev libreadline-dev libsqlite3-dev libssl-dev \
+        make tk-dev uuid-dev wget xz-utils zlib1g-dev linux-libc-dev \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' linux-libc-dev)" ge 6.12.123-1 \
+    && apt-get dist-clean
+
+FROM python-toolchain AS python-security
 # CPython embeds its compiler date in the shared library. Pin it for the runtime byte check.
 ARG PYTHON_BUILD_JOBS=4
 ARG SOURCE_DATE_EPOCH=1794873600
@@ -131,7 +169,7 @@ FROM scratch AS meteor-tools
 ADD --checksum=sha256:e74edd2cf7d0f1f1383b4f00eb90c843750bc489e2ccf7214e6476678a907425 https://static.rust-lang.org/dist/2026-04-16/cargo-1.95.0-x86_64-unknown-linux-gnu.tar.xz /tools/cargo-1.95.0-x86_64-unknown-linux-gnu.tar.xz
 ADD --checksum=sha256:047ea7098803d3500fa1072e9cee5392697e21525559e4458128a2bf874aa382 https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-x86_64-unknown-linux-gnu.tar.xz /tools/rust-std-1.95.0-x86_64-unknown-linux-gnu.tar.xz
 ADD --checksum=sha256:8426a3d170a5879f5682f5fbdd024a1779b3951e7baba685af2d6dc32a6dfc15 https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-x86_64-unknown-linux-gnu.tar.xz /tools/rustc-1.95.0-x86_64-unknown-linux-gnu.tar.xz
-ADD --checksum=sha256:837db2f4d93d4899c3ac393fb3cc9eebf35b6002336e5d574f4a4fb6c49fe283 https://files.pythonhosted.org/packages/0a/dc/e77f490557cb5e045a75c3d18a7965425ac576235c970dfff4d903eb2c74/maturin-1.16.0-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl /tools/maturin-1.16.0-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl
+ADD --checksum=sha256:9b00f3605010486727a61e13927c01ea67f2028a1af50c6f72624c4726a4104f https://files.pythonhosted.org/packages/dd/7f/108d9e0315119c8fb771d96ed4c883007ef539c26cb8348c8e4771c20ee2/maturin-1.17.3-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl /tools/maturin-1.17.3-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl
 
 FROM native-toolchain AS python-deps
 COPY --from=python-security /usr/local/ /usr/local/
@@ -174,8 +212,7 @@ RUN apt-get update && apt-get upgrade -y \
     && cd /tmp && apt-get download ca-certificates=20250419+deb13u1 \
     && echo 'c10585ac22c7f617a73d394eea29ba71d0356f350ae973b19043d1b017f80f54  ca-certificates_20250419+deb13u1_all.deb' | sha256sum -c - \
     && apt-get install -y --no-install-recommends /tmp/ca-certificates_20250419+deb13u1_all.deb \
-    && update-ca-certificates --fresh && rm -rf /var/lib/apt/lists/* \
-    && python -m pip uninstall -y pip setuptools wheel
+    && update-ca-certificates --fresh && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH" DATA_DIR=/data
 COPY --from=python-deps /opt/venv/ /opt/venv/

@@ -237,3 +237,40 @@ def test_reduced_catalogers_are_not_a_full_native_scan(actual_controls):
     actual_controls['sbom']['descriptor']['configuration']['catalogers']['requested'] = {'default': ['java']}
     with pytest.raises(ValueError, match='default Syft'):
         gate.scanner_controls(actual_controls['grype'], actual_controls['sbom'])
+
+
+@pytest.fixture
+def current_controls(actual_controls):
+    actual_controls['grype']['descriptor'].update(name='grype', version='0.124.0')
+    actual_controls['sbom']['descriptor']['version'] = '1.58.0'
+    actual_controls['sbom']['schema']['version'] = '16.1.13'
+    return actual_controls
+
+
+def test_current_scanners_enforce_the_same_full_selection(current_controls):
+    report, sbom = current_controls['grype'], current_controls['sbom']
+    assert gate.current_scanner_controls(report, sbom)['matching_kernel_header_packages'] == 0
+    with pytest.raises(ValueError, match='default Syft'):
+        gate.scanner_controls(report, sbom)
+
+
+@pytest.mark.parametrize('change', ['grype', 'syft', 'schema', 'catalogers', 'ignore', 'headers', 'filter'])
+def test_current_scanners_reject_mixed_releases_and_incomplete_selection(current_controls, change):
+    report, sbom = current_controls['grype'], current_controls['sbom']
+    settings = report['descriptor']['configuration']
+    if change == 'grype':
+        report['descriptor']['version'] = '0.121.0'
+    elif change == 'syft':
+        sbom['descriptor']['version'] = '1.55.0'
+    elif change == 'schema':
+        sbom['schema']['version'] = '16.1.11'
+    elif change == 'catalogers':
+        sbom['descriptor']['configuration']['catalogers']['requested'] = {'default': ['java']}
+    elif change == 'ignore':
+        settings['ignore'].append(copy.deepcopy(settings['ignore'][0]))
+    elif change == 'headers':
+        sbom['artifacts'].append({'name': 'kernel-headers', 'type': 'rpm'})
+    else:
+        settings['only-fixed'] = True
+    with pytest.raises(ValueError):
+        gate.current_scanner_controls(report, sbom)

@@ -44,7 +44,7 @@ def assert_locked_bootstrap(steps):
         assert setup[0][1].get('if') == sync[0][1].get('if')
         if builder.get('if'):
             assert builder['if'] in {"matrix.source_build_profile == 'grafana-source-20261114'",
-                                     "matrix.source_build_profile == 'grafana-source-20261222'",
+                                     "matrix.source_build_profile == 'grafana-source-20270102'",
                                      "matrix.artifact == 'grafana' && matrix.source_build_profile != ''",
                                      "matrix.source_build_profile == 'minio-alpine-source-20261121'",
                                      "matrix.source_build_profile == 'minio-otel-source-20261115'"}
@@ -85,3 +85,15 @@ def test_missing_or_unlocked_bootstrap_and_discarded_failure_logs_are_rejected(m
                 step['if'] = 'success()'
     with pytest.raises(AssertionError):
         assert_locked_bootstrap(steps)
+
+
+@pytest.mark.parametrize(('workflow', 'job'), [*JOBS, ('security.yml', 'application-image-scan')])
+def test_minio_build_receipts_are_retained_even_after_a_failed_transfer(workflow, job):
+    steps = steps_for(workflow, job)
+    build = next(i for i, step in enumerate(steps)
+                 if 'scripts/build_minio_alpine_20261121.py' in step.get('run', ''))
+    paths = {path for step in steps[build + 1:]
+             if step.get('uses', '').startswith('actions/upload-artifact@') and step.get('if') == 'always()'
+             for path in step['with']['path'].splitlines()}
+    for stage in ('curl', 'shell'):
+        assert f'.cache/eval/minio-alpine-build/{stage}-input-receipts/**/*.json' in paths

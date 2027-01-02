@@ -12,6 +12,11 @@ IDENTITY = 'deployment/security/milvus-noble-20261224-identity.json'
 IDENTITY_SHA256 = '10457d3815800e9782482053f48fe23800cb828c3a33459d2aa6fc15e5315575'
 CURL_IDENTITY = 'deployment/security/milvus-noble-20261225-shared-curl-identity.json'
 CURL_IDENTITY_SHA256 = '07fed04fc1fde75b607511d1ba7e1e0c590e6b588489f9dc5ae68a568cf39f55'
+CURL_REFRESH = 'deployment/security/milvus-noble-20261230-shared-curl-identity.json'
+CURL_REFRESH_SHA256 = '942917e9c9ed7a3be8e425c9a1b48b020bf5d4a8aec90f99c3281f016356c31c'
+CURL_INPUTS = 'deployment/security/milvus-noble-20270102-shared-curl-inputs.json'
+CURL_INPUTS_SHA256 = '9790d29fe21cef0867dc0b75f32c6d409d9535d642a9a965ef9d967779ee7b50'
+CURL_SHELL_PATCH = 'deployment/vendors/minio/busybox-wget.patch'
 CURL_NOBLE_RECIPE = 'deployment/docker/Dockerfile.milvus-noble-20261122'
 CURL_MINIO_RECIPE = 'deployment/docker/Dockerfile.minio-alpine-20261121'
 CURL_MINIO_BUILDER = 'scripts/build_minio_alpine_20261121.py'
@@ -80,7 +85,20 @@ def load_current_curl_identity(root, identity, *, prior_curl_sha256):
             and SHA256.fullmatch(record['current_curl_sha256'])
             and record['current_curl_sha256'] != prior_curl_sha256,
             'The shared curl continuation must preserve the exact historical source and original policy')
-    return record
+    updated = (root / CURL_REFRESH).read_bytes()
+    require(_hash(updated) == CURL_REFRESH_SHA256, 'The exact Alpine curl rebuild identity changed')
+    refresh = json.loads(updated)
+    require(refresh['previous_shared_curl_identity_sha256'] == CURL_IDENTITY_SHA256
+            and refresh['previous_noble_recipe_sha256'] == record['current_noble_recipe_sha256']
+            and refresh['previous_curl_sha256'] == record['current_curl_sha256']
+            and refresh['official_source'] == record['official_source']
+            and refresh['current_curl_version'] == record['current_curl_version']
+            and refresh['current_curl_bytes'] == record['current_curl_bytes']
+            and refresh['current_curl_sha256'] == refresh['source_stage']['outputs_sha256']['build/curl/src/curl']
+            and refresh['current_curl_sha256'] != record['current_curl_sha256']
+            and refresh['risk_acceptance'] is refresh['new_dispositions_approved'] is False,
+            'The Alpine rebuild must preserve the prior exact shared curl identity and policy')
+    return refresh
 
 
 def verify_current_curl_inputs(root, record):
@@ -93,8 +111,16 @@ def verify_current_curl_inputs(root, record):
             and current.count(previous_digest) == 0
             and _hash(current.replace(current_digest, previous_digest, 1)) == record['previous_noble_recipe_sha256'],
             'The precise historical-to-current shared curl recipe transition changed')
-    require(_hash((root / CURL_MINIO_RECIPE).read_bytes()) == record['shared_minio_source_recipe_sha256']
-            and _hash((root / CURL_MINIO_BUILDER).read_bytes()) == record['shared_minio_builder_sha256'],
+    raw = (root / CURL_INPUTS).read_bytes()
+    require(_hash(raw) == CURL_INPUTS_SHA256, 'The shared curl input record changed')
+    inputs = json.loads(raw)
+    require(inputs['previous_shared_curl_identity_sha256'] == CURL_REFRESH_SHA256
+            and inputs['current_curl_sha256'] == inputs['measurement']['outputs_sha256']['build/curl/src/curl']
+            == record['current_curl_sha256']
+            and inputs['risk_acceptance'] is inputs['new_dispositions_approved'] is False
+            and _hash((root / CURL_SHELL_PATCH).read_bytes()) == inputs['shell_patch_sha256']
+            and _hash((root / CURL_MINIO_RECIPE).read_bytes()) == inputs['shared_minio_source_recipe_sha256']
+            and _hash((root / CURL_MINIO_BUILDER).read_bytes()) == inputs['shared_minio_builder_sha256'],
             'The exact shared curl source recipe or build receipt verification changed')
 
 

@@ -413,10 +413,20 @@ def bind_matches(grype, sbom):
 
 
 def scanner_controls(grype, sbom):
+    return _scanner_controls(grype, sbom, '1.55.0', '16.1.11')
+
+
+def current_scanner_controls(grype, sbom):
+    common.require(grype['descriptor']['name'] == 'grype' and grype['descriptor']['version'] == '0.124.0',
+                   'The current Grype scanner changed')
+    return _scanner_controls(grype, sbom, '1.58.0', '16.1.13')
+
+
+def _scanner_controls(grype, sbom, version, schema):
     descriptor = sbom['descriptor']
     configuration = descriptor['configuration']
-    common.require(descriptor['name'] == 'syft' and descriptor['version'] == '1.55.0'
-                   and sbom['schema']['version'] == '16.1.11'
+    common.require(descriptor['name'] == 'syft' and descriptor['version'] == version
+                   and sbom['schema']['version'] == schema
                    and configuration['catalogers']['requested'] == {'default': ['image', 'file']}
                    and configuration['search']['scope'] == 'squashed',
                    'Full default Syft cataloguing changed')

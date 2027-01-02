@@ -421,7 +421,7 @@ def test_source_grafana_inventory_binds_selected_recipe_and_does_not_claim_old_a
     reviewed.write_text('synthetic security review\n')
     csv_build = tmp_path / 'deployment/docker/grafana-csv.cjs'
     csv_build.write_text('synthetic CSV build')
-    active_dockerfile = tmp_path / inventory.GRAFANA_1328_DOCKERFILE
+    active_dockerfile = tmp_path / inventory.GRAFANA_1329_DOCKERFILE
     active_dockerfile.write_text('FROM checked-donor\n')
     profile_path = tmp_path / inventory.SOURCE_PROFILE_PATH
     profile_path.parent.mkdir(parents=True, exist_ok=True)
@@ -436,11 +436,11 @@ def test_source_grafana_inventory_binds_selected_recipe_and_does_not_claim_old_a
 
     monkeypatch.setattr(current_historical_profiles, 'load_exact_grafana_profile', synthetic_profile)
     selection = inventory.grafana_selection(tmp_path)
-    assert selection['profile'] == inventory.GRAFANA_1328_PROFILE and selection['mode'] == 'source_build'
+    assert selection['profile'] == inventory.GRAFANA_1329_PROFILE and selection['mode'] == 'source_build'
     assert selection['published'] is False and 'authorization_verified' not in selection
     assert selection['recipe_sha256'] == inventory.candidate.file_hash(active_dockerfile)
     assert selection['subject'] == {
-        'build_profile': inventory.GRAFANA_1328_PROFILE,
+        'build_profile': inventory.GRAFANA_1329_PROFILE,
         'csv_build_sha256': inventory.candidate.file_hash(csv_build),
         'security_review_sha256': inventory.candidate.file_hash(reviewed),
     }
