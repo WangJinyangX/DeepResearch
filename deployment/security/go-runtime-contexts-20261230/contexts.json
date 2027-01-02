@@ -46,13 +46,13 @@
     "prometheus": {
       "receipt": "deployment/security/go-runtime-contexts-20261230/prometheus.receipt.json",
       "graph": "deployment/security/go-runtime-contexts-20261230/prometheus.json.gz",
-      "receipt_sha256": "14600194f5975b63105939e40b3913fe6a92f253f3e46e4304fb61322953d25c",
+      "receipt_sha256": "b5a2b7ed98e592c902c5ec6d2f1f9b272e9352001cc2c9d5a1c705b420853c96",
       "graph_sha256": "5a6f8529a032ed101728b7d568b86c9478f6f037b0f60af11dd5e59a0f8fbf6c"
     },
     "promtool": {
       "receipt": "deployment/security/go-runtime-contexts-20261230/promtool.receipt.json",
       "graph": "deployment/security/go-runtime-contexts-20261230/promtool.json.gz",
-      "receipt_sha256": "b5e33e6de3a0668b2b78c5795b353d59fed578f9518be37eb9b24b177f4362aa",
+      "receipt_sha256": "98467f023eac40aeb38d1b9513b7a74937db256a3485c698d1df336204987e98",
       "graph_sha256": "e09897178c1aab3e5fb9a8c9d8d983c2f239099e874df162416ae31f9941a39a"
     },
     "loki": {

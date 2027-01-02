@@ -1,11 +1,11 @@
 {
   "profile": "prometheus",
   "source_inputs": {
-    "deployment/docker/Dockerfile.prometheus": "7b519d5a81b115876f5f6265e657e59e697ccc2a23326acb9209c2fc676e0d92",
-    "deployment/docker/Dockerfile.prometheus-direct-20261122": "c8f1d1d89b3e42fe53d0d4f4b9363e6ddcd8353820d12a63e35fb37f75e106e7",
+    "deployment/docker/Dockerfile.prometheus": "845af2fe27816fc3c11931ccfc14928a66d1aa578f31babc52a93a8a946b3d4e",
+    "deployment/docker/Dockerfile.prometheus-direct-20261122": "cd032a8373a765495050de58aaaf054a77ea1fad7a79a9592c1129a959376e50",
     "deployment/vendors/prometheus/go.mod": "a69fd0eccdbb34df80543a87c5690dedff698f90c2c4c52daec377bf70c94a3e",
     "deployment/vendors/prometheus/go.sum": "cb87227b288f4cc9d18e7abbcd47836aef93be03870f0475a3e45313ceb70032",
-    "deployment/vendors/prometheus/source.lock.json": "b0594cdfc53cc7b8601818e114d4154eaabdc733d1eb72c731826c95e7909c0d",
+    "deployment/vendors/prometheus/source.lock.json": "dc912a3ae4cdbfbd6684e38684a22afafa4e61a71b5686798af672cd7a097055",
     "deployment/vendors/prometheus/libopenapi.LICENSE": "7c119da422b6d9c6498f2df86d4fd6935f5b2b32d92df640ad8e9b60a8c3dac6",
     "deployment/vendors/prometheus/libopenapi-yaml-v4.patch": "92674525bd4a207b222fc8b3307332a7c8fb5bc23c3899bdda4888a686528ccb"
   },

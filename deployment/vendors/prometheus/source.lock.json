@@ -89,7 +89,7 @@
     "upstream": "https://github.com/pb33f/libopenapi/commit/47a34d4746f34ad451cac1c0119f4da05d4da1fb",
     "scope": "Backport RenderWithIndention only for the stable go.yaml.in/yaml/v4 API. Preserve the upstream indent range and minified JSON behavior.",
     "original_sha256": "da4b8f8e0035a2f9c2e0bf903cf8b03e487a15d75caf699e89d0dda458dbda5d",
-    "patched_sha256": "08bd4c667fbd6dcec7a71537c4e5c0cc7e4274e7e1ed90db1d970f006fe364a8",
+    "patched_sha256": "bbd94c0194175b2a013b12e8f36939c6ab35daef994f5ff1261254096049d4a2",
     "patch_sha256": "92674525bd4a207b222fc8b3307332a7c8fb5bc23c3899bdda4888a686528ccb",
     "license_sha256": "7c119da422b6d9c6498f2df86d4fd6935f5b2b32d92df640ad8e9b60a8c3dac6"
   }
