@@ -1,7 +1,8 @@
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS build
 ARG GOPROXY=https://proxy.golang.org
 ENV GOPROXY=${GOPROXY} CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2 GOMEMLIMIT=768MiB
-RUN apk add --no-cache git patch
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' git patch
 WORKDIR /source
 ADD --checksum=sha256:6d575a3fbeece5230290314d74f5c93dbb53ee3bcb564465b63cbea673740805 https://codeload.github.com/etcd-io/etcd/tar.gz/38e57443c51fc9a3cc6a943fa8ed10381f66ce5c /tmp/etcd.tar.gz
 RUN tar -xzf /tmp/etcd.tar.gz --strip-components=1 \
@@ -38,16 +39,16 @@ RUN --mount=type=cache,target=/go/pkg/mod,id=dr-vendor-go-mod-20261026,ro \
     sha256sum etcd etcdctl etcdutl go-context/etcd.json.gz go-context/etcdctl.json.gz go-context/etcdutl.json.gz > go-context/payload.sha256; \
     cat /tmp/gateway.sha256 >> go-context/payload.sha256; /out/etcd --version
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:18f4cc26c9ffa7f20a359298be7deadac5c607c8e03a02b8119f1a5fc2f82c99 AS runtime-base
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS trust-source
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS trust-source
 # Only genuine CA/timezone data and records leave this authenticated packaging
 # stage; its Python/APT tooling never enters the runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends python3
 ADD --checksum=sha256:c10585ac22c7f617a73d394eea29ba71d0356f350ae973b19043d1b017f80f54 https://security.debian.org/debian-security/pool/updates/main/c/ca-certificates/ca-certificates_20250419+deb13u1_all.deb /tmp/ca-certificates.deb
-COPY deployment/vendors/etcd/runtime-data/tzdata_2026e-0+deb13u1_all.deb /tmp/tzdata.deb
-COPY deployment/vendors/etcd/runtime-data/tzdata-legacy_2026e-0+deb13u1_all.deb /tmp/tzdata-legacy.deb
+COPY deployment/vendors/etcd/runtime-data/tzdata_2026f-0+deb13u1_all.deb /tmp/tzdata.deb
+COPY deployment/vendors/etcd/runtime-data/tzdata-legacy_2026f-0+deb13u1_all.deb /tmp/tzdata-legacy.deb
 RUN printf '%s\n' \
-      '165fbf909c02150f62091c64f751ae84c66ff86da124a46a58614d8e174a6acd  /tmp/tzdata.deb' \
-      'bc1912d3e805b6071bcc3fbe55c171e0d9c8cf44eeebafcaa825a724577cf8de  /tmp/tzdata-legacy.deb' \
+      '2c1c561091402883430d0d47c57a3c0aa00b44afc8a6239265065a87211a5c11  /tmp/tzdata.deb' \
+      '92bb8f5ee8f87e6ee641ec3b24876d2d83b64dd1d7fe864b1cceac4cea7f1549  /tmp/tzdata-legacy.deb' \
       | sha256sum -c - \
     && DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt-get install -y --no-install-recommends /tmp/ca-certificates.deb /tmp/tzdata.deb /tmp/tzdata-legacy.deb \
     && update-ca-certificates --fresh \
@@ -58,7 +59,7 @@ COPY scripts/prepare_runtime_trust.py /tmp/prepare_runtime_trust.py
 FROM trust-source AS runtime-package
 COPY --from=runtime-base / /runtime-root/
 RUN python3 /tmp/prepare_runtime_trust.py --runtime-root /runtime-root --kind ca \
-    && python3 /tmp/prepare_runtime_trust.py --runtime-root /runtime-root --kind tz-with-legacy
+    && python3 /tmp/prepare_runtime_trust.py --runtime-root /runtime-root --kind tz-with-legacy --expected-version 2026f-0+deb13u1
 FROM scratch
 COPY --from=runtime-package /runtime-root/ /
 COPY --from=build /out/etcd /out/etcdctl /out/etcdutl /usr/local/bin/

@@ -975,7 +975,7 @@ def test_official_runtime_review_keeps_exact_prior_findings_and_reviewed_sources
         before_map, after_map = before["evidence_sha256"], after["evidence_sha256"]
         assert before_map.keys() <= after_map.keys()
         for name, digest in after_map.items():
-            if name in GRYPE_REVIEW_CHANGES | SCOPE_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES | BUILD_REVIEW_CHANGES | KEYCLOAK_REVIEW_CHANGES | MILVUS_CURL_REVIEW_CHANGES | BUILD_RELOCATIONS.keys():
+            if name in GRYPE_REVIEW_CHANGES | SCOPE_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES | BUILD_REVIEW_CHANGES | KEYCLOAK_REVIEW_CHANGES | MILVUS_CURL_REVIEW_CHANGES | INPUT_REVIEW_CHANGES | BUILD_RELOCATIONS.keys():
                 content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
             else:
                 content = (root / name).read_bytes()
@@ -1088,7 +1088,7 @@ def check_exact_continuation(previous_name, current_name, review_key, expected_c
         prior, active = before["evidence_sha256"], after["evidence_sha256"]
         assert prior.keys() <= active.keys()
         for name, digest in active.items():
-            if revision and name in SCOPE_REVIEW_CHANGES | SEARCH_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES | BUILD_REVIEW_CHANGES | KEYCLOAK_REVIEW_CHANGES | MILVUS_CURL_REVIEW_CHANGES | BUILD_RELOCATIONS.keys():
+            if revision and name in SCOPE_REVIEW_CHANGES | SEARCH_REVIEW_CHANGES | WORKSPACE_REVIEW_CHANGES | BUILD_REVIEW_CHANGES | KEYCLOAK_REVIEW_CHANGES | MILVUS_CURL_REVIEW_CHANGES | INPUT_REVIEW_CHANGES | BUILD_RELOCATIONS.keys():
                 content = subprocess.check_output(["git", "show", revision + ":" + name], cwd=root)
             else:
                 content = (root / name).read_bytes()
@@ -1193,7 +1193,7 @@ def test_current_build_review_preserves_exact_identities_and_all_previous_inputs
         ["git", "show", KEYCLOAK_PREVIOUS_SOURCE + ":" + active], cwd=root,
     )
     for name, digest in actual.items():
-        if name in KEYCLOAK_REVIEW_CHANGES | MILVUS_CURL_REVIEW_CHANGES:
+        if name in KEYCLOAK_REVIEW_CHANGES | MILVUS_CURL_REVIEW_CHANGES | INPUT_REVIEW_CHANGES:
             content = subprocess.check_output(
                 ["git", "show", KEYCLOAK_PREVIOUS_SOURCE + ":" + name], cwd=root,
             )
@@ -1278,24 +1278,86 @@ def test_keycloak_current_review_preserves_exact_history_and_all_current_binding
         reviewed_findings(findings, actual / KEYCLOAK_CURRENT_REVIEW, actual, history=history)
 
 
-def test_milvus_curl_current_review_preserves_exact_previous_findings_and_bindings(tmp_path):
+INPUT_PREVIOUS_SOURCE = "6b1592de8842275e91b3f9d6f3cde84c0e3b5567"
+INPUT_PREVIOUS_TREE = "098eacbf162c81f74f6a98648757003fada5c715"
+INPUT_CURRENT_REVIEW = Path("deployment/security/codeql-reviewed-findings-20270101-build-inputs-current.json")
+INPUT_REVIEW_CHANGES = {
+    "deployment/security/backend-wolfi-runtime.json",
+    "scripts/check_backend_wolfi_runtime.py",
+    "tests/test_backend_wolfi_runtime.py",
+    ".gitattributes",
+    ".github/actions/milvus-native/action.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/rag-quality.yml",
+    ".github/workflows/security.yml",
+    "backend/Dockerfile",
+    "business-backend/Dockerfile",
+    "compose.yaml",
+    "deployment/docker/Dockerfile.keycloak",
+    "deployment/docker/Dockerfile.postgres",
+    "deployment/vendors/keycloak/zlib/source.lock.json",
+    "frontend/Dockerfile",
+    "scripts/build_grafana_20261211.py",
+    "scripts/build_milvus_legacy.py",
+    "scripts/check_agent_full_scope.py",
+    "scripts/check_grafana_source_scan_20261121.py",
+    "scripts/check_keycloak_zlib_20261113.py",
+    "scripts/check_minio_os_20261113.py",
+    "scripts/check_tempo_app_exact1.py",
+    "scripts/ci_reviewed_image_cache.py",
+    "scripts/gateway_backport.py",
+    "scripts/run_history_aware_quality.py",
+    "scripts/runtime_ci_inventory.py",
+    "tests/test_agent_full_scope.py",
+    "tests/test_agent_native_file_inventory.py",
+    "tests/test_agent_native_packages.py",
+    "tests/test_codeql_results.py",
+    "tests/test_fetch_approved_image.py",
+    "tests/test_fs_workflow_gate.py",
+    "tests/test_local_delivery.py",
+    "tests/test_milvus_packaging.py",
+    "tests/test_native_database_preparation.py",
+    "tests/test_tempo_app_exact1.py",
+    "uv.lock",
+}
+
+
+@pytest.mark.parametrize(
+    "revision, tree, prior_path, active_path, key, changes, additions, historical",
+    [
+        (MILVUS_CURL_PREVIOUS_SOURCE, MILVUS_CURL_PREVIOUS_TREE, KEYCLOAK_CURRENT_REVIEW,
+         MILVUS_CURL_CURRENT_REVIEW, "milvus_jammy_curl_maintenance_continuation_20261229",
+         {"3": MILVUS_CURL_REVIEW_CHANGES}, {"3": {MILVUS_CURL_PROVENANCE}}, INPUT_PREVIOUS_SOURCE),
+        (INPUT_PREVIOUS_SOURCE, INPUT_PREVIOUS_TREE, MILVUS_CURL_CURRENT_REVIEW,
+         INPUT_CURRENT_REVIEW, "build_inputs_continuation_20270101",
+         {"3": INPUT_REVIEW_CHANGES}, {"3": {"deployment/vendors/milvus/jammy-glibc-20270102/source.lock.json"}}, None),
+    ],
+)
+def test_exact_review_preserves_previous_findings_and_bindings(
+    tmp_path, revision, tree, prior_path, active_path, key, changes, additions, historical,
+):
     root = Path(__file__).resolve().parents[1]
     assert subprocess.check_output(
-        ["git", "rev-parse", MILVUS_CURL_PREVIOUS_SOURCE + "^{tree}"], cwd=root,
-    ).decode().strip() == MILVUS_CURL_PREVIOUS_TREE
-    subprocess.run(["git", "merge-base", "--is-ancestor", MILVUS_CURL_PREVIOUS_SOURCE, "HEAD"],
+        ["git", "rev-parse", revision + "^{tree}"], cwd=root,
+    ).decode().strip() == tree
+    subprocess.run(["git", "merge-base", "--is-ancestor", revision, "HEAD"],
                    cwd=root, check=True)
-    previous_bytes = (root / KEYCLOAK_CURRENT_REVIEW).read_bytes()
+    previous_bytes = (root / prior_path).read_bytes()
     assert previous_bytes == subprocess.check_output(
-        ["git", "show", MILVUS_CURL_PREVIOUS_SOURCE + ":" + KEYCLOAK_CURRENT_REVIEW.as_posix()], cwd=root,
+        ["git", "show", revision + ":" + prior_path.as_posix()], cwd=root,
     )
     previous = json.loads(previous_bytes)
-    current = json.loads((root / MILVUS_CURL_CURRENT_REVIEW).read_bytes())
-    continuation = current.pop("milvus_jammy_curl_maintenance_continuation_20261229")
+    active_bytes = (root / active_path).read_bytes()
+    if historical:
+        assert active_bytes == subprocess.check_output(
+            ["git", "show", historical + ":" + active_path.as_posix()], cwd=root,
+        )
+    current = json.loads(active_bytes)
+    continuation = current.pop(key)
     assert continuation["prior_exact_review"] == {
-        "path": KEYCLOAK_CURRENT_REVIEW.as_posix(),
+        "path": prior_path.as_posix(),
         "sha256": hashlib.sha256(previous_bytes).hexdigest(),
-        "revision": MILVUS_CURL_PREVIOUS_SOURCE, "tree": MILVUS_CURL_PREVIOUS_TREE,
+        "revision": revision, "tree": tree,
     }
     assert continuation["severity_threshold"] == 7.0
     assert continuation["risk_acceptance"] is continuation["new_findings_exempted"] is False
@@ -1316,10 +1378,12 @@ def test_milvus_curl_current_review_preserves_exact_previous_findings_and_bindin
             if prior.get(name) == digest:
                 continue
             assert name not in after["historical_evidence_paths"]
-            assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+            content = (subprocess.check_output(["git", "show", historical + ":" + name], cwd=root)
+                       if historical else (root / name).read_bytes())
+            assert hashlib.sha256(content).hexdigest() == digest
             if name in prior:
                 historic = subprocess.check_output(
-                    ["git", "show", MILVUS_CURL_PREVIOUS_SOURCE + ":" + name], cwd=root,
+                    ["git", "show", revision + ":" + name], cwd=root,
                 )
                 assert hashlib.sha256(historic).hexdigest() == prior[name]
                 changed.setdefault(str(index), {})[name] = {
@@ -1329,24 +1393,30 @@ def test_milvus_curl_current_review_preserves_exact_previous_findings_and_bindin
                 added.setdefault(str(index), {})[name] = digest
     assert changed == continuation["current_source_binding_changes"]
     assert added == continuation["additional_strict_current_source_bindings"]
-    assert set(changed) == {"3"} and set(changed["3"]) == MILVUS_CURL_REVIEW_CHANGES
-    assert set(added) == {"3"} and set(added["3"]) == {MILVUS_CURL_PROVENANCE}
+    assert {i: set(paths) for i, paths in changed.items()} == changes
+    assert {i: set(paths) for i, paths in added.items()} == additions
     actual, history = keycloak_actual_review_context(root)
     findings, _, _ = reviewed_example(tmp_path)
+    if historical:
+        with pytest.raises(ValueError, match="reviewed source or proof changed"):
+            reviewed_findings(findings, actual / active_path, actual, history=history)
+        return
     assert reviewed_findings(
-        findings, actual / MILVUS_CURL_CURRENT_REVIEW, actual, history=history,
+        findings, actual / active_path, actual, history=history,
     ) == ([], findings)
 
 
-def test_milvus_curl_current_review_rejects_actual_current_and_historical_digest_drift(tmp_path):
+def test_build_input_review_rejects_actual_current_and_historical_digest_drift(tmp_path):
     root = Path(__file__).resolve().parents[1]
     actual, history = keycloak_actual_review_context(root)
-    current = json.loads((actual / MILVUS_CURL_CURRENT_REVIEW).read_bytes())
-    previous = json.loads((actual / KEYCLOAK_CURRENT_REVIEW).read_bytes())
-    assert reviewed_findings([], actual / MILVUS_CURL_CURRENT_REVIEW, actual, history=history) == ([], [])
-    for index, name in enumerate(("scripts/build_milvus_legacy.py", ".github/workflows/security.yml")):
+    current = json.loads((actual / INPUT_CURRENT_REVIEW).read_bytes())
+    previous = json.loads((actual / MILVUS_CURL_CURRENT_REVIEW).read_bytes())
+    earlier = json.loads((actual / KEYCLOAK_CURRENT_REVIEW).read_bytes())
+    assert reviewed_findings([], actual / INPUT_CURRENT_REVIEW, actual, history=history) == ([], [])
+    for index, name in enumerate(("scripts/build_milvus_legacy.py", ".github/workflows/security.yml", "frontend/Dockerfile")):
         changed = deepcopy(current)
-        changed["findings"][3]["evidence_sha256"][name] = previous["findings"][3]["evidence_sha256"][name]
+        prior = earlier if name == "scripts/build_milvus_legacy.py" else previous
+        changed["findings"][3]["evidence_sha256"][name] = prior["findings"][3]["evidence_sha256"][name]
         path = tmp_path / f"changed-current-{index}.json"
         path.write_text(json.dumps(changed), encoding="utf-8")
         with pytest.raises(ValueError, match="reviewed source or proof changed"):

@@ -287,7 +287,7 @@ def test_curl_input_verification_failure_blocks_minio_runtime_build(tmp_path, mo
 
     monkeypatch.setattr(alpine.sys, 'argv', ['build', '--output-dir', str(tmp_path / 'candidate')])
     monkeypatch.setattr(alpine, 'build_go_programs', lambda _args: None)
-    monkeypatch.setattr(alpine, 'prepare_curl_inputs', fail)
+    monkeypatch.setattr(alpine, 'prepare_build_inputs', fail)
     monkeypatch.setattr(alpine.subprocess, 'run', lambda *_args, **_kwargs: pytest.fail('Runtime build reached Docker'))
     with pytest.raises(ValueError, match='Locked curl input'):
         alpine.main()

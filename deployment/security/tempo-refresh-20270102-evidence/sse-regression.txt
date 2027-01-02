@@ -1,0 +1,2 @@
+=== RUN   TestSSEConfigEncryptionKeyRedacted
+--- PASS: TestSSEConfigEncryptionKeyRedacted (0.00s)

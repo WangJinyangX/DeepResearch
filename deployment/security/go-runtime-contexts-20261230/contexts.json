@@ -1,0 +1,71 @@
+{
+  "schema": "current-source-context-index-20261115-v1",
+  "contexts": {
+    "storage-bootstrap": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/storage-bootstrap.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261210/storage-bootstrap.json.gz",
+      "receipt_sha256": "2c84842a210c94f2111f05299097ee405bb5ba9f60c02e4c368c40b9ae34792d",
+      "graph_sha256": "af5e382001e58ed3285f4ea84a5a5859ef3129921e2134b7230c62160c560510"
+    },
+    "otel": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/otel.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261230/otel.json.gz",
+      "receipt_sha256": "9c5e2c5c9beeb49e0440044a6d87bcdd903481d30fa9f97348ac2d6c609b8df8",
+      "graph_sha256": "cbe5fa9478ea935e8d5df5f65995366b4c6504f33580b20573f81c4aad4d9e3f"
+    },
+    "alertmanager": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/alertmanager.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261230/alertmanager.json.gz",
+      "receipt_sha256": "bc56ce77bca6858a51cace409f185d01637a13f60d6f2c015edd953311c9c220",
+      "graph_sha256": "c4cbd45048534e44ccd413845b2bfa2e3ea234dd6e34cd0ddf954e88a3427f0b"
+    },
+    "amtool": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/amtool.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261230/amtool.json.gz",
+      "receipt_sha256": "b1f95a68ed9d78b29f6c8ea6565d76c6b593b258810c2deec4ceaab4aa2077ca",
+      "graph_sha256": "3b392cafd2d4986a6fb50ea10d28054f8dd4d085d61823b0086f5091c68a72d9"
+    },
+    "etcd": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/etcd.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261230/etcd.json.gz",
+      "receipt_sha256": "43ae1a3730ebc656f32cd42dbe88f7c620cc059f02b194367a5e79ea90927538",
+      "graph_sha256": "cfc6c8b27a3450b202608cdf5692c605451fb5b4a10bbe0a72667435310a8026"
+    },
+    "etcdctl": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/etcdctl.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261230/etcdctl.json.gz",
+      "receipt_sha256": "b3670ce7950b1b2c272ff2b5deabfceca1da0716177bdd5109497e205c9f71bd",
+      "graph_sha256": "b8887c5137fe8ef1d856fda0f1db523e5b1e88c1ba8448c92a518dc701a04bac"
+    },
+    "etcdutl": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/etcdutl.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261230/etcdutl.json.gz",
+      "receipt_sha256": "8d33a1a02d6b11b43899aec35da8488c054cc3031af929b0c74e79979277285a",
+      "graph_sha256": "e0f099b2cd9ef1e2fcac1eb0a2ac59c18446de83782efa32c3eb3d5d91e7a3b5"
+    },
+    "prometheus": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/prometheus.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261230/prometheus.json.gz",
+      "receipt_sha256": "b5a2b7ed98e592c902c5ec6d2f1f9b272e9352001cc2c9d5a1c705b420853c96",
+      "graph_sha256": "5a6f8529a032ed101728b7d568b86c9478f6f037b0f60af11dd5e59a0f8fbf6c"
+    },
+    "promtool": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/promtool.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261230/promtool.json.gz",
+      "receipt_sha256": "98467f023eac40aeb38d1b9513b7a74937db256a3485c698d1df336204987e98",
+      "graph_sha256": "e09897178c1aab3e5fb9a8c9d8d983c2f239099e874df162416ae31f9941a39a"
+    },
+    "loki": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/loki.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261230/loki.json.gz",
+      "receipt_sha256": "0e0cc768621d164d9b37b1e09ff36d8eb5c17a2105a3bda1112fb6aeac28c28b",
+      "graph_sha256": "d856373212285acb4471b84db1f1f2c23852d284c2b8c5cb51e54f55fe5508f7"
+    },
+    "tempo": {
+      "receipt": "deployment/security/go-runtime-contexts-20261230/tempo.receipt.json",
+      "graph": "deployment/security/go-runtime-contexts-20261230/tempo.json.gz",
+      "receipt_sha256": "169c88f9aa9e83bf188c35285ac9ee95fc9d1b8fdee4f4b1cf97e042cb73d686",
+      "graph_sha256": "70991bc8ddc9606549671ad3ff0dd31aaf70e87f1fb7af3eeba1914391459ee7"
+    }
+  }
+}

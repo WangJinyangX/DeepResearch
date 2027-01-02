@@ -20,7 +20,7 @@
   "runtime_mode": "0644",
   "preserved": [
     "official Keycloak 26.8.4 platform manifest digest",
-    "Temurin 21.0.13+9 JRE and its independent file manifest",
+    "Temurin 21.0.13.1+2 JRE and its independent file manifest",
     "official H2 2.5.252 JAR and verified class fingerprint",
     "Quarkus bootstrap bytes and classpath entries of the official 26.8.4 image",
     "Keycloak 26.8.4 application code and database schema",

@@ -12,7 +12,8 @@ from scripts.go_stdlib_rebuild_20261112 import decode_graph, require
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = 'deployment/vendors/milvus/modules'
-REVIEW = 'deployment/security/milvus-go-source-20261211.json'
+REVIEW = 'deployment/security/milvus-go-source-20261230.json'
+REVIEW_SHA256 = '9024d9a595ed2ded56ca8998f52e9fa7c4a5a8fae63ce568fdb1459e29692955'
 COMPILER = 'go1.26.12'
 AVRO_PATCH = 'deployment/vendors/milvus/patches/avro-bounded-default.patch'
 GRAPH_COMMANDS = {
@@ -23,7 +24,9 @@ CONTEXT_PATH = 'milvus/go-context/'
 
 
 def load_review(root=ROOT):
-    proof = json.loads((root / REVIEW).read_bytes())
+    raw = (root / REVIEW).read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == REVIEW_SHA256, 'Milvus source review changed')
+    proof = json.loads(raw)
     locks = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
              for path in (root / MODULES).rglob('go.*') if path.name in {'go.mod', 'go.sum'}}
     manifests = {name for name in locks if name.endswith('/go.mod')}

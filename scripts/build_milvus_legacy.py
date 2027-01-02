@@ -40,10 +40,13 @@ JAMMY_CURL_PACKAGES = {
 }
 JAMMY_CURL_SNAPSHOT = 'https://snapshot.ubuntu.com/ubuntu/20261228T160000Z/pool/main/c/curl'
 JAMMY_CURL_SECURITY = 'https://security.ubuntu.com/ubuntu/pool/main/c/curl'
-JAMMY_GLIBC_VERSION = '2.35-0ubuntu3.18'
+LEGACY_GLIBC = 'libc-bin=2.35-0ubuntu3.18 libc6=2.35-0ubuntu3.18'
+# Signed Jammy package and source indexes: deployment/vendors/milvus/jammy-glibc-20270102/source.lock.json
+JAMMY_GLIBC_VERSION = '2.35-0ubuntu3.20'
+JAMMY_GLIBC_ARCHIVE = 'https://archive.ubuntu.com/ubuntu/pool/main/g/glibc'
 JAMMY_GLIBC_PACKAGES = {
-    'libc-bin': '85373cd2c5a73ff603b115cf35b4f48bcffe61077dae062934bc846b4663959b',
-    'libc6': 'cbed4dfa159019c759edae73ece1af67817e163686ad8925a26c90849ba1660a',
+    'libc-bin': '23019bd7851d7d9adb6811bac04cdd767325ce302364b7c71e20860bb93273de',
+    'libc6': '14ab238f55befd2808dad0a9b6ac1b2de5217fcd0ec9ea437b46c78de7bcf0c5',
 }
 UBUNTU_PUBLISHER_ARCHIVE = 'https://launchpad.net/ubuntu/+archive/primary/+files'
 
@@ -77,8 +80,7 @@ def snapshot_recipe(source):
     # Jammy no longer indexes the exact glibc pair in this recipe.
     runtime_stage = 'FROM runtime-base AS runtime-security\nUSER root\n'
     apt_cleanup = ' && rm -rf /var/lib/apt/lists/*\nFROM runtime-security AS runtime-package\n'
-    legacy_glibc = ' '.join(f'{name}={JAMMY_GLIBC_VERSION}' for name in JAMMY_GLIBC_PACKAGES)
-    if after.count(runtime_stage) != 1 or after.count(legacy_glibc) != 1 or after.count(apt_cleanup) != 1:
+    if after.count(runtime_stage) != 1 or after.count(LEGACY_GLIBC) != 1 or after.count(apt_cleanup) != 1:
         raise ValueError('The exact Jammy glibc installation changed')
     runtime_packages = JAMMY_GLIBC_PACKAGES | JAMMY_CURL_PACKAGES
     runtime_archives = ' '.join(f'/{name}.deb' for name in runtime_packages)
@@ -91,10 +93,11 @@ def snapshot_recipe(source):
     version_format = '${Version}'
     continuation = ' ' + chr(92) + '\n'
     versions = ''.join(
-        f' && test "$(dpkg-query -W -f=\'{version_format}\' {name})" = {JAMMY_CURL_VERSION}' + continuation
-        for name in JAMMY_CURL_PACKAGES
+        f' && test "$(dpkg-query -W -f=\'{version_format}\' {name})" = {version}' + continuation
+        for packages, version in ((JAMMY_GLIBC_PACKAGES, JAMMY_GLIBC_VERSION), (JAMMY_CURL_PACKAGES, JAMMY_CURL_VERSION))
+        for name in packages
     )
-    after = after.replace(legacy_glibc, glibc_paths, 1).replace(
+    after = after.replace(LEGACY_GLIBC, glibc_paths, 1).replace(
         apt_cleanup, versions + f' && rm -f {paths}' + continuation + apt_cleanup, 1,
     )
     return (sasl_stage + 'FROM build AS rdkafka-build\n' + before
@@ -136,7 +139,8 @@ def prepare_packages(directory):
                 '--retry', '1', '--retry-all-errors', '--connect-timeout', '20', '--max-time', '60',
                 '--silent', '--show-error', '--output', str(pending)]
         if name in JAMMY_GLIBC_PACKAGES:
-            urls = [f'{UBUNTU_PUBLISHER_ARCHIVE}/{name}_{JAMMY_GLIBC_VERSION}_amd64.deb']
+            filename = f'{name}_{JAMMY_GLIBC_VERSION}_amd64.deb'
+            urls = [f'{JAMMY_GLIBC_ARCHIVE}/{filename}', f'{UBUNTU_PUBLISHER_ARCHIVE}/{filename}']
         elif name in JAMMY_CURL_PACKAGES:
             filename = f'{name}_{JAMMY_CURL_VERSION}_amd64.deb'
             urls = [f'{JAMMY_CURL_SNAPSHOT}/{filename}', f'{JAMMY_CURL_SECURITY}/{filename}']

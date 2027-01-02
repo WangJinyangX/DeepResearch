@@ -11,13 +11,16 @@
   "compiler": "golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968",
   "dependency_override": {
     "golang.org/x/net": "v0.64.0",
-    "github.com/klauspost/compress": "v1.20.3"
+    "github.com/klauspost/compress": "v1.20.3",
+    "go.opentelemetry.io/otel/exporters/otlp/otlptrace": "v1.48.0",
+    "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc": "v1.48.0",
+    "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp": "v1.48.0"
   },
   "application_source_changes": false,
   "version_metadata": "Real upstream tag and commit; buildvcs=true; actual patched dependency closure remains dirty; runtime CLI release version retained.",
   "files": {
-    "go.mod": "bc6621e494f23199145bb82af7daeac3c0dec3feb5eddfaf8d48dbf305f540a6",
-    "go.sum": "7f61e93d12e5daafbf39c5b866fe8844ba61929602fd2dcd01a1b38c48d811ec"
+    "go.mod": "a69fd0eccdbb34df80543a87c5690dedff698f90c2c4c52daec377bf70c94a3e",
+    "go.sum": "cb87227b288f4cc9d18e7abbcd47836aef93be03870f0475a3e45313ceb70032"
   },
   "production_readonly_completion_20261030": {
     "reason": "Generate checksums and minimum required MVS alignment from the actual production entrypoints, not only standalone override go.mod files.",
@@ -67,5 +70,27 @@
       "go.mod": "bc6621e494f23199145bb82af7daeac3c0dec3feb5eddfaf8d48dbf305f540a6",
       "go.sum": "7f61e93d12e5daafbf39c5b866fe8844ba61929602fd2dcd01a1b38c48d811ec"
     }
+  },
+  "dependency_security_refresh_20261230": {
+    "advisories": [
+      "GHSA-49pp-h3pg-v763",
+      "GHSA-fjhj-hvgg-j937",
+      "GHSA-g3pw-h497-xqr9"
+    ],
+    "scope": "Update trace exporters for Prometheus. Recheck promtool with the same locks.",
+    "files": {
+      "go.mod": "a69fd0eccdbb34df80543a87c5690dedff698f90c2c4c52daec377bf70c94a3e",
+      "go.sum": "cb87227b288f4cc9d18e7abbcd47836aef93be03870f0475a3e45313ceb70032"
+    }
+  },
+  "libopenapi_yaml_v4": {
+    "module": "github.com/pb33f/libopenapi@v0.38.7",
+    "source": "datamodel/high/v3/document.go",
+    "upstream": "https://github.com/pb33f/libopenapi/commit/47a34d4746f34ad451cac1c0119f4da05d4da1fb",
+    "scope": "Backport RenderWithIndention only for the stable go.yaml.in/yaml/v4 API. Preserve the upstream indent range and minified JSON behavior.",
+    "original_sha256": "da4b8f8e0035a2f9c2e0bf903cf8b03e487a15d75caf699e89d0dda458dbda5d",
+    "patched_sha256": "bbd94c0194175b2a013b12e8f36939c6ab35daef994f5ff1261254096049d4a2",
+    "patch_sha256": "92674525bd4a207b222fc8b3307332a7c8fb5bc23c3899bdda4888a686528ccb",
+    "license_sha256": "7c119da422b6d9c6498f2df86d4fd6935f5b2b32d92df640ad8e9b60a8c3dac6"
   }
 }

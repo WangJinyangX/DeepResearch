@@ -1,5 +1,7 @@
 # Milvus 示例证书的运行时打包边界
 
+当前源码构建在 Jammy 中间阶段使用 [Ubuntu 签名索引锁定的 glibc 2.35-0ubuntu3.20](../deployment/vendors/milvus/jammy-glibc-20270102/source.lock.json)。构建脚本核对两个安装包的 SHA-256，安装后分别检查 libc-bin、libc6 的版本。保留原始 Dockerfile 的摘要约束，由脚本精确替换历史安装参数。Noble 运行层从该阶段取出 Milvus 目录、tini 和 rdkafka 材料，使用独立的 glibc。两层需分别核验。
+
 此前 Security job `122017588234`、artifact `12711121662` 的 Milvus 镜像报告没有 HIGH/CRITICAL 漏洞项，但在 `/milvus/configs/cert/{ca,client,server}.key` 检出3项 HIGH private-key secret。这是镜像包含公开示例密钥的问题，不通过 ignore、关闭 secret scanner 或路径豁免解决。
 
 2026-10-30 的 Security job `123963781181`、artifact `12964077371` 新扫描检出 Ubuntu `libbrotli1 1.0.9-2build6` 的 HIGH 漏洞 `CVE-2026-111497`，无 secret 项。[Ubuntu USN-8956-1](https://ubuntu.com/security/notices/USN-8956-1) 指定 Jammy 修复版本为 `1.0.9-2ubuntu0.1`。当前配方先升级这一运行时包，再从升级后的文件树移除示例证书并导出完整运行时，保留更新后的库与 dpkg 元数据；Go 源码、编译器及 Milvus 自带 native 库不变。继续使用现有 Compose 镜像名，实际制品以本次构建摘要、扫描和运行证据为准；历史通过结果不替代新制品验收。

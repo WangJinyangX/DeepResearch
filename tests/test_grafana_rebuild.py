@@ -1,4 +1,6 @@
 import hashlib
+import io
+import tarfile
 import json
 from pathlib import Path
 import types
@@ -89,6 +91,44 @@ def test_csv_assets_must_match_the_rebuilt_module(change):
         verify_csv_assets(files)
 
 
+@pytest.mark.parametrize("change", ["valid", "missing", "different", "duplicate", "link", "unexpected"])
+def test_grafana_shell_export_requires_complete_matching_artifacts(tmp_path, monkeypatch, change):
+    from scripts import build_grafana_20261211 as grafana
+
+    license_path = grafana.shell.SHELL_SOURCE + "licenses/LICENSE"
+    expected = {"bin/busybox": hashlib.sha256(b"shell").hexdigest(),
+                license_path: hashlib.sha256(b"license").hexdigest()}
+    monkeypatch.setattr(grafana.shell, "shell_payload", lambda: expected)
+    entries = [("bin/sh", b"toolchain"), ("out/metadata/build.json", b"builder"), ("out/busybox", b"shell")]
+    if change != "missing":
+        entries.append(("out/licenses/LICENSE", b"other" if change == "different" else b"license"))
+    if change == "duplicate":
+        entries.append(entries[-1])
+    if change == "unexpected":
+        entries.append(("out/other", b"unreviewed"))
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as writer:
+        for name, content in entries:
+            info = tarfile.TarInfo(name)
+            if change == "link" and name == "out/busybox":
+                info.type = tarfile.SYMTYPE
+                info.linkname = "bin/sh"
+            else:
+                info.size = len(content)
+            writer.addfile(info, io.BytesIO(content))
+    buffer.seek(0)
+    folder = tmp_path / "shell"
+    with tarfile.open(fileobj=buffer) as archive:
+        if change == "valid":
+            grafana.export_shell(archive, folder)
+            assert {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()} == {
+                "bin/busybox": b"shell", license_path: b"license",
+            }
+        else:
+            with pytest.raises(ValueError, match="Grafana shell"):
+                grafana.export_shell(archive, folder)
+
+
 def test_grafana_prefetch_preserves_both_reviewed_lz4_versions():
     import ast
 
@@ -100,3 +140,22 @@ def test_grafana_prefetch_preserves_both_reviewed_lz4_versions():
     assert ("github.com/pierrec/lz4/v4", "v4.1.29") in pairs
     assert ("github.com/pierrec/lz4/v4", "v4.1.33") in pairs
     assert len(pairs) == len(set(pairs))
+
+
+def test_retained_grafana_locks_and_rebuilt_plugin_modules_are_separate():
+    from scripts import check_grafana_20261211 as gate
+
+    proof = gate.load_proof()
+    assert len(gate.retained_source_findings(proof)) == 470
+    review = proof['retained_source_inputs']['review_20270102']
+    review['groups'][0]['targets'].pop()
+    with pytest.raises(ValueError, match='Retained Grafana'):
+        gate.retained_source_findings(proof)
+    artifacts = [{'type': 'go-module', 'name': row['package'], 'version': row['version'],
+                  'locations': [{'path': '/' + path}]} for row in review['rebuilt_modules'] for path in row['paths']]
+    gate.verify_rebuilt_modules({'artifacts': artifacts}, proof)
+    first = artifacts[0]
+    for changed in ([*artifacts, first], artifacts[1:], [{**first, 'version': 'v1.2.2'}, *artifacts[1:]],
+                    [{**first, 'locations': [{'path': '/wrong'}]}, *artifacts[1:]]):
+        with pytest.raises(ValueError, match='Rebuilt Grafana'):
+            gate.verify_rebuilt_modules({'artifacts': changed}, proof)

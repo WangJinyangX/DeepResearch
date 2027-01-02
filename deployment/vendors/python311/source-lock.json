@@ -16,9 +16,10 @@
     "Exclude the development interpreter startup object from the runtime filesystem",
     "publicGPGfingerprint environment variable renamed to avoid confusing it with a privatekey",
     "runtimesourceidentity JSON is distinct from scannerpackage inventory",
-    "Keep the bundled ensurepip tools only until builder cleanup. The runtime uses uv.lock and uninstalls the bootstrap tools."
+    "Skip pip bootstrapping and remove the installed ensurepip directory including bundled wheels. Dependencies are installed from uv.lock with uv.",
+    "Install build dependencies in the inspectable python-toolchain stage with Debian linux-libc-dev >= 6.12.123-1 and restore the runtime package selection after compilation."
   ],
   "source_modified": false,
-  "base": "debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16",
+  "base": "debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979",
   "platform": "linux/amd64"
 }

@@ -85,8 +85,20 @@ def test_etcd_payload_receipt_binds_all_graphs_and_executables(tmp_path):
 
 
 def test_frozen_etcd_graph_comparison_preserves_metadata():
+    old = gate.ROOT / 'deployment/security/go-runtime-contexts-20261210/contexts-20261217.json'
+    assert hashlib.sha256(old.read_bytes()).hexdigest() == (
+        'c5c20f31161c0682efaf30da8d86d045bc55bca3a58afe3ce94221e0d3eabc81'
+    )
+    contexts = json.loads(old.read_bytes())['contexts']
     for name in ('etcd', 'etcdctl', 'etcdutl'):
-        _, packages = gate.load_observability_context(name)
+        prior = contexts[name]
+        previous = (gate.ROOT / prior['receipt']).read_bytes()
+        assert hashlib.sha256(previous).hexdigest() == prior['receipt_sha256']
+        assert json.loads(previous)['source_inputs'][gateway.ETCD_RECIPE] == gateway.PREVIOUS_ETCD
+        assert hashlib.sha256((gate.ROOT / prior['graph']).read_bytes()).hexdigest() == prior['graph_sha256']
+        receipt, packages = gate.load_observability_context(name)
+        assert receipt['source_inputs'][gateway.ETCD_RECIPE] == gateway.BUILD_INPUTS[gateway.ETCD_RECIPE]
+        assert receipt['source_provenance']['gateway_mux_sha256'] == gateway.MUX
         assert gateway.project_packages(packages) == packages
     _, baseline = gate.load_observability_context('etcd')
     projected = gateway.project_packages(baseline)

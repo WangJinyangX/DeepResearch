@@ -15,7 +15,7 @@ PROFILE_CONTRACTS = {
     'grafana-source-20261110': ('check_grafana_source_scan_20261110.py', {}, 'check_grafana_source_build_20261110'),
     'grafana-source-20261112': ('check_grafana_source_scan_20261112.py', {}, 'check_grafana_source_build_20261112'),
     'grafana-source-20261114': ('check_grafana_source_scan_20261121.py', {}, 'check_grafana_source_build_20261114'),
-    'grafana-source-20261222': ('check_grafana_source_scan_20261121.py', {}, 'check_grafana_source_build_20261114'),
+    'grafana-source-20270102': ('check_grafana_source_scan_20261121.py', {}, 'check_grafana_source_build_20261114'),
 }
 BASE = '.cache/eval/'
 SOURCE_READY = "always() && steps.source_scan.outcome == 'success'"
@@ -103,7 +103,7 @@ def assert_codeql_maven_resolution_contract(job):
     assert not steps[init].get('continue-on-error') and not steps[analyze].get('continue-on-error')
     assert steps[init].get('if') is None and steps[analyze].get('if') is None
     assert any(step.get('run') == ('python scripts/check_codeql_results.py .cache/codeql --reviewed-findings '
-                                    'deployment/security/codeql-reviewed-findings-20261229-milvus-jammy-curl-current.json --verified-historical-evidence')
+                                    'deployment/security/codeql-reviewed-findings-20270101-build-inputs-current.json --verified-historical-evidence')
                and step.get('if') is None and not step.get('continue-on-error')
                for step in steps[analyze + 1:])
 
@@ -136,7 +136,7 @@ def test_codeql_maven_resolution_contract_rejects_weakened_steps(mutation):
 
 def test_both_codeql_jobs_use_the_current_exact_review_without_bypass():
     doc = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8'))
-    review = 'deployment/security/codeql-reviewed-findings-20261229-milvus-jammy-curl-current.json'
+    review = 'deployment/security/codeql-reviewed-findings-20270101-build-inputs-current.json'
     for job_name, directory in [('source-analysis', '.cache/codeql'),
                                 ('source-analysis-bootstrap', '.cache/codeql-bootstrap')]:
         steps = doc['jobs'][job_name]['steps']
@@ -164,7 +164,7 @@ def selected_profile(root):
     consumer_alias = 'source_candidate' if profile.startswith('grafana-source-') else 'candidate'
     consumers = [alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module == 'scripts'
                  for alias in node.names if alias.asname == consumer_alias]
-    if profile == 'grafana-source-20261222':
+    if profile == 'grafana-source-20270102':
         assert not consumers, 'Current inventory must not bypass the fixed historical proof adapter'
         loader = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
                       and node.name == 'load_grafana_source_profile')
@@ -194,7 +194,7 @@ def test_current_inventory_rejects_wrong_historical_profile_consumer(tmp_path, c
         target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((ROOT / name).read_bytes())
-    assert selected_profile(tmp_path) == 'grafana-source-20261222'
+    assert selected_profile(tmp_path) == 'grafana-source-20270102'
     if change == 'wrong_adapter':
         path = tmp_path / 'scripts/runtime_ci_inventory.py'
         old = 'from scripts.current_historical_profiles import load_exact_grafana_profile'
@@ -287,7 +287,7 @@ def assert_source_gate_contract(steps, profile):
     assert inventory_index < final_index and not current_args
     assert current.get('if') in (None, SOURCE_READY) and not current.get('continue-on-error')
     recorded = ({'--record-verdict': True, '--verified-historical-evidence': True}
-                if profile == 'grafana-source-20261222' else {})
+                if profile == 'grafana-source-20270102' else {})
     assert all(step.get('continue-on-error') is (None if recorded else True) for step in (old, new))
     assert old.get('if') in (None, SOURCE_READY) and new.get('if') == SOURCE_READY
     # The current gate independently recomputes the intermediate verdicts.
@@ -379,6 +379,77 @@ def test_raw_source_evidence_and_both_intermediate_failures_survive_final_reject
         'source-fs-original-verdict.json', 'source-fs-candidate-verdict.json', 'runtime-image-inventory.json',
         'source-fs-verdict.json')}.issubset(paths)
     assert 'trivy-fs.sarif' in paths
+
+
+def test_tempo_review_upload_keeps_identity_without_redistributing_executable(tmp_path):
+    workflow = yaml.safe_load((ROOT / '.github/workflows/security.yml').read_bytes())
+    steps = workflow['jobs']['application-image-scan']['steps']
+    checks = ('collect_tempo_evidence.py', 'trivy image', 'check_tempo_app_exact1.py',
+              'check_go_runtime_20261115.py')
+    commands = [(i, step) for i, step in enumerate(steps)
+                if step.get('if') == "matrix.name == 'tempo'" and step.get('run')]
+    assert len(commands) == len(checks)
+    for (_, step), expected in zip(commands, checks, strict=True):
+        assert expected in step['run'] and not step.get('continue-on-error')
+    scan = shlex.split(commands[1][1]['run'])
+    assert scan[scan.index('--severity') + 1] == 'UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL'
+    assert scan[scan.index('--scanners') + 1] == 'vuln,secret'
+    assert '--list-all-pkgs' in scan and '--ignore-unfixed=false' in scan
+    assert '--component tempo' in commands[-1][1]['run']
+    verify = commands[-1][0]
+
+    evidence = {'tempo-native/' + name for name in ('materials.json', 'image-inspect.json',
+                'native-buildinfo.json', 'native-buildinfo.txt', 'runtime-version.txt')}
+    evidence.update({'tempo-app1-disposition.json', 'go-runtime/raw.json', 'go-runtime/verdict.json',
+                     'go-runtime/scan-completion.json', 'go-runtime/native/00.elf.native.json',
+                     'go-runtime/native/receipt.json', 'go-runtime/actual-payload/runtime-manifest.json.gz',
+                     'go-runtime/actual-payload/image-config.json'})
+    evidence.add("keycloak-zlib/verdict.json")
+    excluded = {"tempo-native/tempo.elf", "go-runtime/native/00.elf", "go-runtime/actual-payload/rootfs.tar",
+                "keycloak-zlib/actual-fixed-payload/opentelemetry-api.jar",
+                "keycloak-zlib/actual-fixed-payload/libz.so.1.4",
+                "keycloak-zlib/actual-fixed-payload/zlib-1.4.tar.gz"}
+    check_uploaded_files(tmp_path, steps, evidence, excluded, verify)
+
+
+@pytest.mark.parametrize(("workflow", "job"), [
+    ("security.yml", "runtime-image-scan"),
+    ("ci.yml", "enterprise-compose-smoke"),
+])
+def test_grafana_donor_upload_retains_build_identity_without_staged_sources(tmp_path, workflow, job):
+    steps = yaml.safe_load((ROOT / ".github/workflows" / workflow).read_bytes())["jobs"][job]["steps"]
+    donor = "grafana-source-build/"
+    retained = donor + "retained-20261112-build/"
+    evidence = {"grafana-source-build-cache.json", donor + "module-transport.json",
+                donor + "previous-20261110-identity.json", donor + "previous-runtime-actual-identity.json"}
+    evidence.add(donor + "source-transport/blob-prefetch-progress.json")
+    for prefix in (donor, retained):
+        evidence.update(prefix + name for name in ("input-manifest.json", "build-metadata.json",
+                                                  "build.command.json", "build.log"))
+    excluded = {donor + "actual-payload/rootfs.tar", retained + "context/vendor/lock.json",
+                retained + "context/build.log", retained + "context/Dockerfile", retained + "image.tar",
+                donor + "source-transport/unfiltered.log"}
+    check_uploaded_files(tmp_path, steps, evidence, excluded)
+
+
+def check_uploaded_files(tmp_path, steps, evidence, excluded, verify=-1):
+    folder = tmp_path / '.cache/eval'
+    for name in evidence | excluded:
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    uploads = [(i, step) for i, step in enumerate(steps)
+               if step.get('uses', '').startswith('actions/upload-artifact@')]
+    retained = set()
+    for i, step in uploads:
+        for pattern in step['with']['path'].splitlines():
+            for path in tmp_path.glob(pattern):
+                files = path.rglob('*') if path.is_dir() else [path]
+                for item in files:
+                    if item.is_file() and folder in item.parents:
+                        assert i > verify and step.get('if') == 'always()'
+                        retained.add(item.relative_to(folder).as_posix())
+    assert retained == evidence
 
 
 def test_existing_high_critical_threshold_and_exact_technical_route_are_explicit():
@@ -484,7 +555,7 @@ def test_minio_native_repair_requires_new_producer_complete_scans_and_strict_con
     prefetch_index, prefetch = next((i, step) for i, step in enumerate(steps)
                                     if step.get('uses') == './.github/actions/minio-native-inputs')
     historic_steps = [step for step in steps if not any(profile in step.get('if', '') for profile in
-                      ('minio-alpine-source-20261121', 'grafana-source-20261222'))]
+                      ('minio-alpine-source-20261121', 'grafana-source-20270102'))]
     _, native, native_args = command(historic_steps, 'collect_minio_os_native_20261113.py')
     native_index = steps.index(native)
     gate_index, gate, gate_args = command(steps, 'check_minio_otel_20261115.py')
@@ -582,13 +653,13 @@ def test_enterprise_and_compose_consume_source_image_without_a_second_uncontroll
         assert not steps[index].get('continue-on-error')
         if index != cache_index:
             assert steps[index].get('if') is None
-    assert args == {'--output-dir': BASE + 'grafana-1328-build'}
+    assert args == {'--output-dir': BASE + 'grafana-1329-build'}
     assert not any('scripts/fetch_grafana_fixed_20261107.py' in step.get('run', '') for step in steps)
     receipt_upload = next(step for step in steps if step.get('with', {}).get('name', '').startswith('enterprise-grafana-source-'))
     assert 'always()' in receipt_upload['if']
     assert set(receipt_upload['with']['path'].splitlines()) == {
-        BASE + 'grafana-1328-build/build-receipt.json', BASE + 'grafana-1328-build/image-inspect.json',
-        BASE + 'grafana-1328-build/actual-payload/runtime-manifest.json.gz'}
+        BASE + 'grafana-1329-build/build-receipt.json', BASE + 'grafana-1329-build/image-inspect.json',
+        BASE + 'grafana-1329-build/actual-payload/runtime-manifest.json.gz'}
     grafana = yaml.safe_load((ROOT / 'compose.yaml').read_text(encoding='utf-8'))['services']['grafana']
-    assert grafana['image'] == 'deepresearch-grafana-source:20261222' and 'build' not in grafana
-    assert grafana['x-deepresearch-source-build'] == 'grafana-source-20261222' and grafana['pull_policy'] == 'never'
+    assert grafana['image'] == 'deepresearch-grafana-source:20270102' and 'build' not in grafana
+    assert grafana['x-deepresearch-source-build'] == 'grafana-source-20270102' and grafana['pull_policy'] == 'never'

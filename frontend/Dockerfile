@@ -1,4 +1,12 @@
-FROM node:22.23.4-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS build
+FROM node:22.24.0-alpine3.25@sha256:b68355f52e69a1401b0dfa53f8655f4fe906cf92729e6a5a4b25966de109c975 AS build
+RUN apk add --no-cache --upgrade --repositories-file /dev/null \
+    --repository https://dl-cdn.alpinelinux.org/alpine/v3.25/main \
+    'busybox>=1.38.0-r13' 'busybox-binsh>=1.38.0-r13' 'ssl_client>=1.38.0-r13'
+ADD --checksum=sha256:ee5fc68e724c4bdba38db9d96d9c661d4e736e4be7001ae44d2fbbaa52159514 https://registry.npmjs.org/npm/-/npm-11.21.3.tgz /tmp/npm.tgz
+RUN --network=none rm -rf /usr/local/lib/node_modules/npm \
+ && mkdir /usr/local/lib/node_modules/npm \
+ && tar -xzf /tmp/npm.tgz -C /usr/local/lib/node_modules/npm --strip-components=1 \
+ && test "$(npm --version)" = 11.21.3
 WORKDIR /ui
 COPY package.json package-lock.json ./
 RUN npm config set maxsockets 1 \
@@ -13,7 +21,7 @@ RUN find dist -type f -print0 | sort -z | xargs -0 sha256sum > /ui/dist-fingerpr
 
 # An optional named build context can supply the same signed inputs locally.
 FROM scratch AS wolfi-inputs
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS wolfi-runtime-builder
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS wolfi-runtime-builder
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
@@ -30,6 +38,8 @@ RUN --network=none apko=/work/apko; python3 wolfi_build.py verify-apko && test -
 
 # Project-owned fixed loopback health probe. Same official fixed Go builder as existing components.
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS web-health-probe
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0'
 WORKDIR /probe
 ENV CGO_ENABLED=0 GO111MODULE=off GOOS=linux GOARCH=amd64 GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOENV=off
 COPY docker/web_health_probe.go docker/web_health_probe_test.go docker/web_health_probe_go_licenses.sha256 ./

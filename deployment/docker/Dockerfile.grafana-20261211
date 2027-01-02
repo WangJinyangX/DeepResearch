@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1.7
 FROM deepresearch-grafana-source:20261114 AS reviewed
-FROM grafana/grafana@sha256:21cd774902828eb975f41b9364031b109bddd60f497f7372162eb7727aaccbc4 AS upstream-release
+FROM grafana/grafana@sha256:cb1a08413deb73d42b7ff6af8850b53f6535b923dfc6e9b30bddb2a839450927 AS upstream-release
 FROM python:3.13.18-slim-bookworm@sha256:f3dac913ab53b78c64f26d5518fcd7043d5a1a46522d6a493b598c3ed12f62a6 AS python-tools
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS toolchain
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2 GOFLAGS=-p=2 GOMEMLIMIT=1024MiB
-RUN apk add --no-cache git patch python3
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' git patch python3
 COPY deployment/vendors/grafana-20261107/plugin-modules.json /tools/
 
 FROM toolchain AS backends
@@ -19,8 +20,6 @@ FROM toolchain AS source
 WORKDIR /source
 COPY --from=grafana-source /source.tar.gz /tmp/source.tar.gz
 RUN tar -xzf /tmp/source.tar.gz --strip-components=1
-COPY deployment/vendors/grafana-openfga-20261202/openfga-1.23.0.patch /tmp/openfga.patch
-RUN patch --fuzz=0 -p1 < /tmp/openfga.patch
 COPY deployment/vendors/grafana-20261211/main/ ./
 
 FROM python-tools AS plugin-verification
@@ -43,13 +42,16 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     && test "$(go list -mod=readonly -m -f '{{.Version}}' github.com/openfga/openfga)" = v1.23.0 \
     && go test -mod=readonly ./pkg/plugins/manager/signature -run TestMaintainerReviewedBackendIntegrity -count=1 \
     && go build -mod=readonly -buildvcs=false -trimpath \
-      -ldflags='-s -w -X main.version=13.2.8 -X main.commit=db943fe6f93c5dcb22699c02e4afa046369dd8cf -X main.buildBranch=maintainer-security-20261211' \
+      -ldflags='-s -w -X main.version=13.2.9 -X main.commit=f90462b4df7762d4c6b5b2d7216dca927829c919 -X main.buildBranch=maintainer-security-20261211' \
       -o /out/grafana ./pkg/cmd/grafana \
     && go version -m -json /out/grafana > /out/native.json \
     && go list -mod=readonly -deps -json ./pkg/cmd/grafana > /out/main-graph.json \
     && cp go.mod go.sum go.work go.work.sum /out/
 
-FROM node:22.23.4-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS csv-assets
+FROM node:22.24.0-alpine3.25@sha256:b68355f52e69a1401b0dfa53f8655f4fe906cf92729e6a5a4b25966de109c975 AS csv-assets
+RUN apk add --no-cache --upgrade --repositories-file /dev/null \
+    --repository https://dl-cdn.alpinelinux.org/alpine/v3.25/main \
+    'busybox>=1.38.0-r13' 'busybox-binsh>=1.38.0-r13' 'ssl_client>=1.38.0-r13'
 WORKDIR /csv
 ADD --checksum=sha256:c78b4aa4a792378059ebcfc71b91601a310e0456f431999c8e95b6f4b614b85c https://registry.npmjs.org/papaparse/-/papaparse-5.7.1.tgz papa.tgz
 ADD --checksum=sha256:f30a35f6af8c347d01b8ff2f8662272f7d986cf21b916704d86c249a90b97e25 https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz codec.tgz
@@ -62,15 +64,14 @@ RUN --network=none --mount=type=bind,from=upstream-release,source=/usr/share/gra
 
 FROM reviewed AS runtime
 USER 0
-# Retain the reviewed static shell and its wget fix while applying the signed Alpine package update.
-RUN cp /bin/busybox /tmp/reviewed-busybox \
-    && apk add --no-cache --upgrade 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' \
-    && install -m 0755 /tmp/reviewed-busybox /bin/busybox \
-    && rm /tmp/reviewed-busybox \
+# Keep the signed APK records. Install the reviewed shell after apk finishes.
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' \
     && apk add --no-network ca-certificates-bundle \
     && apk del --no-network curl apk-tools ssl_client libapk libssl3 libcrypto3 ca-certificates \
     && test -r /etc/ssl/certs/ca-certificates.crt \
-    && test -d /usr/share/grafana/public && rm -rf /usr/share/grafana/public
+    && test -d /usr/share/grafana/public && rm -rf /usr/share/grafana/public /usr/share/deepresearch/grafana-candidate/busybox
+COPY --from=grafana-shell --chmod=0755 /bin/busybox /bin/busybox
+COPY --from=grafana-shell /usr/share/deepresearch/minio-busybox/ /usr/share/deepresearch/minio-busybox/
 COPY --from=upstream-release /usr/share/grafana/public/ /usr/share/grafana/public/
 COPY --from=csv-assets /csv/out/ /usr/share/grafana/public/build/
 COPY --from=csv-assets /csv/package/LICENSE /usr/share/doc/papaparse/LICENSE
@@ -78,8 +79,8 @@ RUN rm /usr/share/grafana/public/build/6026.a4f4422139da1648ec9b.js /usr/share/g
 COPY --from=upstream-release /usr/share/grafana/conf/defaults.ini /usr/share/grafana/conf/defaults.ini
 COPY --from=backends /out/plugins/ /usr/share/grafana/data/plugins-bundled/
 COPY --from=build /out/grafana /usr/share/grafana/bin/grafana
-COPY --from=backends /out/source-provenance/ /usr/share/deepresearch/grafana-13.2.8-candidate/backend-sources/
-COPY --from=build /out/native.json /out/main-graph.json /out/go.mod /out/go.sum /out/go.work /out/go.work.sum /generated/rebuild-provenance.json /usr/share/deepresearch/grafana-13.2.8-candidate/
+COPY --from=backends /out/source-provenance/ /usr/share/deepresearch/grafana-13.2.9-candidate/backend-sources/
+COPY --from=build /out/native.json /out/main-graph.json /out/go.mod /out/go.sum /out/go.work /out/go.work.sum /generated/rebuild-provenance.json /usr/share/deepresearch/grafana-13.2.9-candidate/
 
 FROM scratch
 COPY --from=runtime / /
@@ -88,8 +89,8 @@ ENV PATH=/usr/share/grafana/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bi
     GF_PATHS_LOGS=/var/log/grafana GF_PATHS_PLUGINS=/var/lib/grafana/plugins \
     GF_PATHS_PROVISIONING=/etc/grafana/provisioning
 LABEL org.opencontainers.image.source="https://github.com/grafana/grafana" \
-    org.opencontainers.image.version="13.2.8-source-maintenance-20261222" \
-    org.deepresearch.upstream.grafana_revision="db943fe6f93c5dcb22699c02e4afa046369dd8cf" \
+    org.opencontainers.image.version="13.2.9-source-maintenance-20270102" \
+    org.deepresearch.upstream.grafana_revision="f90462b4df7762d4c6b5b2d7216dca927829c919" \
     org.deepresearch.binary-redistribution-approved="false"
 USER 472
 WORKDIR /usr/share/grafana

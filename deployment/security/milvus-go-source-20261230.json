@@ -1,0 +1,74 @@
+{
+  "schema": "milvus-go-source-20261211-v1",
+  "compiler": "go1.26.12",
+  "avro_map_limit": {
+    "entries": 1048576,
+    "patch": "deployment/vendors/milvus/patches/avro-bounded-default.patch",
+    "sha256": "1accf46406d4b40fbff487fbecd031f4f602ec0e7e02c24fdb97a2cf3eaec01a",
+    "shim": "github.com/iskorotkov/avro/v2@v2.33.1",
+    "checksum_helper": "github.com/iskorotkov/avro/v2@v2.35.1/pkg/crc64",
+    "upstream_commit": "55251ce623361c52a2b538105c480529e75dc73b",
+    "checksum_helper_upstream_commit": "ede9b31f48312e109eb9eecc8af6f369aa23b29f",
+    "upstream_fix_commits": {
+      "GO-2026-5046": [
+        "2ce4242e6095d93470ab3b37ed6082b0596f325c",
+        "b124caa58a821f68f100d86f045f9753b88881e8"
+      ],
+      "GO-2026-5047": [
+        "bed99b315ec097a1a5eb7ae074ef57a91848c583",
+        "e1a570f9a8a4fe4b1bc2b4b1fb6d24e4a5f04358"
+      ],
+      "GO-2026-5048": [
+        "5192df96a158999344ac96ebcb1f7461d626f6d7"
+      ]
+    }
+  },
+  "lock_sha256": {
+    "deployment/vendors/milvus/modules/client/go.mod": "1e9bac5c992d3bea3e5e1bec4a7d967a485942b29c535888de2b7927d924af4b",
+    "deployment/vendors/milvus/modules/client/go.sum": "09d6a5f2b40a401ca40195c9f6b5acedfc30fc50a1d6a734263b3102880e7b74",
+    "deployment/vendors/milvus/modules/examples/telemetry_demo/go.mod": "8b2af6099b1effcb13a34f53057f09c411b064b1c348ff33671951dbfccb9b9e",
+    "deployment/vendors/milvus/modules/examples/telemetry_demo/go.sum": "82b9cd5d02a954cc05e009fa05728b45dceb7caec3c6ec10f926066163ff05cc",
+    "deployment/vendors/milvus/modules/examples/telemetry_e2e_test/go.mod": "922a7953b933e97b4410e1e198751c912b6b11241627a8a39c3d28baac2fda0d",
+    "deployment/vendors/milvus/modules/examples/telemetry_e2e_test/go.sum": "d1beb166990ff0f8e4ab9b5b9d4ea8cffe1c4a322d6beee6d4435d639821751c",
+    "deployment/vendors/milvus/modules/go.mod": "f9f1df7e490ce5fe4f79a39f4819f140704d9fdcf2cd45ffdcd814e0bbd63714",
+    "deployment/vendors/milvus/modules/go.sum": "cac784467e82abf4fd6c445ae3bbdc40a7807759d93c3011b14a64626534532a",
+    "deployment/vendors/milvus/modules/pkg/go.mod": "cd2e61a24a9c0c86e67aabe2ff03efd2b44300430b1bbde467b4c08a6bee572b",
+    "deployment/vendors/milvus/modules/pkg/go.sum": "8adb1309ddb2af2e5b6222ab9b68cdbb14fa38e3c5353cb4f9d0e1a0a5eeabfd",
+    "deployment/vendors/milvus/modules/tests/go_client/go.mod": "219de6c85e82372fd9149e2adbb2318a1e842cd5ca5f323520ef8265ac5c8bff",
+    "deployment/vendors/milvus/modules/tests/go_client/go.sum": "7aeecbe104af055ced0a7a714b5b9d22c8f78b3abcaa705906edccdf7b4c491e"
+  },
+  "target_inventory_sha256": {
+    "deployment/vendors/milvus/modules/client/go.mod": "b4668195e13be018d155242249c98df0a8eba8aebea4877c45fc27e61573b9cc",
+    "deployment/vendors/milvus/modules/examples/telemetry_demo/go.mod": "ad440ff38562eb5b4678f368300758699428618a5c6912e3195a0dea6287d5c5",
+    "deployment/vendors/milvus/modules/examples/telemetry_e2e_test/go.mod": "e4c18762770e4a848f11cf25779898e1f681a67c884a631b201dc7f9758e770c",
+    "deployment/vendors/milvus/modules/go.mod": "e26718b811d6ef3141ee0c6f7ba7354c730e9afaeadc9321eb41bce13192e428",
+    "deployment/vendors/milvus/modules/pkg/go.mod": "3512879b6ecc77cd4b4071219370721c0f5bdab64ed60d7f1dabf7530f750875",
+    "deployment/vendors/milvus/modules/tests/go_client/go.mod": "ac1ade267854f5224e5013dceb8443df854f1dd73b0d1a2589267869b9de6efa"
+  },
+  "source_revision": "1e3c312876b52c5dfc2cce0a34c0bbcbbcd6994d",
+  "manifest_scan_sha256": "5df9a96a40dbdee92e7610e6cd60ced4cfe0118e2c6640453c0d16302e0ee3c3",
+  "findings": [
+    {
+      "id": "CVE-2026-37236",
+      "target": "deployment/vendors/milvus/modules/examples/telemetry_demo/go.mod",
+      "package": "github.com/grpc-ecosystem/grpc-gateway",
+      "version": "v1.16.0",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "CVE-2026-37236",
+      "target": "deployment/vendors/milvus/modules/go.mod",
+      "package": "github.com/grpc-ecosystem/grpc-gateway",
+      "version": "v1.16.0",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "CVE-2026-37236",
+      "target": "deployment/vendors/milvus/modules/pkg/go.mod",
+      "package": "github.com/grpc-ecosystem/grpc-gateway",
+      "version": "v1.16.0",
+      "severity": "CRITICAL"
+    }
+  ],
+  "scope": "Go lockfiles and package inventory only. The three gateway records require the separate patch, payload and native checks. No image or native review is inherited."
+}

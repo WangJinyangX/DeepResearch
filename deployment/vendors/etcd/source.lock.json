@@ -16,20 +16,20 @@
     "modules/client/v2/go.sum": "01dc4c3d74d032ea6d87c5a9fc85ffbad4252f7f2d5dd75c0689a7110a71da35",
     "modules/client/v3/go.mod": "ec92358e324f8b1983c500492f93e48b1ca8554a53dc41e1f81edae3a6409a37",
     "modules/client/v3/go.sum": "e758808f4778a95f664fa602469f3b77104b7f0305fd2eab1fec89fb31e4e4fd",
-    "modules/etcdctl/go.mod": "7ec75db4f315bc87e9327d7d91bc07dd69f0b6bf6243145b5faa310b7da2bcbc",
-    "modules/etcdctl/go.sum": "a53f81539066b2a8f0f370301650018ee7223c63b69fb3c6c8a0a7fb3a3fe3d9",
-    "modules/etcdutl/go.mod": "f1d8b32cae5ad8c4ea5aa4965faa87a89d31ad0277635788b09078d817e7fc10",
-    "modules/etcdutl/go.sum": "ccb16d83885430d94674715f4c0d2328d7b69afd4c2128d7699c8bd9a3b2c4b6",
-    "modules/go.mod": "8818592496d2bad28024414e7bf3425b5169e190e1a504a42b4d8f372593eb07",
-    "modules/go.sum": "20fcaa16176cf3f8e738e21b6529d68bce3fb10258ff6950efc664049c4ae16a",
+    "modules/etcdctl/go.mod": "c98905704de9d5e86ab937aa024bd8931c2a9b785ff307bc2229b559ac6c1fa0",
+    "modules/etcdctl/go.sum": "7f7fa71663d11b087806037e82230c296abfce0b025cef58cd552ce128890096",
+    "modules/etcdutl/go.mod": "40af50a40ecdc501eadc73de3dccbd359f433d13ea6c512c39c59a55a45f0f3c",
+    "modules/etcdutl/go.sum": "da23e4895d60e5393189c17bb2450bc184b6eb817bca5b7a4bb3b11c2db9c62f",
+    "modules/go.mod": "f9da86a766f657f2983f391f9d8d4b7cd1cec4d207cc89b6c2b90387f1edf1cc",
+    "modules/go.sum": "01c70c7cdd3c03d8b50ea0e825c1508e1f376b0cc4737c56ff04f14b51e267e0",
     "modules/pkg/go.mod": "12efdc6346c66623adc3bb4a402156471f37b33c8928507c468dc67f3b17dda3",
     "modules/pkg/go.sum": "264975bf3a2592353e6b0d6cbcadfabe64fe2072ef93bbeefbacbf75bc892ea7",
     "modules/raft/go.mod": "089247a6557eeb928b41f4cf526b7d376ef5b478b61cf106057ea9e30e60cd38",
     "modules/raft/go.sum": "38f9d084c00dc4e7dfd2d42fa6be0a332c33c6de6a1a75fea1260e84f58f6807",
-    "modules/server/go.mod": "c781ebdeb0bba8f90d2ad3865fbf4fce5d3058f47d8233334f074e08e0f5a036",
-    "modules/server/go.sum": "2c74b44bfc5e161564a1f1a2e38085846d152f30fa4ea2c38b861608c954f02f",
-    "modules/tests/go.mod": "2867d89ce2c248a325a1e70f6772468c98573be38168a1f7dce55daeb16fc17c",
-    "modules/tests/go.sum": "4b9477619652d69fe36c0f816d89428df6490e2dd4628b33a6bfc3a530f02478",
+    "modules/server/go.mod": "9b6435d3f63598fdadd8040d2c6de31f1c1b6fd6a3c3ebb0d40fb801c20b9665",
+    "modules/server/go.sum": "670f7d8534a9a0a892b3cbcb8195cb69a5bcf00ad6c9f31cf68bb8335cf3afc2",
+    "modules/tests/go.mod": "0e682e062d146962125b29d851da8131dd1502436b54d574b37db8221bd795f3",
+    "modules/tests/go.sum": "b6ff51e3787c6d08dffe915c550c1c9e9336469fb0ba7b614d03ef1e862aa607",
     "modules/tools/mod/go.mod": "dfd805a81575db9b30b6520a8a63f11732bc51b7cdbe1fa8554a42253d21d441",
     "modules/tools/mod/go.sum": "361b9e8e7ac612c38d76a9b11d5f100113fed8ccf932eaa670c77e6856007cf4"
   },
@@ -344,5 +344,17 @@
       "modules/tools/mod/go.mod": "dfd805a81575db9b30b6520a8a63f11732bc51b7cdbe1fa8554a42253d21d441",
       "modules/tools/mod/go.sum": "361b9e8e7ac612c38d76a9b11d5f100113fed8ccf932eaa670c77e6856007cf4"
     }
+  },
+  "otlp_dependency_refresh_20261230": {
+    "advisories": [
+      "GHSA-49pp-h3pg-v763",
+      "GHSA-fjhj-hvgg-j937",
+      "GHSA-g3pw-h497-xqr9"
+    ],
+    "modules": {
+      "go.opentelemetry.io/otel/exporters/otlp/otlptrace": "v1.48.0",
+      "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc": "v1.48.0"
+    },
+    "scope": "Align the server, root and tests modules with the patched OTLP trace exporters. Resolve shared dependencies in etcdctl and etcdutl without adding exporters to those commands."
   }
 }

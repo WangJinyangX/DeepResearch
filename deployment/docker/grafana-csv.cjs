@@ -1,4 +1,4 @@
-// Repackage only the CSV module of the pinned Grafana 13.2.8 Webpack entry.
+// Repackage only the CSV module of the pinned Grafana 13.2.9 Webpack entry.
 // The final image serves the new content address, manifest integrity and matching source map.
 const assert = require('node:assert/strict')
 const { createHash } = require('node:crypto')
@@ -20,7 +20,7 @@ function read(path, expected) {
 const original = '6026.a4f4422139da1648ec9b.js'
 const bundle = read(join(input, original), '7635b61d0f27658f3940524aae5964676331dfdf5f2e8d574f98fe2473155416')
 const map = JSON.parse(read(join(input, original + '.map'), 'dce499523e2235ebc32fa280a5f3bb47da757e1bb0eec83dba7151d23fcd0c85'))
-const manifest = read(join(input, 'assets-manifest.json'), 'fb01520fa5234bfbd26bd50b0d5dfd82c7cb77d67a3f441c35512a100ad975f6')
+const manifest = read(join(input, 'assets-manifest.json'), '861bae127c9008fc54717e8a8430c31bb5f899e3ed9c2435cc839c28210e6db8')
 const csv = read(join(packageDir, 'papaparse.min.js'), 'e032656b2c709e9a756d5be817da9885d58b2313c43d432c414eb8534a752685')
 const oldIntegrity = JSON.parse(manifest)[original].integrity
 assert.equal(integrity(bundle), oldIntegrity)

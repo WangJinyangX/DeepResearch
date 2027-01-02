@@ -127,7 +127,7 @@ def current_database_snapshot(spec, output_dir, evidence, *, now=None):
     url = spec["distribution_url"]
     if url != "https://grype.anchore.io/databases/v6/latest.json":
         raise NativeGateError("Native database distribution must be the official schema-v6 publisher")
-    request = Request(url, headers={"User-Agent": "grype/0.121.0", "Accept-Encoding": "identity"})
+    request = Request(url, headers={"User-Agent": "grype/0.124.0", "Accept-Encoding": "identity"})
     with urlopen(request, timeout=60) as response:
         if response.geturl() != url:
             raise NativeGateError("Native database distribution redirected outside its pinned publisher")
@@ -187,7 +187,7 @@ def _download_database_archive(spec, destination, evidence):
     transport = urlunsplit(parsed._replace(query=urlencode([(k, v) for k, v in query if k != "checksum"])))
     observed = {"identity_url": spec["url"], "transport_url": transport,
                 "expected_sha256": spec["archive_sha256"], "max_bytes": MAX_DATABASE_ARCHIVE_BYTES}
-    headers = {"User-Agent": "grype/0.121.0", "Accept-Encoding": "identity"}
+    headers = {"User-Agent": "grype/0.124.0", "Accept-Encoding": "identity"}
     observed["request_headers"] = headers
     evidence["archive"] = observed
     received, hashed, started = 0, hashlib.sha256(), time.monotonic()
@@ -410,11 +410,19 @@ def validate_full_inventory(sbom, profile):
             raise NativeGateError("RPM inventory differs from the reviewed runtime packages")
 
 
+def validate_current_syft(sbom):
+    descriptor = sbom.get("descriptor", {})
+    if (descriptor.get("name") != "syft" or descriptor.get("version") != "1.58.0"
+            or sbom.get("schema", {}).get("version") != "16.1.13"):
+        raise NativeGateError("Syft version or inventory schema differs from the current release")
+
+
 def validate_scan(report, sbom):
+    validate_current_syft(sbom)
     descriptor = report.get("descriptor", {})
     image_id = sbom.get("source", {}).get("metadata", {}).get("imageID")
     if (not isinstance(image_id, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", image_id)
-            or descriptor.get("name") != "grype" or descriptor.get("version") != "0.121.0"
+            or descriptor.get("name") != "grype" or descriptor.get("version") != "0.124.0"
             or not isinstance(report.get("matches"), list)
             or descriptor.get("db", {}).get("status", {}).get("valid") is not True):
         raise NativeGateError("Native scanner report or valid advisory DB evidence is missing")
@@ -431,6 +439,20 @@ def validate_scan(report, sbom):
     if counts["High"] or counts["Critical"] or counts["Unknown"]:
         raise NativeGateError("Native/full image scan has blocking HIGH/CRITICAL/UNKNOWN findings")
     return dict(counts)
+
+
+def record_scan(summary, mode, sbom, sbom_sha256, report_bytes):
+    # Policy rejection still needs both original file digests for independent review.
+    summary[mode] = {"packages": len(sbom["artifacts"]), "sbom_sha256": sbom_sha256,
+                     "report_sha256": hashlib.sha256(report_bytes).hexdigest()}
+    report = json.loads(report_bytes)
+    status = report.get("descriptor", {}).get("db", {}).get("status", {})
+    validated = summary["database"]["validated_status"]
+    if any(key not in validated or status.get(key) != validated[key]
+           for key in ("schemaVersion", "built", "from", "path")):
+        raise NativeGateError("Grype report differs from the validated advisory database")
+    summary[mode]["raw_counts"] = validate_scan(report, sbom)
+    return report
 
 
 def main():
@@ -483,7 +505,10 @@ def main():
             if mode == "native":
                 command += ["--override-default-catalogers", "java-jvm-cataloger"]
             run(command, env=env)
-            sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
+            sbom_bytes = sbom_path.read_bytes()
+            sbom = json.loads(sbom_bytes)
+            sbom_sha256 = hashlib.sha256(sbom_bytes).hexdigest()
+            del sbom_bytes
             validate_source(sbom, inspection)
             if mode == "native":
                 summary["JVM"] = validate_jvm(sbom, profile, profile["expected_jvm"])
@@ -492,8 +517,9 @@ def main():
             report_path = args.output_dir / (mode + "-grype.json")
             run([grype, "--config", configuration, "sbom:" + str(sbom_path), "-o", "json", "--file", report_path, "--quiet"], env=env)
             prepared.assert_unchanged("after-" + mode + "-scan")
-            report = json.loads(report_path.read_text(encoding="utf-8"))
-            summary[mode] = {"packages": len(sbom["artifacts"]), "raw_counts": validate_scan(report, sbom), "sbom_sha256": digest(sbom_path), "report_sha256": digest(report_path)}
+            if digest(sbom_path) != sbom_sha256:
+                raise NativeGateError("Syft inventory changed during scanning")
+            report = record_scan(summary, mode, sbom, sbom_sha256, report_path.read_bytes())
             if mode == "full" and args.profile == "business-java":
                 from scripts.check_backend_busybox_20261113 import collect_and_assess
 
