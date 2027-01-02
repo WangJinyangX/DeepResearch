@@ -33,6 +33,8 @@ BACKEND_INVENTORY_REVIEW = 'deployment/security/backend-jetty-source-inventory-2
 BACKEND_INVENTORY_REVIEW_SHA256 = '568958dc206ba8065080cb38fb7c6721232d19ab8c4653c55afe6822dd0839d9'
 BACKEND_INVENTORY_CONTINUATION = 'deployment/security/backend-spring-boot-source-continuation-20261224.json'
 BACKEND_INVENTORY_CONTINUATION_SHA256 = 'ef93f11040a77819f7a6aa3934b0654b2490f13b699e4d44c0ca02551f6be00e'
+BACKEND_PLUGIN_INVENTORY = 'deployment/security/backend-maven-plugin-inventory-20261230.json'
+BACKEND_PLUGIN_INVENTORY_SHA256 = 'fb480468b4e862664ef2167f898da6e174243201d6daaf61670f136d41899a87'
 SOURCE_ONLY_FINDINGS = {
     ('GO-2026-5932', 'deployment/vendors/tempo/go.mod', 'golang.org/x/crypto', 'v0.58.0', 'UNKNOWN'):
         ('tempo',),
@@ -98,11 +100,25 @@ def reviewed_backend_inventory(root, inventories, observed):
                     and old_review['inventory_sha256'] == backend['inventory_sha256']
                     and old_review['package_count'] == backend['package_count'] == continuation['package_count'],
                     'Backend source continuation differs from its exact previous review')
-    current.require(current.digest(prior_build.checked(root, target)) == continuation['pom_sha256']
+    plugin_path = prior_build.checked(root, BACKEND_PLUGIN_INVENTORY)
+    current.require(current.digest(plugin_path) == BACKEND_PLUGIN_INVENTORY_SHA256,
+                    'Reviewed Maven plugin inventory changed')
+    plugins = prior.old.json_loads(plugin_path.read_bytes())
+    current.require(plugins['schema'] == 'backend-maven-plugin-inventory-v1'
+                    and plugins['approval'] is False and plugins['target'] == target
+                    and plugins['prior_review'] == {'path': BACKEND_INVENTORY_CONTINUATION,
+                                                    'sha256': BACKEND_INVENTORY_CONTINUATION_SHA256,
+                                                    'pom_sha256': continuation['pom_sha256']}
+                    and plugins['package_count'] == continuation['package_count']
+                    and plugins['inventory_sha256'] == continuation['inventory_sha256'],
+                    'Maven plugin inventory differs from its previous review')
+    current.require(current.digest(prior_build.checked(root, target)) == plugins['pom_sha256']
                     and observed['target_inventory_sha256'].get(target) == continuation['inventory_sha256'],
                     'The current Backend POM or complete source inventory differs')
     current.require(continuation['source_scan']['vulnerabilities'] == 0
                     and continuation['source_scan']['secrets'] == 0
+                    and plugins['source_scan']['vulnerabilities'] == 0
+                    and plugins['source_scan']['secrets'] == 0
                     and not any(row['target'] == target for row in observed['findings']),
                     'An unreviewed Backend source finding remains')
     return target, continuation['inventory_sha256']

@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def reviewed_backend(tmp_path):
-    paths = (gate.BACKEND_INVENTORY_REVIEW, gate.BACKEND_INVENTORY_CONTINUATION, "business-backend/pom.xml")
+    paths = (gate.BACKEND_INVENTORY_REVIEW, gate.BACKEND_INVENTORY_CONTINUATION,
+             gate.BACKEND_PLUGIN_INVENTORY, "business-backend/pom.xml")
     for name in paths:
         target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -33,13 +34,15 @@ def test_exact_backend_parent_maintenance_continuation(reviewed_backend):
     assert inventories[target] == previous["previous_inventory_sha256"]
 
 
-@pytest.mark.parametrize("change", ["previous_review", "continuation", "pom", "old_inventory", "new_inventory", "finding"])
+@pytest.mark.parametrize("change", ["previous_review", "continuation", "plugins", "pom", "old_inventory",
+                                    "new_inventory", "finding"])
 def test_backend_source_continuation_does_not_waive_or_accept_changed_data(reviewed_backend, change):
     root, inventories, observed, previous = reviewed_backend
     target = previous["target"]
-    if change in ("previous_review", "continuation", "pom"):
+    if change in ("previous_review", "continuation", "plugins", "pom"):
         name = {"previous_review": gate.BACKEND_INVENTORY_REVIEW,
-                "continuation": gate.BACKEND_INVENTORY_CONTINUATION, "pom": target}[change]
+                "continuation": gate.BACKEND_INVENTORY_CONTINUATION,
+                "plugins": gate.BACKEND_PLUGIN_INVENTORY, "pom": target}[change]
         path = root / name
         path.write_bytes(path.read_bytes() + b"\n")
     elif change == "old_inventory":
@@ -49,4 +52,14 @@ def test_backend_source_continuation_does_not_waive_or_accept_changed_data(revie
     else:
         observed["findings"] = [{"target": target}]
     with pytest.raises(ValueError, match="inventory|POM|finding"):
+        gate.reviewed_backend_inventory(root, inventories, observed)
+
+
+def test_previous_pom_digest_is_stale_even_with_identical_inventory(reviewed_backend, monkeypatch):
+    root, inventories, observed, previous = reviewed_backend
+    digest = gate.current.digest
+    old = json.loads((root / gate.BACKEND_INVENTORY_CONTINUATION).read_bytes())
+    pom = root / previous["target"]
+    monkeypatch.setattr(gate.current, "digest", lambda path: old["pom_sha256"] if path == pom else digest(path))
+    with pytest.raises(ValueError, match="POM"):
         gate.reviewed_backend_inventory(root, inventories, observed)
