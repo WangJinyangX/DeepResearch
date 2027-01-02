@@ -234,7 +234,7 @@
         "deployment/security/minio-os-source-20261113-profile.json": "91eb135d5d78dfa9e32b5a0a65a6a4b0c1e015d61d92699d5ec2fbc8316383b1",
         "scripts/check_minio_os_20261113.py": "2966e307db98c5b07e76865982cd46cf256374a815dd2e5b3e7c68883b21f15a",
         "uv.lock": "368e40bf0265d6f7c6c7e4b0c938bea3576d9fadba13bf7a81b86dbc2d1d18f7",
-        "deployment/docker/Dockerfile.keycloak": "b33996a89800d6c211a97e452c4bb38a2a8da365140ceb8fb45450d79028dfd5",
+        "deployment/docker/Dockerfile.keycloak": "96e96e27b495cabb804ac19189de059a7edaecc0d0ecc26b08a7ef539a63ac88",
         "deployment/security/minio-os-20261113-evidence/orchestration-amendment-20261113.json": "0352d7934fcf35923b8aacea5a38aa6d3f0664a79eea8adf70e76bfbc74e3ca4",
         "backend/core/security.py": "a3e78789f9a7daf40c4414e0cf02cb8ffebee6b57a2704713459a1e953a65acf",
         "deployment/vendors/keycloak/zlib/fixed-library-evidence.json": "dc7b8a948ae0ba54a186ebf19b0cd076a2fd04491dba5665f61d07385b7dc459",
@@ -1192,7 +1192,7 @@
         },
         "deployment/docker/Dockerfile.keycloak": {
           "before_sha256": "19fdac7bbc43d868d2feeeeb1597ac51705ac9924c8d8d75e2d9c1c292ddae48",
-          "after_sha256": "b33996a89800d6c211a97e452c4bb38a2a8da365140ceb8fb45450d79028dfd5"
+          "after_sha256": "96e96e27b495cabb804ac19189de059a7edaecc0d0ecc26b08a7ef539a63ac88"
         },
         "deployment/docker/Dockerfile.postgres": {
           "before_sha256": "ae064b7cbe01605a2d29a57dba8bf2fbc9cffa7b4db758f4d0c39a7c5a4d83d0",

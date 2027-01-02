@@ -12,7 +12,7 @@ Keycloak 的 OpenTelemetry API 使用 [1.62.0 的原始 Maven 坐标](../deploym
 
 ## 实际镜像检查
 
-工具创建不启动的审计容器，以 `docker cp` 读取实际 JRE。Backend 的 249 个文件、目录和链接逐项对照签名 APK 的[原始清单](../business-backend/runtime/wolfi-backend-jre-manifest.json)。Keycloak 对照 Temurin 21.0.13+9 的固定归档。
+工具创建不启动的审计容器，以 `docker cp` 读取实际 JRE。Backend 的 249 个文件、目录和链接逐项对照签名 APK 的[原始清单](../business-backend/runtime/wolfi-backend-jre-manifest.json)。Keycloak 对照 Temurin 21.0.13.1+2 的固定归档。
 
 Backend 使用签名索引锁定的 35 个 Wolfi APK。历史基线中，Syft 1.55.0 还从 ELF 的 `.note.package` 生成来源包记录，例如三个 Brotli 运行库共用一个来源。检查分别核对安装数据库的 35 条身份和 18 组 ELF 来源的名称、版本、架构、包 URL 及全部路径。85 个文件均须与锁定包的归属和 SHA-256 一致，其中 `ldconfig` 与 `libc.so.6` 含多条注记，单条 JSON 解析器未收录，仍核对实际文件。证书辅助程序 `c_rehash` 依赖 `libcrypto.so.4`，两者均在校验范围内。
 

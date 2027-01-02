@@ -118,7 +118,7 @@ Go 升级使原 16 条 `CVE-2026-97054` 记录随真实修复消失，Grafana Tr
 
 单文件镜像下载若在声明的长度之前正常断流，加载器仅向同一可信存储地址最多补传两次剩余字节，严格核对 HTTP Range 和最终完整 SHA-256；不会把截断文件当成成功，也不向存储站转发 GitHub Token。仍失败时保留 partial 文件并停止，排查网络后重新运行启动命令。
 
-Temurin JRE、签名／SBOM 和 Prometheus／Alertmanager UI 从固定官方 Release asset ID 下载，保持原版本、SHA-256 和已有 PGP 校验。构建传输最多额外尝试两次，单次限时 180 秒；错误页面不会成为新的预期摘要。原生扫描器从锁定版本的官方 Release API 核对资产名称、长度和摘要后下载，扫描工具、数据库门槛及镜像选择不变。
+Keycloak 构建从 Adoptium 固定发行地址下载 GNU x64 Temurin JRE，按锁定的 SHA-256 校验。更新时先核对官方资产摘要、发布者校验文件和 JRE、SBOM 两份签名，再生成文件清单。Prometheus／Alertmanager UI 仍按固定官方 Release asset ID 下载。构建传输最多额外尝试两次，单次限时 180 秒；错误页面不会成为新的预期摘要。原生扫描器从锁定版本的官方 Release API 核对资产名称、长度和摘要后下载，扫描工具、数据库门槛及镜像选择不变。
 
 ## 维护者发布步骤
 

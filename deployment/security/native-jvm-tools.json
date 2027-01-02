@@ -64,7 +64,7 @@
       "release_path": "/opt/temurin-jre/release",
       "libc": "gnu",
       "file_manifest": "deployment/security/jre-manifests/keycloak.json",
-      "file_manifest_sha256": "6bf1dc372aaa15f41416bf7bb0d0febaf896120a173bbbfe8c0c861c97c4414e",
+      "file_manifest_sha256": "f68f261860903d82b4a051efe72d9f237859eb87d285f948b3d2b19b0932ffd5",
       "rpm_packages": [
         ["alternatives", "1.24-2.el9", "x86_64"],
         ["basesystem", "11-13.el9", "noarch"],
@@ -111,12 +111,12 @@
         "binary": 1
       },
       "expected_jvm": {
-        "version": "21.0.13+9-LTS",
-        "semantic_version": "21.0.13+9",
-        "java_version": "21.0.13",
+        "version": "21.0.13.1+2-LTS",
+        "semantic_version": "21.0.13.1+2",
+        "java_version": "21.0.13.1",
         "implementor": "Eclipse Adoptium",
         "source_repo": "https://github.com/adoptium/jdk21u.git",
-        "cpe": "cpe:2.3:a:oracle:openjdk:21.0.13:*:*:*:*:*:*:*"
+        "cpe": "cpe:2.3:a:oracle:openjdk:21.0.13.1:*:*:*:*:*:*:*"
       }
     }
   }
