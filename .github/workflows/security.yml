@@ -450,7 +450,7 @@ jobs:
         if: matrix.name == 'agent'
         run: >-
           python scripts/check_agent_full_scope.py --image deepresearch-scan-agent:ci
-          --report application-image.json --review-profile agent-20261227-search-stop
+          --report application-image.json --review-profile agent-20270102-build-inputs
           --output .cache/eval/agent-native/verdict.json
       - name: Record selected Agent packaged identity (evidence only, not approval)
         id: agent-passive-receipt

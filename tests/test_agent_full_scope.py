@@ -277,6 +277,7 @@ def test_exact_review_keeps_original_findings_and_is_not_raw_zero(reviewed_input
         gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME: 121,
         gate.RESEARCH_SCOPE_PROFILE_NAME: 121,
         gate.SEARCH_STOP_PROFILE_NAME: 121,
+        gate.BUILD_INPUTS_PROFILE_NAME: 133,
     }.get(reviewed_inputs[3]['name'], 92)
     assert verdict["passed"] and verdict["raw_findings"] == expected_count
     assert verdict["unresolved_applicable_findings"] == 0
@@ -1130,7 +1131,8 @@ def test_sqlite_verified_source_metadata_fixture_keeps_raw_observations(reviewed
 @pytest.mark.parametrize("reviewed_inputs", [gate.SQLITE_VERIFIED_SOURCE_PROFILE_NAME,
                                              gate.SQLITE_SOURCE_FOLLOWUP_PROFILE_NAME,
                                              gate.SQLITE_SCANNER_SEVERITY_PROFILE_NAME,
-                                             gate.RESEARCH_SCOPE_PROFILE_NAME, gate.SEARCH_STOP_PROFILE_NAME], indirect=True)
+                                             gate.RESEARCH_SCOPE_PROFILE_NAME, gate.SEARCH_STOP_PROFILE_NAME,
+                                             gate.BUILD_INPUTS_PROFILE_NAME], indirect=True)
 @pytest.mark.parametrize("changed", ["missing", "unknown", "changed-metadata", "old-package", "sqlite", "native", "python", "locale"])
 def test_sqlite_verified_source_exact_metadata_and_runtime_contract_rejects_changes(reviewed_inputs, changed):
     report, _, runtime, _, _, _ = reviewed_inputs
@@ -1378,3 +1380,92 @@ def test_research_scope_and_previous_image_are_not_interchangeable(reviewed_inpu
     runtime["python_source_closure"] = json.loads(alternate.read_bytes())["python_source_closure"]
     with pytest.raises(ValueError, match="Reviewed application/Python source closure changed"):
         decide(reviewed_inputs)
+
+
+@pytest.mark.parametrize("changed", ["backend/Dockerfile", "deployment/vendors/sqlite-3.55.0/maintenance.patch",
+                                     "deployment/vendors/agent-native-20261122/CVE-2026-133887.patch",
+                                     "deployment/vendors/python311/release-key.asc", "scripts/prepare_python_runtime.py"])
+def test_build_inputs_review_rejects_changed_production_material(changed, monkeypatch):
+    profile = gate.load_profile(gate.BUILD_INPUTS_PROFILE_NAME)
+    assert profile["name"] == gate.BUILD_INPUTS_PROFILE_NAME
+    original = Path.read_bytes
+
+    def altered(path):
+        data = original(path)
+        return data + b"\n" if path == gate.ROOT / changed else data
+
+    monkeypatch.setattr(Path, "read_bytes", altered)
+    with pytest.raises(ValueError, match="Reviewed supporting source evidence changed"):
+        gate.load_profile(gate.BUILD_INPUTS_PROFILE_NAME)
+
+
+def test_build_inputs_review_retains_every_previous_advisory():
+    previous = json.loads(gate.SEARCH_STOP_PROFILE_PATH.read_bytes())
+    current = gate.load_profile(gate.BUILD_INPUTS_PROFILE_NAME)
+
+    def by_advisory(profile):
+        return {(row["tuple"]["package"], row["tuple"]["id"]): row for row in profile["findings"]}
+
+    before, after = map(by_advisory, [previous, current])
+    assert len(before) == 121 and len(after) == 133
+    for key, old in before.items():
+        assert after[key]["disposition"] == old["disposition"]
+        assert after[key]["tuple"] == old["tuple"] | {"severity": after[key]["tuple"]["severity"]}
+    evidence = json.loads((gate.ROOT / current["source_review_evidence"]["path"]).read_bytes())
+    assert after.keys() - before.keys() == {
+        (item["package"], advisory) for advisory, item in evidence["backports"].items()
+    }
+    assert {advisory for _, advisory in after.keys() - before.keys()} == {
+        "CVE-2026-" + suffix for suffix in (
+            "161338", "161339", "162305", "162306", "162307", "162312", "162442", "162672",
+            "107495", "133887", "136763", "72896",
+        )
+    }
+    assert all(after[key]["disposition"] == "FIXED_IN_VERIFIED_SOURCE_BACKPORT"
+               for key in after.keys() - before.keys())
+
+    changed = {
+        (row["package"], row["id"]): (row["previous"], row["current"])
+        for row in evidence["verification"]["severity_changes"]
+    }
+    assert len(changed) == 17
+    assert changed == {
+        key: (old["tuple"]["severity"], after[key]["tuple"]["severity"])
+        for key, old in before.items()
+        if old["tuple"]["severity"] != after[key]["tuple"]["severity"]
+    }
+
+
+def test_build_inputs_review_distinguishes_historical_bindings_from_git_sources():
+    profile = gate.load_profile(gate.BUILD_INPUTS_PROFILE_NAME)
+    evidence = json.loads((gate.ROOT / profile["source_review_evidence"]["path"]).read_bytes())
+    base = evidence["prior_exact_review"]
+    assert base["revision"] == "6b1592de8842275e91b3f9d6f3cde84c0e3b5567"
+    prior = json.loads((gate.ROOT / base["evidence"]["path"]).read_bytes())
+    historical = {row["path"]: row["sha256"] for row in prior["additional_evidence_files"]}
+    normalized = historical.pop("Dockerfile")
+    historical["backend/Dockerfile"] = normalized
+    current = {row["path"]: row["sha256"] for row in evidence["additional_evidence_files"]}
+    assert len(current) == 173 and historical.keys() <= current.keys()
+    assert evidence["binding_delta"] == {
+        path: {"before": historical.get(path), "after": digest}
+        for path, digest in current.items() if historical.get(path) != digest
+    }
+    # Git contains the relocated recipe and five files that had no previous binding.
+    available = set(subprocess.check_output(
+        ["git", "ls-tree", "-r", "--name-only", base["revision"]], cwd=gate.ROOT, text=True,
+    ).splitlines())
+    archive = subprocess.check_output(
+        ["git", "archive", base["revision"], "--", *sorted(current.keys() & available)],
+        cwd=gate.ROOT,
+    )
+    with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+        actual = {
+            item.name: hashlib.sha256(files.extractfile(item).read()).hexdigest()
+            for item in files if item.isfile() and item.name in current
+        }
+    assert actual["backend/Dockerfile"] != normalized
+    assert evidence["source_delta"] == {
+        path: {"before": actual.get(path), "after": digest}
+        for path, digest in current.items() if actual.get(path) != digest
+    }
