@@ -23,6 +23,36 @@ TRIVY_INVENTORY = {
 }
 
 
+def verify_busybox_scope(exported):
+    """The two APK names resolve to the same, separately verified MinIO binary."""
+    names = {'bin/ash', 'bin/sh', 'usr/bin/wget'}
+    found = set()
+    for member in exported.getmembers():
+        if member.name in names:
+            prior.common.require(member.issym() and member.linkname == '/bin/busybox' and member.name not in found,
+                                 'MinIO BusyBox applet target changed')
+            found.add(member.name)
+        prior.common.require(member.name.rsplit('/', 1)[-1] != 'httpd', 'Unexpected BusyBox httpd path')
+    prior.common.require(found == names, 'Missing MinIO BusyBox applet link')
+    config = exported.extractfile(runtime.SHELL_SOURCE + 'corresponding-source/minio.config').read().splitlines()
+    prior.common.require({b'CONFIG_WGET=y', b'# CONFIG_HTTPD is not set',
+                          b'# CONFIG_FEATURE_WGET_AUTHENTICATION is not set',
+                          b'# CONFIG_FEATURE_WGET_FTP is not set'}.issubset(config),
+                         'BusyBox compiled feature set changed')
+
+
+def verify_grype_rows(rows):
+    # APK metadata still describes the original packages. Only the reviewed
+    # replacement and its actual feature set establish non-applicability.
+    expected = [{'id': advisory, 'namespace': 'nvd:cpe', 'package': package,
+                 'version': '1.37.0-r35', 'type': 'apk', 'severity': level,
+                 'locations': ['/lib/apk/db/installed']}
+                for advisory, level in [('CVE-2026-157324', 'High'), ('CVE-2026-157325', 'Medium')]
+                for package in ('busybox', 'busybox-binsh')]
+    prior.common.require(prior.row_counter(rows) == prior.row_counter(expected),
+                         'Grype raw findings differ from the exact technical review')
+
+
 def verify_payload(archive, receipt):
     with archive.open('rb') as stream:
         prior.common.require(hashlib.file_digest(stream, 'sha256').hexdigest() == receipt.get('rootfs_sha256'),
@@ -33,7 +63,14 @@ def verify_payload(archive, receipt):
 
 
 def verify_contents(exported):
-    runtime.verify_shell_payload(exported, runtime.shell_payload())
+    shell = runtime.shell_payload()
+    runtime.verify_shell_payload(exported, shell)
+    # Keep the technical review independent of future builder lock updates.
+    prior.common.require(shell['bin/busybox'] == 'd220e0853d1889907257266156ad922f1246fc17ebd145908c0c5a37cbb4e0f7'
+                         and shell[runtime.SHELL_SOURCE + 'corresponding-source/minio.config']
+                         == '1640fcedef964400658150767259b6dec712a3293bcb8785f03dfb6edfb62dea',
+                         'MinIO BusyBox binary or configuration needs a new review')
+    verify_busybox_scope(exported)
     for binary, expected in runtime.GRAPH_SHA256.items():
         prefix = f'usr/share/deepresearch-build/{binary}'
         raw = exported.extractfile(prefix + '-graph.json').read()
@@ -94,17 +131,14 @@ def assess(args):
                       if r['target'] == 'usr/bin/silo' and r['id'] == 'CVE-2026-39414']
     trivy_rows, targets = prior.trivy_rows(trivy)
     prior.common.require(targets == TRIVY_INVENTORY, 'MinIO complete Trivy inventories differ')
-    # Grype's 2026-12-18 feed no longer reports CVE-2025-60876 for the
-    # exact Alpine r35 APKs verified above; continue to require the full report.
-    expected_grype = []
+    prior.common.require(prior.row_counter(trivy_rows) == prior.row_counter(expected_trivy),
+                         'Trivy raw findings differ from the exact technical review')
     grype_rows = prior.grype_rows(grype)
-    for scanner, actual, expected in [('Trivy', trivy_rows, expected_trivy),
-                                      ('Grype', grype_rows, expected_grype)]:
-        before, after = prior.row_counter(expected), prior.row_counter(actual)
-        prior.common.require(before == after, f'{scanner} raw findings differ from the exact technical review')
+    verify_grype_rows(grype_rows)
     return {'passed': True, 'actual_image_id': receipt['image_id'], 'raw_findings': {
         'Trivy': len(trivy_rows), 'Grype': len(grype_rows),
-    }, 'unresolved': 0, 'raw_reports_modified': False}
+    }, 'busybox_not_applicable': grype_rows, 'risk_acceptance': False,
+        'unresolved': 0, 'raw_reports_modified': False}
 
 
 def main():

@@ -20,6 +20,8 @@ Web 由 [前端 Dockerfile](../frontend/Dockerfile) 自行构建。构建工具�
 
 MinIO 使用[专属补丁](../deployment/vendors/minio/busybox-wget.patch)关闭 BusyBox wget 的认证和 FTP，保留普通 HTTP 下载。后端和 Grafana 的配置保持原样。镜像中的 `/usr/share/deepresearch/minio-busybox/` 提供对应源码、构建脚本、补丁、实际配置和许可证。重新构建后再复用本地标签，`--no-build` 和扫描检查均会拒绝旧二进制或缺失的对应材料。
 
+MinIO 的 APK 数据库仍列出 `busybox` 和 `busybox-binsh` 1.37.0-r35。Grype 对两包各报一次 [CVE-2026-157324](https://www.cve.org/CVERecord?id=CVE-2026-157324) 和 [CVE-2026-157325](https://www.cve.org/CVERecord?id=CVE-2026-157325)。[扫描检查](../scripts/check_minio_alpine_20261121.py)保留四条原始匹配，核对实际二进制和配置摘要、对应源码、applet 链接及完整报告。此构建没有编入 httpd，也没有编入 wget 的 URL 认证和 FTP 功能。只有这些条件与审核结果完全一致时，才将四条匹配判为不适用于该 MinIO 最终镜像。原始 Alpine 和其他镜像须单独评估。
+
 ## CA与时区
 
 应用和 etcd 各自在构建配方中校验包摘要。[信任数据工具](../scripts/prepare_runtime_trust.py)核对包名、版本及证书指纹，替换完整 CA 目录、bundle、OpenSSL 别名、配置和包记录，再展开为最终运行层。完整替换可避免旧证书因层叠加而残留。[历史审查记录](../deployment/runtime-packages.lock.json)保留了当时的依赖和工具版本。核对现行构建输入时请直接查阅配方和脚本。

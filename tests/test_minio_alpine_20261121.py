@@ -146,3 +146,53 @@ def test_scan_rejects_missing_or_mixed_export_before_reading_payload(tmp_path, o
     rootfs(tmp_path, PACKAGES[:-1])
     with pytest.raises(ValueError, match='MinIO filesystem export'):
         gate.verify_payload(archive, receipt)
+
+
+@pytest.mark.parametrize('change', [None, 'missing', 'duplicate', 'advisory', 'package', 'version',
+                                    'type', 'namespace', 'severity', 'locations'])
+def test_complete_busybox_review_rejects_any_report_drift(change):
+    rows = [
+        {'id': 'CVE-2026-' + suffix, 'namespace': 'nvd:cpe', 'package': package,
+         'version': '1.37.0-r35', 'type': 'apk', 'severity': severity, 'locations': ['/lib/apk/db/installed']}
+        for package in ('busybox-binsh', 'busybox')
+        for suffix, severity in (('157325', 'Medium'), ('157324', 'High'))
+    ]
+    if change is None:
+        gate.verify_grype_rows(rows)
+        return
+    if change == 'missing':
+        rows.pop()
+    elif change == 'duplicate':
+        rows.append(rows[0])
+    elif change == 'advisory':
+        rows[0]['id'] = 'different'
+    else:
+        rows[0][change] = ['/bin/other'] if change == 'locations' else 'other'
+    with pytest.raises(ValueError, match='Grype raw findings'):
+        gate.verify_grype_rows(rows)
+
+
+@pytest.mark.parametrize('change', [None, 'httpd', 'authentication', 'ftp', 'shell', 'wget'])
+def test_busybox_scope_checks_applet_links_and_effective_configuration(tmp_path, change):
+    archive = tmp_path / 'rootfs.tar'
+    config = ['CONFIG_WGET=y', '# CONFIG_HTTPD is not set', '# CONFIG_FEATURE_WGET_FTP is not set',
+              '# CONFIG_FEATURE_WGET_AUTHENTICATION is not set']
+    if change in ('authentication', 'ftp'):
+        flag = 'CONFIG_FEATURE_WGET_' + change.upper()
+        config[config.index('# ' + flag + ' is not set')] = flag + '=y'
+    with tarfile.open(archive, 'w') as fs:
+        for name in ['bin/ash', 'bin/sh', 'usr/bin/wget'] + (['usr/sbin/httpd'] if change == 'httpd' else []):
+            item = tarfile.TarInfo(name)
+            item.type = tarfile.SYMTYPE
+            item.linkname = '/bin/other' if name == {'shell': 'bin/sh', 'wget': 'usr/bin/wget'}.get(change) else '/bin/busybox'
+            fs.addfile(item)
+        raw = '\n'.join(config).encode()
+        entry = tarfile.TarInfo('usr/share/deepresearch/minio-busybox/corresponding-source/minio.config')
+        entry.size = len(raw)
+        fs.addfile(entry, io.BytesIO(raw))
+    with tarfile.open(archive) as fs:
+        if change is None:
+            gate.verify_busybox_scope(fs)
+        else:
+            with pytest.raises(ValueError, match='BusyBox'):
+                gate.verify_busybox_scope(fs)
