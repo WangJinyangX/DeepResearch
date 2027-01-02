@@ -1293,6 +1293,7 @@ INPUT_REVIEW_CHANGES = {
     "deployment/docker/Dockerfile.postgres",
     "deployment/vendors/keycloak/zlib/source.lock.json",
     "frontend/Dockerfile",
+    "scripts/build_grafana_20261211.py",
     "scripts/check_agent_full_scope.py",
     "scripts/check_grafana_source_scan_20261121.py",
     "scripts/check_keycloak_zlib_20261113.py",

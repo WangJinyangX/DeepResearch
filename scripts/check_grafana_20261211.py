@@ -13,6 +13,7 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts import build_grafana_20261211 as runtime  # noqa: E402
+from scripts import check_minio_alpine_20261121 as shell_review  # noqa: E402
 from scripts import check_minio_os_20261113 as scans  # noqa: E402
 from scripts.check_native_jvm import validate_source  # noqa: E402
 from scripts.go_stdlib_rebuild_20261112 import require  # noqa: E402
@@ -68,6 +69,7 @@ def verify_payload(path, proof, graph_output=None):
             with image.extractfile(name) as asset:
                 files[name] = hashlib.file_digest(asset, 'sha256').hexdigest()
         runtime.verify_csv_assets(files)
+        runtime.verify_shell_payload(image)
         for name, expected in {**proof['native_sha256'], 'bin/busybox': proof['busybox_sha256']}.items():
             with image.extractfile(name) as binary:
                 require(hashlib.file_digest(binary, 'sha256').hexdigest() == expected,
@@ -131,6 +133,8 @@ def assess(args):
     grype_rows = scans.grype_rows(grype)
     require(scans.row_counter(grype_rows) == scans.row_counter(proof['grype_findings']),
             'Complete Grafana Grype finding tuples changed')
+    shell_review.verify_grype_rows([row for row in grype_rows
+                                   if row['package'] in ('busybox', 'busybox-binsh')])
     for row in trivy_rows:
         fix = proof['tempo_fixes'][row['id']]
         require(row['package'] == 'github.com/grafana/tempo'

@@ -10,11 +10,15 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 from urllib.parse import quote
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from scripts import build_minio_alpine_20261121 as shell  # noqa: E402
+from scripts import check_minio_alpine_20261121 as shell_review  # noqa: E402
 from scripts.check_grafana_source_build_20261114 import runtime_config  # noqa: E402
 from scripts.go_stdlib_rebuild_20261112 import require  # noqa: E402
 from scripts.grafana_source_build_facts_20261110 import capture  # noqa: E402
@@ -145,6 +149,54 @@ def prepare(output, source_archive, module_transport):
     return source, module_transport
 
 
+def export_shell(archive, destination):
+    # Select only verified outputs from the builder rootfs, including corresponding source.
+    expected = shell.shell_payload()
+    members = {'out/busybox': 'bin/busybox'}
+    members.update({'out/' + path.removeprefix(shell.SHELL_SOURCE): path
+                    for path in expected if path.startswith(shell.SHELL_SOURCE)})
+    destination.mkdir()
+    for entry in archive:
+        if not entry.name.startswith('out/') or entry.isdir() or entry.name.startswith('out/metadata/'):
+            continue
+        require(entry.isfile() and entry.name in members, 'Unexpected or duplicate Grafana shell output')
+        path = members.pop(entry.name)
+        target = destination / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with archive.extractfile(entry) as stream, target.open('xb') as output:
+            shutil.copyfileobj(stream, output)
+        require(hashlib.sha256(target.read_bytes()).hexdigest() == expected[path], 'Grafana shell output differs: ' + path)
+    require(not members, 'Incomplete Grafana shell or corresponding source')
+
+
+def prepare_shell(output, input_dir):
+    locked = json.loads(shell.transport.frozen.LOCK.read_bytes())['inputs']
+    shared = [row for row in locked + shell.apk_inputs(shell.CURL_UPDATED_APKS)
+              if row['name'] in shell.SHELL_SHARED_APKS]
+    require({row['name'] for row in shared} == shell.SHELL_SHARED_APKS and
+            len(shared) == len(shell.SHELL_SHARED_APKS), 'Grafana shell toolchain differs')
+    rows = shared + shell.apk_inputs(shell.SHELL_EXTRA_APKS)
+    inputs = shell.prepare_inputs(output, 'shell', rows, input_dir)
+    destination = output / 'shell'
+    with tempfile.TemporaryDirectory(dir=output) as temp:
+        archive = Path(temp).resolve() / 'shell.tar'
+        subprocess.run(['docker', 'build', '--platform', 'linux/amd64', '--file', shell.DOCKERFILE,
+                        '--target', 'fixed-shell', '--build-context', f'shell-inputs={inputs.resolve()}',
+                        '--output', f'type=tar,dest={archive}', '.'], cwd=ROOT, check=True)
+        with tarfile.open(archive) as source:
+            export_shell(source, destination)
+    (output / 'source-receipts/shell.json').write_text(json.dumps({
+        'inputs': {row['name']: row['sha256'] for row in rows},
+        'payload': shell.shell_payload(),
+    }, indent=2) + '\n', encoding='utf-8')
+    return destination
+
+
+def verify_shell_payload(image):
+    shell.verify_shell_payload(image, shell.shell_payload())
+    shell_review.verify_busybox_scope(image)
+
+
 def verify_csv_assets(files):
     for path, digest in CSV_ASSETS.items():
         require(files.get(path) == digest, 'Grafana CSV asset differs: ' + path)
@@ -167,6 +219,8 @@ def verify_image(output):
             and config['Labels']['org.deepresearch.upstream.grafana_revision'] == COMMIT
             and config['Labels']['org.deepresearch.binary-redistribution-approved'] == 'false',
             'Grafana platform, runtime contract or source revision differs')
+    with tarfile.open(output / 'actual-payload/rootfs.tar') as image:
+        verify_shell_payload(image)
     natives = {name: rows[name]['sha256'] for name in proof['native_sha256']}
     require(len(natives) == 14 and MAIN in natives and natives == proof['native_sha256']
             and rows['bin/busybox']['sha256'] == proof['busybox_sha256']
@@ -186,13 +240,16 @@ def main():
     parser.add_argument('--output-dir', type=Path, default=ROOT / '.cache/eval' / ('grafana-1328-' + uuid.uuid4().hex))
     parser.add_argument('--source-archive', type=Path)
     parser.add_argument('--module-transport', type=Path)
+    parser.add_argument('--shell-input-dir', type=Path)
     parser.add_argument('--no-build', action='store_true')
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=False)
     if not args.no_build:
         source, modules = prepare(args.output_dir, args.source_archive, args.module_transport)
+        fixed_shell = prepare_shell(args.output_dir, args.shell_input_dir)
         subprocess.run(['docker', 'build', '--platform', 'linux/amd64', '--file', DOCKERFILE,
                         '--build-context', f'grafana-source={source.resolve()}',
+                        '--build-context', f'grafana-shell={fixed_shell.resolve()}',
                         '--build-context', f'grafana-module-transport={modules.resolve()}',
                         '--tag', IMAGE, '.'], cwd=ROOT, check=True)
     result = verify_image(args.output_dir)

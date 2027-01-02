@@ -18,9 +18,9 @@ Web 由 [前端 Dockerfile](../frontend/Dockerfile) 自行构建。构建工具�
 
 [共享客户端记录](../deployment/security/milvus-noble-20261230-shared-curl-identity.json)保留原构建及扫描摘要。[构建输入更新](../deployment/security/milvus-noble-20270102-shared-curl-inputs.json)将构建环境的 sqlite-libs 从 3.54.1-r1 更新到 3.54.1-r2。隔离构建的 curl 可执行文件摘要相同，构建包清单和 APK 校验清单已变化。MinIO 与 Milvus 均需核对最终镜像内的客户端、许可证目录和实际健康检查，分别执行完整扫描。
 
-MinIO 使用[专属补丁](../deployment/vendors/minio/busybox-wget.patch)关闭 BusyBox wget 的认证和 FTP，保留普通 HTTP 下载。后端和 Grafana 的配置保持原样。镜像中的 `/usr/share/deepresearch/minio-busybox/` 提供对应源码、构建脚本、补丁、实际配置和许可证。重新构建后再复用本地标签，`--no-build` 和扫描检查均会拒绝旧二进制或缺失的对应材料。
+MinIO 和 Grafana 复用[同一构建阶段](../deployment/docker/Dockerfile.minio-alpine-20261121)及[补丁](../deployment/vendors/minio/busybox-wget.patch)，关闭 BusyBox wget 的网址认证和 FTP，保留普通 HTTP 下载。Grafana 单独构建 `fixed-shell`，只接收校验过的二进制、对应源码和许可证，无需启动 MinIO。后端配置保持原样。两种镜像均在 `/usr/share/deepresearch/minio-busybox/` 提供对应源码、构建脚本、补丁、实际配置和许可证。更新时须重新构建，`--no-build` 会拒绝保留旧二进制或缺少对应材料的镜像。
 
-MinIO 的 APK 数据库仍列出 `busybox` 和 `busybox-binsh` 1.37.0-r35。Grype 对两包各报一次 [CVE-2026-157324](https://www.cve.org/CVERecord?id=CVE-2026-157324) 和 [CVE-2026-157325](https://www.cve.org/CVERecord?id=CVE-2026-157325)。[扫描检查](../scripts/check_minio_alpine_20261121.py)保留四条原始匹配，核对实际二进制和配置摘要、对应源码、applet 链接及完整报告。此构建没有编入 httpd，也没有编入 wget 的 URL 认证和 FTP 功能。只有这些条件与审核结果完全一致时，才将四条匹配判为不适用于该 MinIO 最终镜像。原始 Alpine 和其他镜像须单独评估。
+MinIO 和 Grafana 的 APK 数据库仍列出 `busybox` 和 `busybox-binsh` 1.37.0-r35。Grype 对两包各报一次 [CVE-2026-157324](https://www.cve.org/CVERecord?id=CVE-2026-157324) 和 [CVE-2026-157325](https://www.cve.org/CVERecord?id=CVE-2026-157325)。[MinIO 检查](../scripts/check_minio_alpine_20261121.py)和 [Grafana 检查](../scripts/check_grafana_20261211.py)分别保留四条原始匹配，核对实际二进制和配置摘要、对应源码、applet 链接及完整报告。此构建没有编入 httpd，也没有编入 wget 的 URL 认证和 FTP 功能。只有这些条件与审核结果完全一致时，才将四条匹配判为不适用于对应的最终镜像。原始 Alpine 和其他镜像须单独评估。
 
 ## CA与时区
 

@@ -1,4 +1,6 @@
 import hashlib
+import io
+import tarfile
 import json
 from pathlib import Path
 import types
@@ -87,6 +89,44 @@ def test_csv_assets_must_match_the_rebuilt_module(change):
         files[path] = 'changed'
     with pytest.raises(ValueError, match='Grafana CSV'):
         verify_csv_assets(files)
+
+
+@pytest.mark.parametrize("change", ["valid", "missing", "different", "duplicate", "link", "unexpected"])
+def test_grafana_shell_export_requires_complete_matching_artifacts(tmp_path, monkeypatch, change):
+    from scripts import build_grafana_20261211 as grafana
+
+    license_path = grafana.shell.SHELL_SOURCE + "licenses/LICENSE"
+    expected = {"bin/busybox": hashlib.sha256(b"shell").hexdigest(),
+                license_path: hashlib.sha256(b"license").hexdigest()}
+    monkeypatch.setattr(grafana.shell, "shell_payload", lambda: expected)
+    entries = [("bin/sh", b"toolchain"), ("out/metadata/build.json", b"builder"), ("out/busybox", b"shell")]
+    if change != "missing":
+        entries.append(("out/licenses/LICENSE", b"other" if change == "different" else b"license"))
+    if change == "duplicate":
+        entries.append(entries[-1])
+    if change == "unexpected":
+        entries.append(("out/other", b"unreviewed"))
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as writer:
+        for name, content in entries:
+            info = tarfile.TarInfo(name)
+            if change == "link" and name == "out/busybox":
+                info.type = tarfile.SYMTYPE
+                info.linkname = "bin/sh"
+            else:
+                info.size = len(content)
+            writer.addfile(info, io.BytesIO(content))
+    buffer.seek(0)
+    folder = tmp_path / "shell"
+    with tarfile.open(fileobj=buffer) as archive:
+        if change == "valid":
+            grafana.export_shell(archive, folder)
+            assert {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()} == {
+                "bin/busybox": b"shell", license_path: b"license",
+            }
+        else:
+            with pytest.raises(ValueError, match="Grafana shell"):
+                grafana.export_shell(archive, folder)
 
 
 def test_grafana_prefetch_preserves_both_reviewed_lz4_versions():

@@ -63,15 +63,14 @@ RUN --network=none --mount=type=bind,from=upstream-release,source=/usr/share/gra
 
 FROM reviewed AS runtime
 USER 0
-# Retain the reviewed static shell and its wget fix while applying the signed Alpine package update.
-RUN cp /bin/busybox /tmp/reviewed-busybox \
-    && apk add --no-cache --upgrade 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' \
-    && install -m 0755 /tmp/reviewed-busybox /bin/busybox \
-    && rm /tmp/reviewed-busybox \
+# Keep the signed APK records. Install the reviewed shell after apk finishes.
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' \
     && apk add --no-network ca-certificates-bundle \
     && apk del --no-network curl apk-tools ssl_client libapk libssl3 libcrypto3 ca-certificates \
     && test -r /etc/ssl/certs/ca-certificates.crt \
-    && test -d /usr/share/grafana/public && rm -rf /usr/share/grafana/public
+    && test -d /usr/share/grafana/public && rm -rf /usr/share/grafana/public /usr/share/deepresearch/grafana-candidate/busybox
+COPY --from=grafana-shell --chmod=0755 /bin/busybox /bin/busybox
+COPY --from=grafana-shell /usr/share/deepresearch/minio-busybox/ /usr/share/deepresearch/minio-busybox/
 COPY --from=upstream-release /usr/share/grafana/public/ /usr/share/grafana/public/
 COPY --from=csv-assets /csv/out/ /usr/share/grafana/public/build/
 COPY --from=csv-assets /csv/package/LICENSE /usr/share/doc/papaparse/LICENSE

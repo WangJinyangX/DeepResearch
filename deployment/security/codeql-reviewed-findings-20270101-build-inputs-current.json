@@ -494,7 +494,7 @@
         "tests/test_web_wolfi_build.py": "9351d2f174a311d23e269b017f5541e6e48cc08782971fc4b244ea51ccce9e04",
         "tests/test_web_wolfi_scope.py": "b0fade99c3e88d68db8066ab3c17b85a7532035f5dd56d40bbcd8167d6b3e5df",
         "tests/test_application_package_publication.py": "02312881a52ca4fef883a80ec75cd14be813d9f200a8a6daf743f97501d5bb07",
-        "tests/test_codeql_results.py": "32564ec9aaaf37ba2972b06a3f58ecaab6a056d4d4189c599cab8884164dc95d",
+        "tests/test_codeql_results.py": "2b03084febf38cd13bf3595f3c8fd7b91726d140370a03a96db4102a28f123cf",
         "tests/test_web_runtime_source_contract.py": "46be7303b7a739cae2bfa26a9fa58359e4f733bf2c84c644460125f0825ae58e",
         "frontend/.dockerignore": "30fc8514f197660adce37724c73a2eea81e11d72c8936f6e896524978fb5bbb4",
         "frontend/docker/web_health_probe.go": "600fdd1289603f2065f3dd0f2dbf45c4ec4e07bdea277ef5a9a9c066b2a8301a",
@@ -539,7 +539,7 @@
         "tests/test_tempo_app_exact1.py": "29d405b498d86c594f86f0a8811b03d49ac68c6f382dd90f69f1276c07073a72",
         "tests/test_source_gate_cli_20261115.py": "eba88938174982c91d795edbd25c78723c69257f92645c19e7d53a52542f8beb",
         "tests/test_grafana_source_candidate4.py": "28561e937a097719cc4ed29d1d215c74e98425699c779eddd5c87e8d3237c913",
-        "scripts/build_grafana_20261211.py": "e5d87a4c4fa494f408a820939b8040616c832f0267781a2f3aa94f0e02883711",
+        "scripts/build_grafana_20261211.py": "bd1f699c4cf1a746a9e5b954f3f08eb9ac3d39cfd8678329aeeb4f1e60f295e2",
         "tests/test_local_delivery.py": "9ccd90dd86d53dd8adad6c3d5e54a918387df9bcd2a691189037d62755a3b5a9",
         "tests/test_package_version_defaults.py": "5cfeef266067358967e717e51d7331821e8cef609ac74a9073a9183b1e628405",
         "deployment/vendors/milvus/jammy-curl-20261228/source.lock.json": "78109f06dab67d5e5b355356e419abfd962eec98a741ebe3b42d7b627d017fe5"
@@ -1159,7 +1159,7 @@
     "new_findings_exempted": false,
     "final_codeql_gate_claimed": false,
     "new_real_codeql_scan_required": true,
-    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates a Debian builder and Alpine packages only. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. Both live CodeQL scans are required.",
+    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates a Debian builder and Alpine packages only. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Both live CodeQL scans are required.",
     "current_source_binding_changes": {
       "3": {
         ".gitattributes": {
@@ -1205,6 +1205,10 @@
         "frontend/Dockerfile": {
           "before_sha256": "92593e06333af997774f0a9ecba8196d69f8741ef22f6397e6f4fda11df12431",
           "after_sha256": "d3100db29d588b36833f552d05e6b0bff4ebe0e2e39b6222d3d116fee35ecdde"
+        },
+        "scripts/build_grafana_20261211.py": {
+          "before_sha256": "e5d87a4c4fa494f408a820939b8040616c832f0267781a2f3aa94f0e02883711",
+          "after_sha256": "bd1f699c4cf1a746a9e5b954f3f08eb9ac3d39cfd8678329aeeb4f1e60f295e2"
         },
         "scripts/check_agent_full_scope.py": {
           "before_sha256": "12aca2862149db3f7767cc8ca2540c2f55124ded2228e33823ea6e44d78dc035",
@@ -1252,7 +1256,7 @@
         },
         "tests/test_codeql_results.py": {
           "before_sha256": "34d6328d95bdfa99c19c3d7ef01d7af19fb6de368b6a9b90f7a34bbdc0570e8c",
-          "after_sha256": "32564ec9aaaf37ba2972b06a3f58ecaab6a056d4d4189c599cab8884164dc95d"
+          "after_sha256": "2b03084febf38cd13bf3595f3c8fd7b91726d140370a03a96db4102a28f123cf"
         },
         "tests/test_fs_workflow_gate.py": {
           "before_sha256": "cf8ea3e686b76eb8e1b87e2bd688f140486cf7ce51461bb076da98b6af97349a",
