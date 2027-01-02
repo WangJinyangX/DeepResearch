@@ -23,27 +23,36 @@ TRIVY_INVENTORY = {
 }
 
 
-def verify_graphs(archive):
-    with tarfile.open(archive) as exported:
-        for binary, expected in runtime.GRAPH_SHA256.items():
-            prefix = f'usr/share/deepresearch-build/{binary}'
-            raw = exported.extractfile(prefix + '-graph.json').read()
-            prior.common.require(hashlib.sha256(raw).hexdigest() == expected, 'MinIO compiled graph changed')
-            graph = prior.common.decode_graph(raw)
-            native_path = prefix + '-native.json'
-            native_raw = exported.extractfile(native_path).read()
-            native = json.loads(native_raw)
-            prior.common.require(native['GoVersion'] == 'go1.27.5' and
-                                 hashlib.sha256(native_raw).hexdigest() == runtime.GO_PAYLOAD_SHA256[native_path],
-                                 'MinIO native Go module closure changed')
-            minio.verify_graph_native(graph, native)
-            affected = ('golang.org/x/net/html', 'golang.org/x/crypto/openpgp', 'github.com/nats-io/nats-server/v2')
-            prior.common.require(not any(p == name or p.startswith(name + '/')
-                                         for p in graph for name in affected),
-                                 'MinIO compiled graph contains an excluded parser, OpenPGP package or NATS Server')
-            if binary == 'silo':
-                prior.common.require('reader.go' in graph['github.com/minio/minio/internal/s3select/csv']['GoFiles'],
-                                     'The reviewed source-fixed CSV reader is absent from the executable')
+def verify_payload(archive, receipt):
+    with archive.open('rb') as stream:
+        prior.common.require(hashlib.file_digest(stream, 'sha256').hexdigest() == receipt.get('rootfs_sha256'),
+                             'MinIO filesystem export differs from the build receipt')
+        stream.seek(0)
+        with tarfile.open(fileobj=stream) as exported:
+            verify_contents(exported)
+
+
+def verify_contents(exported):
+    runtime.verify_shell_payload(exported, runtime.shell_payload())
+    for binary, expected in runtime.GRAPH_SHA256.items():
+        prefix = f'usr/share/deepresearch-build/{binary}'
+        raw = exported.extractfile(prefix + '-graph.json').read()
+        prior.common.require(hashlib.sha256(raw).hexdigest() == expected, 'MinIO compiled graph changed')
+        graph = prior.common.decode_graph(raw)
+        native_path = prefix + '-native.json'
+        native_raw = exported.extractfile(native_path).read()
+        native = json.loads(native_raw)
+        prior.common.require(native['GoVersion'] == 'go1.27.5' and
+                             hashlib.sha256(native_raw).hexdigest() == runtime.GO_PAYLOAD_SHA256[native_path],
+                             'MinIO native Go module closure changed')
+        minio.verify_graph_native(graph, native)
+        affected = ('golang.org/x/net/html', 'golang.org/x/crypto/openpgp', 'github.com/nats-io/nats-server/v2')
+        prior.common.require(not any(p == name or p.startswith(name + '/')
+                                     for p in graph for name in affected),
+                             'MinIO compiled graph contains an excluded parser, OpenPGP package or NATS Server')
+        if binary == 'silo':
+            prior.common.require('reader.go' in graph['github.com/minio/minio/internal/s3select/csv']['GoFiles'],
+                                 'The reviewed source-fixed CSV reader is absent from the executable')
 
 
 def assess(args):
@@ -73,7 +82,7 @@ def assess(args):
     prior.common.require(prior.current_scanner_controls(grype, sbom) == old['expected']['scanner_controls'],
                          'MinIO native scanner controls changed')
     prior.bind_matches(grype, sbom)
-    verify_graphs(args.build_dir / 'actual-payload/rootfs.tar')
+    verify_payload(args.build_dir / 'actual-payload/rootfs.tar', receipt)
 
     packages = [(p['name'], p['version']) for p in sbom['artifacts'] if p['type'] == 'apk']
     prior.common.require(len(packages) == len(runtime.APK_PACKAGES)

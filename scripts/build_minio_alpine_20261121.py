@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -29,6 +30,7 @@ DOCKERFILE = 'deployment/docker/Dockerfile.minio-alpine-20261121'
 GO_IMAGE = 'deepresearch-minio-go-build:20261122'
 ENTRYPOINT_SHA256 = '77bebe7e478412a9f54b1e02fa605764b8cb4e33818ec2efe82fee6c73f61fc0'
 CURL_SHA256 = 'dd31c30674fe61d4f38e4d8fe3e5b64d5baf7c251e3ce5cd224508a642e46218'
+SHELL_SOURCE = 'usr/share/deepresearch/minio-busybox/'
 CURL_SOURCE_INPUTS = (
     {'name': 'curl-8.24.0.tar.xz', 'bytes': 3043492,
      'sha256': 'fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174',
@@ -44,7 +46,7 @@ CURL_UPDATED_APKS = {
     'libffi-3.8.3-r0.apk': (22833, 'b20cb6ad84888133688e3b90e3bf10dcb11d2264e74465bcda9b728f2ffacbe4'),
     'musl-1.2.6-r5.apk': (415529, '68a66da8e260dfc2b9e9e79ca7dc27a86761f2ef37ce528691e4f703fd8b004a'),
     'musl-dev-1.2.6-r5.apk': (3422739, '4e328d5efa22ae7826d08fa7f81fb799c5c5c2a9e64c4a408c537552dbd563e6'),
-    'sqlite-libs-3.54.1-r1.apk': (891645, '62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5'),
+    'sqlite-libs-3.54.1-r2.apk': (892013, '93d16d4a173b7aedc8942e3601a097ecab66968d51ab6b7155e9e5052836f64e'),
     'ssl_client-1.37.0-r35.apk': (4685, '80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf'),
     'libcrypto3-3.5.10-r0.apk': (1981271, '4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817'),
     'libssl3-3.5.10-r0.apk': (383411, 'f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4'),
@@ -66,7 +68,7 @@ SHELL_SHARED_APKS = {
     'libncursesw-6.6_p20260516-r0.apk', 'libssl3-3.5.10-r0.apk', 'libstdc++-15.2.0-r5.apk',
     'libstdc++-dev-15.2.0-r5.apk', 'make-4.4.1-r4.apk', 'mpc1-1.3.1-r1.apk', 'mpfr4-4.2.2-r0.apk',
     'musl-1.2.6-r5.apk', 'musl-dev-1.2.6-r5.apk', 'ncurses-terminfo-base-6.6_p20260516-r0.apk',
-    'openssl-dev-3.5.10-r0.apk', 'patch-2.8.1-r0.apk', 'pkgconf-2.5.1-r0.apk', 'sqlite-libs-3.54.1-r1.apk',
+    'openssl-dev-3.5.10-r0.apk', 'patch-2.8.1-r0.apk', 'pkgconf-2.5.1-r0.apk', 'sqlite-libs-3.54.1-r2.apk',
     'ssl_client-1.37.0-r35.apk', 'zlib-1.4-r0.apk', 'zstd-libs-1.6.0-r1.apk',
 }
 SHELL_EXTRA_APKS = {
@@ -199,19 +201,49 @@ def verify_runtime_apks(archive):
                     'MinIO runtime APK inventory differs')
 
 
-def receipt(output):
-    go_locks.verify_locks(ROOT)
+def shell_payload():
     busybox_profile = backend.BUSYBOX_R35.read_bytes()
     busybox.require(busybox.sha(busybox_profile) == backend.BUSYBOX_R35_SHA256,
                     'Reviewed BusyBox r35 proof differs')
-    fixed_shell = json.loads(busybox_profile)['busybox']['sha256']
+    # Only source and licenses are shared. MinIO has its own build script and config.
+    files = {path: row['sha256'] for path, row in json.loads(busybox_profile)['legal_source_files'].items()
+             if path.startswith(('corresponding-source/', 'licenses/'))
+             and not path.startswith('corresponding-source/backend-integration/')}
+    files['corresponding-source/r35/build.sh'] = '21725257dc9cf7d8b1cab62e22d9404b289e3bee4fa7b2028ebaa51f0b0e055d'
+    files['corresponding-source/minio-wget.patch'] = '6dbc8b025aa85e41987872dfef24cdfa995e6733f71bc80a33049e0ad67901d1'
+    files['corresponding-source/minio.config'] = '1640fcedef964400658150767259b6dec712a3293bcb8785f03dfb6edfb62dea'
+    return {'bin/busybox': 'd220e0853d1889907257266156ad922f1246fc17ebd145908c0c5a37cbb4e0f7',
+            **{SHELL_SOURCE + path: digest for path, digest in files.items()}}
+
+
+def verify_shell_payload(rootfs, expected):
+    """Check the shell and its complete source and license set on both receipt and scan paths."""
+    found = set()
+    for member in rootfs:
+        path = member.name
+        if path != 'bin/busybox' and not path.startswith(SHELL_SOURCE):
+            continue
+        if member.isdir():
+            continue
+        busybox.require(path in expected and path not in found and member.isfile(),
+                        'Unexpected MinIO BusyBox payload: ' + path)
+        digest = busybox.sha(rootfs.extractfile(member).read())
+        busybox.require(digest == expected[path], 'MinIO BusyBox payload differs: ' + path)
+        found.add(path)
+    busybox.require(found == expected.keys(), 'Incomplete MinIO BusyBox payload')
+
+
+def receipt(output):
+    go_locks.verify_locks(ROOT)
+    shell = shell_payload()
     expected = {**GO_PAYLOAD_SHA256,
                 'usr/bin/curl': CURL_SHA256,
                 'etc/alpine-release': 'ebb5a99add24e36b1e381fcc0ccabe226be23a3d6aaa464e6ae2032166d8402f',
-                'bin/busybox': fixed_shell, 'usr/bin/docker-entrypoint.sh': ENTRYPOINT_SHA256,
+                'bin/busybox': shell['bin/busybox'], 'usr/bin/docker-entrypoint.sh': ENTRYPOINT_SHA256,
                 'licenses/curl/COPYING': '82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681',
-                'licenses/curl/apk-sha256.txt': '11b12e70a62cb6f87eda034dd04a1103e878c62cf6b8a0daa238494c312acf27',
-                'licenses/curl/build-packages.txt': '14e6e9656089b91d46ee5d9b66213753a9b360595d5f8502793615700903f09d'}
+                'licenses/curl/curl-signature.txt': '67aaede12e9562bc4fd891c5a1609e56a56e1bd1ebad13449748772d32d35806',
+                'licenses/curl/apk-sha256.txt': 'df2270a02e45a2899d725398df49294752ee7d0a452a69d08980d562e8adbbfd',
+                'licenses/curl/build-packages.txt': 'e748d66b59d5e7d66ebb946a3ccebe6bed3df4a32c65c5a28dcde3eacc8eb1c4'}
     facts = capture(IMAGE, output / 'actual-payload', save_config=True)
     paths = {row['path']: row for row in facts['runtime_manifest']}
     for name, digest in expected.items():
@@ -223,7 +255,10 @@ def receipt(output):
         busybox.require(graph.get('type') == 'file' and graph.get('sha256') == digest,
                         'MinIO retained compiled import graph differs: ' + binary)
 
-    verify_runtime_apks(output / 'actual-payload/rootfs.tar')
+    archive = output / 'actual-payload/rootfs.tar'
+    verify_runtime_apks(archive)
+    with tarfile.open(archive) as rootfs:
+        verify_shell_payload(rootfs, shell)
     inspection = facts['inspection']
     config = inspection['Config']
     busybox.require(inspection['Os'] == 'linux' and inspection['Architecture'] == 'amd64'
@@ -237,6 +272,8 @@ def receipt(output):
         busybox.require(leaf not in {'libc.so.6', 'ld-linux-x86-64.so.2', 'libcrypto.so.3', 'libssl.so.3'},
                         'MinIO runtime contains a replaced native component: ' + name)
     result = {key: facts[key] for key in ('image_id', 'config_digest', 'diff_ids', 'runtime_manifest_sha256')}
+    with archive.open('rb') as stream:
+        result['rootfs_sha256'] = hashlib.file_digest(stream, 'sha256').hexdigest()
     result.update(profile=PROFILE, image=IMAGE, payload_sha256=expected,
                   runtime_config=minio.prior.shared.runtime_config(config), binary_redistribution_approved=False)
     for name, value in [('build-receipt.json', result), ('image-inspect.json', inspection)]:

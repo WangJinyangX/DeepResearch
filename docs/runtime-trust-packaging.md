@@ -16,7 +16,9 @@ Web 由 [前端 Dockerfile](../frontend/Dockerfile) 自行构建。构建工具�
 
 [MinIO 配方](../deployment/docker/Dockerfile.minio-alpine-20261121)在固定摘要的 Alpine 3.24.4 上编译静态 curl 8.24.0。[构建脚本](../scripts/build_minio_alpine_20261121.py)校验源码、签名和构建包摘要。Milvus Noble 从 MinIO 复制同一个健康检查客户端。更新 Alpine 或静态库后，即便 curl 版本和文件大小都没变，也须重新核对两个镜像中的可执行文件、构建包清单及健康检查。
 
-[共享客户端记录](../deployment/security/milvus-noble-20261230-shared-curl-identity.json)将本次隔离构建与上一版关联。记录中的扫描摘要仅对应 curl 构建阶段。静态链接的组件和许可证须按实际构建输入核实，两个最终镜像仍各自执行全量检查。
+[共享客户端记录](../deployment/security/milvus-noble-20261230-shared-curl-identity.json)保留原构建及扫描摘要。[构建输入更新](../deployment/security/milvus-noble-20270102-shared-curl-inputs.json)将构建环境的 sqlite-libs 从 3.54.1-r1 更新到 3.54.1-r2。隔离构建的 curl 可执行文件摘要相同，构建包清单和 APK 校验清单已变化。MinIO 与 Milvus 均需核对最终镜像内的客户端、许可证目录和实际健康检查，分别执行完整扫描。
+
+MinIO 使用[专属补丁](../deployment/vendors/minio/busybox-wget.patch)关闭 BusyBox wget 的认证和 FTP，保留普通 HTTP 下载。后端和 Grafana 的配置保持原样。镜像中的 `/usr/share/deepresearch/minio-busybox/` 提供对应源码、构建脚本、补丁、实际配置和许可证。重新构建后再复用本地标签，`--no-build` 和扫描检查均会拒绝旧二进制或缺失的对应材料。
 
 ## CA与时区
 

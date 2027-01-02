@@ -1,10 +1,13 @@
 """Alpine 3.24.4 base inventory after the signed, offline MinIO runtime transaction."""
+import hashlib
 import io
+import json
 import tarfile
 
 import pytest
 
 from scripts import build_minio_alpine_20261121 as runtime
+from scripts import check_minio_alpine_20261121 as gate
 
 
 # Package records from the base and signed APKs, independent of the scanner gate.
@@ -81,3 +84,65 @@ def test_build_cli_separates_curl_and_busybox_inputs(tmp_path, monkeypatch):
     monkeypatch.setattr(runtime.subprocess, 'run', build)
     with pytest.raises(RuntimeError, match='stop at Docker boundary'):
         runtime.main()
+
+
+@pytest.mark.parametrize('change', [None, 'stale-shell', 'missing-config', 'missing-license',
+                                    'stale-script', 'duplicate', 'link', 'extra'])
+def test_shell_requires_exact_binary_source_and_license(tmp_path, change):
+    prefix = 'usr/share/deepresearch/minio-busybox/'
+    shell = 'bin/busybox'
+    license_path = prefix + 'licenses/busybox-LICENSE'
+    script = prefix + 'corresponding-source/r35/build.sh'
+    config = prefix + 'corresponding-source/minio.config'
+    files = {shell: b'shell', license_path: b'license', script: b'build', config: b'config'}
+    expected = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+    if change == 'stale-shell':
+        files[shell] = b'backend'
+    elif change == 'missing-license':
+        del files[license_path]
+    elif change == 'missing-config':
+        del files[config]
+    elif change == 'stale-script':
+        files[script] = b'unpatched'
+    elif change == 'extra':
+        files[prefix + 'extra'] = b'unbound'
+    path = tmp_path / 'rootfs.tar'
+    with tarfile.open(path, 'w') as archive:
+        for name, data in files.items():
+            entry = tarfile.TarInfo(name)
+            if change == 'link' and name == shell:
+                entry.type = tarfile.SYMTYPE
+                entry.linkname = 'elsewhere'
+                archive.addfile(entry)
+                continue
+            entry.size = len(data)
+            archive.addfile(entry, io.BytesIO(data))
+            if change == 'duplicate' and name == shell:
+                archive.addfile(entry, io.BytesIO(data))
+    with tarfile.open(path) as root:
+        if change is None:
+            runtime.verify_shell_payload(root, expected)
+        else:
+            with pytest.raises(ValueError, match='MinIO BusyBox payload'):
+                runtime.verify_shell_payload(root, expected)
+
+
+def test_shell_manifest_binds_minio_patch_and_keeps_the_shared_license():
+    manifest = runtime.shell_payload()
+    prefix = 'usr/share/deepresearch/minio-busybox/'
+    original = json.loads(runtime.backend.BUSYBOX_R35.read_bytes())
+    license_file = 'licenses/busybox-LICENSE'
+    patch = runtime.ROOT / 'deployment/vendors/minio/busybox-wget.patch'
+    assert manifest['bin/busybox'] != original['busybox']['sha256']
+    assert manifest[prefix + license_file] == original['legal_source_files'][license_file]['sha256']
+    assert manifest[prefix + 'corresponding-source/minio-wget.patch'] == hashlib.sha256(patch.read_bytes()).hexdigest()
+    assert prefix + 'corresponding-source/minio.config' in manifest
+
+
+@pytest.mark.parametrize('old_receipt', [True, False])
+def test_scan_rejects_missing_or_mixed_export_before_reading_payload(tmp_path, old_receipt):
+    archive = rootfs(tmp_path, PACKAGES)
+    receipt = {} if old_receipt else {'rootfs_sha256': hashlib.sha256(archive.read_bytes()).hexdigest()}
+    rootfs(tmp_path, PACKAGES[:-1])
+    with pytest.raises(ValueError, match='MinIO filesystem export'):
+        gate.verify_payload(archive, receipt)

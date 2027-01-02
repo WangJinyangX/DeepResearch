@@ -90,6 +90,7 @@ def test_continuation_rejects_modified_binding_or_disposition(record, mutation):
 def test_current_native_inputs_checked_before_reading_runtime(tmp_path, monkeypatch, changed):
     lock = f'{noble.NATIVE_SOURCE_DIR}/source.lock.json'
     for source in (identity.IDENTITY, identity.CURL_IDENTITY, identity.CURL_REFRESH,
+                   identity.CURL_INPUTS, identity.CURL_SHELL_PATCH,
                    identity.CURL_MINIO_RECIPE, identity.CURL_MINIO_BUILDER,
                    noble.NOBLE_RECIPE, noble.NATIVE_RECIPE, lock,
                    f'{noble.NATIVE_SOURCE_DIR}/build-progress.sh', f'{noble.NATIVE_SOURCE_DIR}/stage-native.sh',
@@ -204,10 +205,10 @@ def test_current_shared_curl_identity_preserves_original_dispositions_and_exact_
 
 @pytest.mark.parametrize('change', ['record', 'refresh', 'previous-curl', 'prior-recipe', 'old-recipe-curl',
                                     'prior-recipe-curl',
-                                    'other-noble-byte', 'minio-recipe', 'minio-builder'])
+                                    'other-noble-byte', 'minio-recipe', 'minio-builder', 'inputs', 'shell-patch'])
 def test_current_shared_curl_rejects_changed_identity_or_source(record, tmp_path, change):
     for name in (identity.CURL_IDENTITY, identity.CURL_REFRESH, identity.CURL_NOBLE_RECIPE, identity.CURL_MINIO_RECIPE,
-                 identity.CURL_MINIO_BUILDER):
+                 identity.CURL_INPUTS, identity.CURL_SHELL_PATCH, identity.CURL_MINIO_BUILDER):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes((ROOT / name).read_bytes())
@@ -230,7 +231,8 @@ def test_current_shared_curl_rejects_changed_identity_or_source(record, tmp_path
                 'prior-recipe-curl': identity.CURL_NOBLE_RECIPE,
                 'other-noble-byte': identity.CURL_NOBLE_RECIPE,
                 'minio-recipe': identity.CURL_MINIO_RECIPE,
-                'minio-builder': identity.CURL_MINIO_BUILDER}[change]
+                'minio-builder': identity.CURL_MINIO_BUILDER, 'inputs': identity.CURL_INPUTS,
+                'shell-patch': identity.CURL_SHELL_PATCH}[change]
     path = tmp_path / selected
     data = path.read_bytes()
     if change == 'prior-recipe-curl':

@@ -1,0 +1,17 @@
+--- a/r35/build.sh
++++ b/r35/build.sh
+@@ -20,8 +20,13 @@
+     patch -d /work/source -p1 < "alpine-patches/$name"
+ done < patch-order.txt
+ patch -d /work/source --fuzz=0 -p1 < wget-http-request-boundary.patch
+-cp busybox.config /work/build/.config
++grep -Fx 'CONFIG_FEATURE_WGET_AUTHENTICATION=y' busybox.config
++grep -Fx 'CONFIG_FEATURE_WGET_FTP=y' busybox.config
++sed -e 's/^CONFIG_FEATURE_WGET_AUTHENTICATION=y$/# CONFIG_FEATURE_WGET_AUTHENTICATION is not set/' -e 's/^CONFIG_FEATURE_WGET_FTP=y$/# CONFIG_FEATURE_WGET_FTP is not set/' busybox.config > /work/build/.config
+ make -C /work/source O=/work/build silentoldconfig
++grep -Fx '# CONFIG_FEATURE_WGET_AUTHENTICATION is not set' /work/build/.config
++grep -Fx '# CONFIG_FEATURE_WGET_FTP is not set' /work/build/.config
++grep -Fx 'CONFIG_WGET=y' /work/build/.config
+ flags=$(pkg-config --cflags --static libutmps)
+ make -j4 -C /work/source O=/work/build CONFIG_EXTRA_CFLAGS="$flags" CONFIG_EXTRA_LDLIBS='-Wl,-Bstatic -lutmps -lskarnet -Wl,-Bdynamic'
+ install -m755 /work/build/busybox /out/busybox

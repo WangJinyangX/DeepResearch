@@ -23,7 +23,7 @@ RUN PKG_CONFIG="pkg-config --static" LDFLAGS="-static" ./configure --disable-sha
     && readelf -l -d src/curl > /evidence/curl-elf.txt \
     && ! grep -E 'INTERP|NEEDED' /evidence/curl-elf.txt
 
-# Build the same patched BusyBox as the backend, including its source and licenses.
+# Retain the backend fixes and ordinary HTTP. MinIO needs neither wget credentials nor FTP.
 FROM ghcr.io/wangjinyangx/deepresearch-backend@sha256:fe346ee5898f918e94de0a4aa6ea7e0935966bf7c6af8478dc17c65b2d89bdf8 AS retained-shell
 
 FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS fixed-shell
@@ -34,11 +34,16 @@ COPY --from=retained-shell /usr/share/deepresearch/backend-busybox/corresponding
 COPY --from=retained-shell /usr/share/deepresearch/backend-busybox/licenses/ /out/licenses/
 COPY deployment/vendors/grafana-20261110/busybox/ /recipe/
 COPY deployment/vendors/backend-busybox-r35/ /recipe/r35/
-RUN --network=none sh /recipe/r35/build.sh
+COPY deployment/vendors/minio/busybox-wget.patch /recipe/minio-wget.patch
+RUN --network=none patch -d /recipe --fuzz=0 -p1 < /recipe/minio-wget.patch \
+    && sh /recipe/r35/build.sh \
+    && cp /recipe/minio-wget.patch /out/corresponding-source/ \
+    && cp /out/metadata/busybox.config /out/corresponding-source/minio.config
 COPY business-backend/runtime/backend_busybox_benign.py /backend_busybox_benign.py
 RUN --network=none python3 /backend_busybox_benign.py > /out/metadata/backend-benign-regression.json
-RUN echo 'b8eabd72c94c5645f87e0b88f8b0fa0f10183d9adf17b35e555edad2b1e5ba70  /out/busybox' | sha256sum -c - \
+RUN echo 'd220e0853d1889907257266156ad922f1246fc17ebd145908c0c5a37cbb4e0f7  /out/busybox' | sha256sum -c - \
     && /out/busybox --list > /tmp/applets \
+    && grep -Fx wget /tmp/applets \
     && ! grep -Fx httpd /tmp/applets
 
 FROM scratch AS signed-runtime-apks
