@@ -21,7 +21,7 @@ from scripts.go_stdlib_rebuild_20261112 import require  # noqa: E402
 
 def load_proof(root=ROOT):
     proof = scans.read(root / runtime.REVIEW)
-    require(proof['schema'] == 'grafana-1328-exact-security-v1'
+    require(proof['schema'] == 'grafana-1329-exact-security-v1'
             and proof['version'] == runtime.VERSION and proof['revision'] == runtime.COMMIT
             and proof['binary_redistribution_approved'] is False,
             'Grafana security review identity differs')

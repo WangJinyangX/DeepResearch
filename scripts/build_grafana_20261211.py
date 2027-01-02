@@ -43,7 +43,7 @@ SOURCE_MAX_BYTES = 60 * 1024 * 1024
 SOURCE_TREE = (26842, '3acd6a3c9c45f9699dfbe9ce9cbef370453fae5fe56f774cacbbe485d9e19910')
 INPUTS = 'deployment/vendors/grafana-20261211'
 EVIDENCE_PATH = 'usr/share/deepresearch/grafana-13.2.9-candidate/'
-REVIEW = 'deployment/security/grafana-1328-20261211-security.json'
+REVIEW = 'deployment/security/grafana-1329-20270102-security.json'
 
 MODULES = [
     ('github.com/!azure/azure-sdk-for-go', 'v68.0.0+incompatible'),
@@ -237,7 +237,7 @@ def verify_image(output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output-dir', type=Path, default=ROOT / '.cache/eval' / ('grafana-1328-' + uuid.uuid4().hex))
+    parser.add_argument('--output-dir', type=Path, default=ROOT / '.cache/eval' / ('grafana-1329-' + uuid.uuid4().hex))
     parser.add_argument('--source-archive', type=Path)
     parser.add_argument('--module-transport', type=Path)
     parser.add_argument('--shell-input-dir', type=Path)

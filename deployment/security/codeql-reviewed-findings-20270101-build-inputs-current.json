@@ -539,7 +539,7 @@
         "tests/test_tempo_app_exact1.py": "29d405b498d86c594f86f0a8811b03d49ac68c6f382dd90f69f1276c07073a72",
         "tests/test_source_gate_cli_20261115.py": "eba88938174982c91d795edbd25c78723c69257f92645c19e7d53a52542f8beb",
         "tests/test_grafana_source_candidate4.py": "28561e937a097719cc4ed29d1d215c74e98425699c779eddd5c87e8d3237c913",
-        "scripts/build_grafana_20261211.py": "9e001bd16a3e01de6a28a2a9c00ea63826e2398d2370e12178b4949fb156b5c7",
+        "scripts/build_grafana_20261211.py": "fbc8f1d724181b3079a13167fcbc1253ed325281509ac80eb640590d9410ebae",
         "tests/test_local_delivery.py": "9ccd90dd86d53dd8adad6c3d5e54a918387df9bcd2a691189037d62755a3b5a9",
         "tests/test_package_version_defaults.py": "5cfeef266067358967e717e51d7331821e8cef609ac74a9073a9183b1e628405",
         "deployment/vendors/milvus/jammy-curl-20261228/source.lock.json": "78109f06dab67d5e5b355356e419abfd962eec98a741ebe3b42d7b627d017fe5"
@@ -1208,7 +1208,7 @@
         },
         "scripts/build_grafana_20261211.py": {
           "before_sha256": "e5d87a4c4fa494f408a820939b8040616c832f0267781a2f3aa94f0e02883711",
-          "after_sha256": "9e001bd16a3e01de6a28a2a9c00ea63826e2398d2370e12178b4949fb156b5c7"
+          "after_sha256": "fbc8f1d724181b3079a13167fcbc1253ed325281509ac80eb640590d9410ebae"
         },
         "scripts/check_agent_full_scope.py": {
           "before_sha256": "12aca2862149db3f7767cc8ca2540c2f55124ded2228e33823ea6e44d78dc035",
