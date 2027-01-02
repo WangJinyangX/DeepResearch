@@ -38,7 +38,7 @@ for tag in ('!reset', '!override'):
 
 def test_current_shell_free_backend_is_fixed_and_all_health_roles_are_explicit():
     recipe = (ROOT / 'business-backend/Dockerfile').read_text()
-    assert 'FROM maven:3.9.11-eclipse-temurin-21@sha256:6fdc855a6ed81d288ca7ca37ac6ff5e9308b612485c0801d70b25a858c83d237 AS build' in recipe
+    assert 'FROM maven:3.10.3-eclipse-temurin-21-alpine@sha256:b89cbcae2f19f63762f2d10964c2e3d87000ad8532ff04c4cebc19ef0d115f2e AS build' in recipe
     assert 'FROM scratch\nCOPY --from=backend-wolfi-runtime-builder /out/rootfs/ /' in recipe
     assert 'wolfi_backend_build.py verify-apko' in recipe
     assert 'wolfi_backend_build.py materialize' in recipe

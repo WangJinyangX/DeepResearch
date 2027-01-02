@@ -1281,7 +1281,9 @@ def test_keycloak_current_review_preserves_exact_history_and_all_current_binding
 INPUT_PREVIOUS_SOURCE = "6b1592de8842275e91b3f9d6f3cde84c0e3b5567"
 INPUT_PREVIOUS_TREE = "098eacbf162c81f74f6a98648757003fada5c715"
 INPUT_CURRENT_REVIEW = Path("deployment/security/codeql-reviewed-findings-20270101-build-inputs-current.json")
-INPUT_REVIEW_CHANGES = {
+INPUT_JAVA_CHANGES = {"business-backend/pom.xml"}
+INPUT_BUILD_CHANGES = {
+    "tests/test_backend_wolfi_integration.py",
     "deployment/security/backend-wolfi-runtime.json",
     "scripts/check_backend_wolfi_runtime.py",
     "tests/test_backend_wolfi_runtime.py",
@@ -1320,6 +1322,7 @@ INPUT_REVIEW_CHANGES = {
     "tests/test_tempo_app_exact1.py",
     "uv.lock",
 }
+INPUT_REVIEW_CHANGES = INPUT_JAVA_CHANGES | INPUT_BUILD_CHANGES
 
 
 @pytest.mark.parametrize(
@@ -1330,7 +1333,8 @@ INPUT_REVIEW_CHANGES = {
          {"3": MILVUS_CURL_REVIEW_CHANGES}, {"3": {MILVUS_CURL_PROVENANCE}}, INPUT_PREVIOUS_SOURCE),
         (INPUT_PREVIOUS_SOURCE, INPUT_PREVIOUS_TREE, MILVUS_CURL_CURRENT_REVIEW,
          INPUT_CURRENT_REVIEW, "build_inputs_continuation_20270101",
-         {"3": INPUT_REVIEW_CHANGES}, {"3": {"deployment/vendors/milvus/jammy-glibc-20270102/source.lock.json"}}, None),
+         {"2": INPUT_JAVA_CHANGES, "3": INPUT_BUILD_CHANGES},
+         {"3": {"deployment/vendors/milvus/jammy-glibc-20270102/source.lock.json"}}, None),
     ],
 )
 def test_exact_review_preserves_previous_findings_and_bindings(

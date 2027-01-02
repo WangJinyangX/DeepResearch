@@ -66,7 +66,7 @@
         "business-backend/src/main/java/com/deepresearch/business/security/ApiRateLimitFilter.java": "67ee1e48aa7749d8e0873977d2be30db1e40e08257d63a5f25765e7a984a3533",
         "business-backend/src/test/java/com/deepresearch/business/config/SecurityConfigBearerTest.java": "21e2841835abc51f50e5ba06a6cc67f091cc5f900a2330605259972ac2fbf603",
         "frontend/src/api.ts": "3d7d1d839d1f4792f90a37dae1dd098ccdbdc0c999ca71bb2b2fa7c7b10cca90",
-        "business-backend/pom.xml": "7ff7bea89ea8bb63ae1a9c9549bc2d4060ce3c7c99ed0ee369045079c13cd5eb",
+        "business-backend/pom.xml": "b92e5cdd5cec3f2512cff72132186cd9d70c23157a56a0a6c049699a392b7800",
         "deployment/security/codeql-tomcat27-addendum-20261112.json": "643dbfeaf98a6c9ccb64e6c5906cfb9613fc0a411c78df8db8b22fc7967ac2f3",
         "deployment/security/codeql-reviewed-findings-20261114-otel-migration.json": "2aa338ccbb610b12d4763b3efc9b7b77f3eed6ae02c48c2e210ebad9751abd1e",
         "deployment/security/codeql-research-flow-addendum-20261121.json": "9dd93d84e7980dab9f33d6f5c756bfa42675b3be65b16a1204cf5bb2d81e79da"
@@ -109,7 +109,7 @@
         "deployment/security/go-stdlib-20261112-evidence/source.lock.json": "20746730bbf420fce6ed6765e79bac882c02d237f5a51cf212581840ff019dbe",
         "deployment/security/codeql-grafana-license-directory-addendum-20261112.json": "98387c241d54ca8d180e2331b6c50c63d429d0489b2f74e1760997da31aadb0d",
         ".dockerignore": "d2273d7d2f8a1bcc49d45080882b8b2738f7daff43c3923c08931f498b22f068",
-        "business-backend/Dockerfile": "63596ba317bf416328842ed4fe2cf5e79a2b7ba6132169ab196d652fbe5c66a3",
+        "business-backend/Dockerfile": "3843a9cb84b1b0733f7662dc1d673f22f5e488f11bad780b3d9d5bd1d5e72187",
         "business-backend/maven-container-settings.xml": "1acca1c25300fa7e82d4dcba4e67390d144ed49cea1e2e5cf27f9d83cd6191a1",
         "business-backend/runtime/backend_busybox_benign.py": "056c23944daff0ebbc8048e9e8c63ae8b56c0c3bca5a36d021cd7780874787fd",
         "deployment/vendors/grafana-20261110/busybox/.gitignore": "3a4e5d348c53bfc29b908a15ef2e03398a31876b54b37b2609292a6fccd043f6",
@@ -178,7 +178,7 @@
         "deployment/security/codeql-backend-busybox-addendum-20261113.json": "ca5e0acfd4223d764f934be226a5e5de8e6ebb36efaae3cdafd1a087e3ffa396",
         ".github/workflows/ci.yml": "681889f7db4ad77766c91f543e5aeaff812a3791a84aff9152df7554039ca5b2",
         ".github/workflows/rag-quality.yml": "8ff21737b992e9328013756d557746ac8735663b9dfb00a8bb816320c1cbc204",
-        ".github/workflows/security.yml": "d1b35acd7d1bfa512fac690694ccba1adfa92121dc4be21e4511dba2999b427e",
+        ".github/workflows/security.yml": "abc09082e03a53bfe6841e1645fa2413a0a550a2dfbc3c3a99f3f6f4392519de",
         "deployment/compose/compose.cloud.yaml": "a574f570dff2e0c6c2fe5b2e49f7c2384dca0789914ad643aed212ba96da48f7",
         "deployment/compose/compose.verify.yaml": "219b0155f54c13475caa644c355e45a1fe8cc4c70a20a12f6fec76e80b8f03db",
         "deployment/docker/Dockerfile.minio-20261112.dockerignore": "c2da2af78d20ac5746524327f5f42b0eb6dd65b0cf3ca82c388cf812f19b7e23",
@@ -414,7 +414,7 @@
         "deployment/security/grafana-source-20261110-evidence/runtime/runtime-manifest-canonical.json.gz": "e7eac53d6007f52858ba1e8c8cdfa33bc4e387a8e2e500bfe8b4e394ff8d559a",
         "scripts/ci_compose_build.py": "5f8228753e251d3904ad493b3a46dcb0fd72ea980c2fd100d0ec0eac969783b2",
         "tests/test_ci_compose_build.py": "2fe8a509ad1fc39e536ff7f3642d4d3b5920d97f4fbf63cd05f6868eb68610f3",
-        "tests/test_fs_workflow_gate.py": "51d67ae8a25946b7aa4c7d91df3805fb328fb3e5f803620909662e690ee99a0d",
+        "tests/test_fs_workflow_gate.py": "16d3c39b0b5d6416aacec3be0934c309151eda7d744687496916abec94f56db0",
         "scripts/build_codeql_ci_disk_review_20261114.py": "c3957cb702e9d93b1d0b276277c71d21b95266daa7bd7dab9acd4926879379a7",
         ".gitattributes": "f52712313a91996e862a01eef122c6a486cc93754e5af7a09a487547cce65f28",
         "deployment/security/codeql-reviewed-findings-20261113-exact-image-cache.json": "1648a79bd36430717a266da278afe733711d28ec183893335d01f140cc4bdb78",
@@ -467,7 +467,7 @@
         "deployment/vendors/agent-native-20261122/CVE-2026-84785.patch": "7b6bdb5946612d7a0f6e6a920a92af3fab3ba625c91f205dacd55aa6e3233298",
         "deployment/vendors/busybox-20261127/archives.lock": "db96ee99d576fab4873dd9988b1d563861d95caa35df35c2ac7e28c33374c8f1",
         "deployment/vendors/busybox-20261127/source.lock.json": "179019e43a9123c20ee14546dd33cabca3644164537c23c58d4223d760ab62e6",
-        "scripts/check_grafana_source_scan_20261121.py": "1efe56c6b7c381ecdbbbc1006859fa8f08fb08714a5a7d32cb5fa367c9110e27",
+        "scripts/check_grafana_source_scan_20261121.py": "f19f1e200522872c7ce3aa93a59ada64ce5fbb99167036d953fe5d2e0fb665cc",
         "deployment/security/backend-jetty-source-inventory-20261127.json": "568958dc206ba8065080cb38fb7c6721232d19ab8c4653c55afe6822dd0839d9",
         "frontend/src/useWorkspaceMembers.ts": "557bb598f6ad2b126e22afda69b004b3644ae42ac11cf9f8c85cad29ac6a997f",
         "frontend/vite.config.ts": "59401cd82a12f249bcc1d93a6ca2650391c51eb88b81fa0c0d6da675747bb257",
@@ -494,7 +494,7 @@
         "tests/test_web_wolfi_build.py": "9351d2f174a311d23e269b017f5541e6e48cc08782971fc4b244ea51ccce9e04",
         "tests/test_web_wolfi_scope.py": "b0fade99c3e88d68db8066ab3c17b85a7532035f5dd56d40bbcd8167d6b3e5df",
         "tests/test_application_package_publication.py": "02312881a52ca4fef883a80ec75cd14be813d9f200a8a6daf743f97501d5bb07",
-        "tests/test_codeql_results.py": "934fe631337cbc1eb81187d3fe539866cbfae46d15e99a8e42d0b64767ee0bd6",
+        "tests/test_codeql_results.py": "5b063d5863c58ac7c7c5fd3c6ef6ea037fdec9dd567e2ab98a31db6daec790a0",
         "tests/test_web_runtime_source_contract.py": "46be7303b7a739cae2bfa26a9fa58359e4f733bf2c84c644460125f0825ae58e",
         "frontend/.dockerignore": "30fc8514f197660adce37724c73a2eea81e11d72c8936f6e896524978fb5bbb4",
         "frontend/docker/web_health_probe.go": "600fdd1289603f2065f3dd0f2dbf45c4ec4e07bdea277ef5a9a9c066b2a8301a",
@@ -509,7 +509,7 @@
         "business-backend/runtime/wolfi_backend_build.py": "614ebfb4fd1be498a2a80317dbf74a101b51ddc835548eea22751b1b71598824",
         "deployment/security/backend-wolfi-runtime.json": "92f8c78d4311f5301e4162eefc8454d77fbb66ec5c5a57ddf7b9dabfc51a1ae7",
         "scripts/check_backend_wolfi_runtime.py": "614adcb06ca931233110e8f3e47b4252a37415df2475fd2fcc180ac4da68a09d",
-        "tests/test_backend_wolfi_integration.py": "f2f9de482766c0fe770e2d0a4b1386d42eac49b33819f5e63f2565a6f21335c6",
+        "tests/test_backend_wolfi_integration.py": "4494722b0d46df04e5ab8d8a2f64df0606d25eb2eb912b5444b0ea99f49b2f1d",
         "tests/test_backend_wolfi_runtime.py": "591e77bd75ef1f0f5ad9fdba5b1567f787e24dc82745dfc1a10e842207264603",
         "tests/test_native_database_preparation.py": "4200b2306f157dadd228e2cd571da52b5a77a27b72f35920c6fbd2e65708833e",
         "tests/research/test_research_performance.py": "c2845c648cb5ab0c8fdf16f846ba917b31a761a1047c8394e6eefcf25d4a5110",
@@ -1160,8 +1160,14 @@
     "new_findings_exempted": false,
     "final_codeql_gate_claimed": false,
     "new_real_codeql_scan_required": true,
-    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates Debian and Alpine build inputs, Node.js and the pinned npm CLI. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. No change to the three Java findings or their evidence. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Grafana now uses the upstream 13.2.9 source, public assets and logger implementation. The Milvus Jammy intermediate stage verifies updated glibc packages. The native cache recognizes the exact revised script fingerprint without changing compilation. Both live CodeQL scans are required. The signed JRE tree and CA content are unchanged. Syft 1.58.0 reports the resolved cacerts path in both independent inventories. The gate requires that exact identity.",
+    "scope": "Build inputs, inventory checks and evidence collection changed. The frontend recipe updates Debian and Alpine build inputs, Node.js and the pinned npm CLI. The Tempo service gains a shutdown grace period and its current binary evidence is renewed. The web context, static routes, copy boundaries and offline SQLite HTML are unchanged. The Maven builder uses Temurin 21 on Alpine. The POM changes the plugin classpath and preserves application dependency resolution. The JWT credential sources and all three Java finding identities are unchanged. The Grafana builder selects the verified shell, source and licenses from the existing fixed-shell stage. Grafana now uses the upstream 13.2.9 source, public assets and logger implementation. The Milvus Jammy intermediate stage verifies updated glibc packages. The native cache recognizes the exact revised script fingerprint without changing compilation. Both live CodeQL scans are required. The signed JRE tree and CA content are unchanged. Syft 1.58.0 reports the resolved cacerts path in both independent inventories. The gate requires that exact identity.",
     "current_source_binding_changes": {
+      "2": {
+        "business-backend/pom.xml": {
+          "before_sha256": "7ff7bea89ea8bb63ae1a9c9549bc2d4060ce3c7c99ed0ee369045079c13cd5eb",
+          "after_sha256": "b92e5cdd5cec3f2512cff72132186cd9d70c23157a56a0a6c049699a392b7800"
+        }
+      },
       "3": {
         ".gitattributes": {
           "before_sha256": "94fed420d7ac437285bddb01c825df41ed9d2d29ad48c7d670540008027c0b61",
@@ -1181,7 +1187,7 @@
         },
         ".github/workflows/security.yml": {
           "before_sha256": "0b956320694ae47fa163dda0281409af86eb63a1622d566529202d94093bbc43",
-          "after_sha256": "d1b35acd7d1bfa512fac690694ccba1adfa92121dc4be21e4511dba2999b427e"
+          "after_sha256": "abc09082e03a53bfe6841e1645fa2413a0a550a2dfbc3c3a99f3f6f4392519de"
         },
         "backend/Dockerfile": {
           "before_sha256": "7ae748631e04eb4abf28fa712112d01063db163c2a35c61d712c785cbfa8e6b4",
@@ -1189,7 +1195,7 @@
         },
         "business-backend/Dockerfile": {
           "before_sha256": "85927b1999ee8f610b0c290e01ed8b602f81c2947e60bf39a9e0ef10e013e46b",
-          "after_sha256": "63596ba317bf416328842ed4fe2cf5e79a2b7ba6132169ab196d652fbe5c66a3"
+          "after_sha256": "3843a9cb84b1b0733f7662dc1d673f22f5e488f11bad780b3d9d5bd1d5e72187"
         },
         "compose.yaml": {
           "before_sha256": "91f380c155b0baadf10deb3ba73132f5d1890f0763a555787c2c3153a7fed521",
@@ -1202,6 +1208,10 @@
         "deployment/docker/Dockerfile.postgres": {
           "before_sha256": "ae064b7cbe01605a2d29a57dba8bf2fbc9cffa7b4db758f4d0c39a7c5a4d83d0",
           "after_sha256": "0652c57b0913ac344feb45daef9e5b60cf1747c9089da72c5cfbceb121f3936c"
+        },
+        "deployment/security/backend-wolfi-runtime.json": {
+          "before_sha256": "c35d0c49e080af69b546e023fecdf4b711eb3f38f1f2d4d59933d764c1433f59",
+          "after_sha256": "92f8c78d4311f5301e4162eefc8454d77fbb66ec5c5a57ddf7b9dabfc51a1ae7"
         },
         "deployment/vendors/keycloak/zlib/source.lock.json": {
           "before_sha256": "9d29ef22e0467c8a8b8fd2df9f4c33ebe6bba110809f91745027105637999558",
@@ -1223,9 +1233,13 @@
           "before_sha256": "12aca2862149db3f7767cc8ca2540c2f55124ded2228e33823ea6e44d78dc035",
           "after_sha256": "b947003d8723c754695c274270da12dcce06a905571c8f8729de226c0fd62297"
         },
+        "scripts/check_backend_wolfi_runtime.py": {
+          "before_sha256": "910bb0ffeec45f710464a7f60bc50c549691d096bd51fd16842141ea0ac3b3cb",
+          "after_sha256": "614adcb06ca931233110e8f3e47b4252a37415df2475fd2fcc180ac4da68a09d"
+        },
         "scripts/check_grafana_source_scan_20261121.py": {
           "before_sha256": "2ca8ddf8c30ad4eb28d03a54863657ae55fc7492e5f60f421b18bd5383c9270c",
-          "after_sha256": "1efe56c6b7c381ecdbbbc1006859fa8f08fb08714a5a7d32cb5fa367c9110e27"
+          "after_sha256": "f19f1e200522872c7ce3aa93a59ada64ce5fbb99167036d953fe5d2e0fb665cc"
         },
         "scripts/check_keycloak_zlib_20261113.py": {
           "before_sha256": "4c287575237fe3c139ea22c4aeab1c2e48fa57276d25c7abba25283dc6e9db24",
@@ -1267,9 +1281,17 @@
           "before_sha256": "f5841db5fb3f7dfd0edbdb3ba93ec0cb3596253227de7f630426df5851c33fd9",
           "after_sha256": "19814a22f773371353605c69f7389f743b67fe393d19cb431badf8992e9bd418"
         },
+        "tests/test_backend_wolfi_integration.py": {
+          "before_sha256": "f2f9de482766c0fe770e2d0a4b1386d42eac49b33819f5e63f2565a6f21335c6",
+          "after_sha256": "4494722b0d46df04e5ab8d8a2f64df0606d25eb2eb912b5444b0ea99f49b2f1d"
+        },
+        "tests/test_backend_wolfi_runtime.py": {
+          "before_sha256": "7cf97390acc411360d3fbf3f0f272ac389fc7e864949feb17a9a9d3aa92d20aa",
+          "after_sha256": "591e77bd75ef1f0f5ad9fdba5b1567f787e24dc82745dfc1a10e842207264603"
+        },
         "tests/test_codeql_results.py": {
           "before_sha256": "34d6328d95bdfa99c19c3d7ef01d7af19fb6de368b6a9b90f7a34bbdc0570e8c",
-          "after_sha256": "934fe631337cbc1eb81187d3fe539866cbfae46d15e99a8e42d0b64767ee0bd6"
+          "after_sha256": "5b063d5863c58ac7c7c5fd3c6ef6ea037fdec9dd567e2ab98a31db6daec790a0"
         },
         "tests/test_fetch_approved_image.py": {
           "before_sha256": "6095daab31e2c6f67dd155a2d9943198edb9056a9e31e00c8fa9170ace8a2510",
@@ -1277,7 +1299,7 @@
         },
         "tests/test_fs_workflow_gate.py": {
           "before_sha256": "cf8ea3e686b76eb8e1b87e2bd688f140486cf7ce51461bb076da98b6af97349a",
-          "after_sha256": "51d67ae8a25946b7aa4c7d91df3805fb328fb3e5f803620909662e690ee99a0d"
+          "after_sha256": "16d3c39b0b5d6416aacec3be0934c309151eda7d744687496916abec94f56db0"
         },
         "tests/test_local_delivery.py": {
           "before_sha256": "5d32a15bfaa4b7f14f8cbc736dadfd676711f48a297fa2eff8982bd054a19559",
@@ -1298,18 +1320,6 @@
         "uv.lock": {
           "before_sha256": "748ba068d66422afbfe70b4579b38ef798fc1402e496d32ccb3c359ef4009842",
           "after_sha256": "368e40bf0265d6f7c6c7e4b0c938bea3576d9fadba13bf7a81b86dbc2d1d18f7"
-        },
-        "deployment/security/backend-wolfi-runtime.json": {
-          "before_sha256": "c35d0c49e080af69b546e023fecdf4b711eb3f38f1f2d4d59933d764c1433f59",
-          "after_sha256": "92f8c78d4311f5301e4162eefc8454d77fbb66ec5c5a57ddf7b9dabfc51a1ae7"
-        },
-        "scripts/check_backend_wolfi_runtime.py": {
-          "before_sha256": "910bb0ffeec45f710464a7f60bc50c549691d096bd51fd16842141ea0ac3b3cb",
-          "after_sha256": "614adcb06ca931233110e8f3e47b4252a37415df2475fd2fcc180ac4da68a09d"
-        },
-        "tests/test_backend_wolfi_runtime.py": {
-          "before_sha256": "7cf97390acc411360d3fbf3f0f272ac389fc7e864949feb17a9a9d3aa92d20aa",
-          "after_sha256": "591e77bd75ef1f0f5ad9fdba5b1567f787e24dc82745dfc1a10e842207264603"
         }
       }
     },
